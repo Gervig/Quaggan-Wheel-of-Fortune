@@ -1,0 +1,29 @@
+{
+  "id": "D4740ADA-E6CB-EC11-81BB-02DE0BB68F60",
+  "name": "Gervig.9362",
+  "age": 32131860,
+  "world": 1021,
+  "guilds": [
+    "DA835590-BFBA-4D4C-BF10-014905F32E00",
+    "11605C96-8578-E711-80DA-101F7433AF15",
+    "90F9785E-E4CE-EA11-81AC-95DFE50946EB",
+    "F4FD23A0-DD7D-E411-863C-E4115BDF481D",
+    "56D3FEB7-133E-E911-81A8-F161567B2263",
+    "0560C98B-C397-EF11-81A9-8FB5CFBE7766"
+  ],
+  "guild_leader": [],
+  "created": "2022-05-04T20:15:00Z",
+  "access": [
+    "GuildWars2",
+    "PlayForFree",
+    "PathOfFire",
+    "EndOfDragons",
+    "SecretsOfTheObscure",
+    "JanthirWilds"
+  ],
+  "commander": false,
+  "fractal_level": 100,
+  "daily_ap": 11810,
+  "monthly_ap": 0,
+  "wvw_rank": 1966
+}

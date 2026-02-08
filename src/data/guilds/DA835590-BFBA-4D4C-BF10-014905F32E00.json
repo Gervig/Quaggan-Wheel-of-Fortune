@@ -1,0 +1,31 @@
+{
+  "level": 69,
+  "motd": "☆♡☆☼☆♕☆☼☆♡☆☼☆♕☆☼☆♡☆\n\n*Quaggan makes horse noises*\nHappy Lunar New Year everyone! Make sure to get your daily envelopes from DR and Guild Hall daily! \n\nHappy AP farming and good luck on your envelopes!   \n                              \n☆♡☆☼☆♕☆☼☆♡☆☼☆♕☆☼☆♡☆\n    \n♡ CoOo links:    \niQ Discord: tinyurl.com/QuagganDiscord  \niQ Instagram: incomingquaggans    \niQ Website: www.incomingquaggans.com (404 Quaggan)   \niQ Facebook Group: goo.gl/giXdQL  \n    \n♡ Quaggan Events:\n★ Lunar Lottery: 5g per ticket. 5 tickets max. Open until Feb 28. Winner gets 250 divine envelopes!    \n\n☞ For full info check discord!                    \n☞ Any ideas for events? Let us know!    \n   \n♡ Important times:   \n★ Guild Missions: Saturday/ 4:30 PM PST/7:30 PM EST (30min post reset)\n\n",
+  "influence": 160822,
+  "aetherium": 25000,
+  "resonance": 71,
+  "favor": 6000,
+  "member_count": 495,
+  "member_capacity": 500,
+  "id": "DA835590-BFBA-4D4C-BF10-014905F32E00",
+  "name": "Incoming Quaggans",
+  "tag": "íQ",
+  "emblem": {
+    "background": {
+      "id": 7,
+      "colors": [
+        673
+      ]
+    },
+    "foreground": {
+      "id": 164,
+      "colors": [
+        137,
+        443
+      ]
+    },
+    "flags": [
+      "FlipForegroundHorizontal"
+    ]
+  }
+}

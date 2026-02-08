@@ -1,0 +1,31 @@
+{
+  "level": 69,
+  "motd": "WELCOME TO THE ViP COMMUNITY!\n \nJoin our Discord at https://discord.gg/gw2vipcommunity\n \nTo keep the guild active, we have a FOURTEEN (14) day inactivity rule: Members inactive for 14 days may be kicked to make space for new members.  When you return, re-invite can be sent or if you know you will be away please contact an officer to let them know.  Please note, if you are set to invisible in-game, you will show as inactive.\n \nALL trading MUST be done through Discord.  Advertising sales/trades in guild chat will not be tolerated.\n \nBegging for gold and/or materials in guild chat is highly frowned upon.  Doing so can cause removal from the guild\n \nFor our full PvE Schedule, check out this link to our Calendar: https://tinyurl.com/gw2vipcalendar\n \nGuild Missions are run every Sunday at 9 PM EST/2 AM UTC \nWant to join us for Raids, Strikes and WvW?  Our full schedules are on Discord! Come join in the fun!\n \nHave a great day and Happy Gaming!!",
+  "influence": 117000,
+  "aetherium": 25000,
+  "resonance": 0,
+  "favor": 6000,
+  "member_count": 472,
+  "member_capacity": 500,
+  "id": "11605C96-8578-E711-80DA-101F7433AF15",
+  "name": "Vengeance Is Pain",
+  "tag": "ViP",
+  "emblem": {
+    "background": {
+      "id": 21,
+      "colors": [
+        114
+      ]
+    },
+    "foreground": {
+      "id": 251,
+      "colors": [
+        139,
+        48
+      ]
+    },
+    "flags": [
+      "FlipBackgroundVertical"
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "level": 2,
+  "motd": "Welcome to the Shroomary, we are a Draconis Mons treasure mushroom hunting guild.\nPlease call out DM TM spawn/death, use ranged attacks, wait for fellow AFK hunters, no full raid rotations (let's give the guild members time to arrive), and be kind.\n\nIt has come to my attention that some users are not making callouts and instead simply killing, this has lead to other users who have been making regular callouts to threaten to stop doing so as well.\n\nThe core concept of this guild was to assist with farming for spirit shards and the mythical shoe drop, and now some users are threatening that. Do you really want to go back to farming it without the benefit is callouts from the guild? Because I don't.\n\nPlease, be kind, call out the spawn for the rest of the guild like we do for you.\n",
+  "influence": 50,
+  "aetherium": 0,
+  "resonance": 0,
+  "favor": 6000,
+  "member_count": 78,
+  "member_capacity": 100,
+  "id": "0560C98B-C397-EF11-81A9-8FB5CFBE7766",
+  "name": "The Shroomary",
+  "tag": "TM",
+  "emblem": {
+    "background": {
+      "id": 7,
+      "colors": [
+        473
+      ]
+    },
+    "foreground": {
+      "id": 206,
+      "colors": [
+        376,
+        443
+      ]
+    },
+    "flags": [
+      "FlipForegroundHorizontal"
+    ]
+  }
+}
