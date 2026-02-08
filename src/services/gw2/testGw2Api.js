@@ -1,3 +1,5 @@
+// TODO: fetch data dyniamically or when first loading the app
+// TODO: store data in backend and fetch from there instead of hitting the API every time
 // testGw2Api.js
 // Run with: node src/services/gw2/testGw2Api.js
 
