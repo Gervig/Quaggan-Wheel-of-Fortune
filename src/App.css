@@ -1,5 +1,39 @@
+/* ...existing code... */
 .App {
   text-align: center;
+}
+
+.names-panel {
+  background: #f7f7f7;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px #ccc;
+  padding: 24px;
+  width: 320px;
+  margin-left: 40px;
+}
+
+.names-panel h2 {
+  margin-top: 0;
+}
+
+.names-panel ul {
+  list-style: none;
+  padding: 0;
+}
+
+.names-panel li {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.names-panel input[type="text"] {
+  flex: 1;
+  margin-right: 8px;
+}
+
+.names-panel button {
+  margin-left: 4px;
 }
 
 .App-logo {
