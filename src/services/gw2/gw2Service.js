@@ -1,5 +1,6 @@
 // GW2 API Service
 // This service handles all interactions with the Guild Wars 2 API
+// Docs: https://wiki.guildwars2.com/wiki/API:Main
 
 import UserDTO from '../../dtos/UserDTO.js';
 import GuildDTO from '../../dtos/GuildDTO.js';
@@ -70,11 +71,54 @@ async function fetchGW2GuildSingular(guildId) {
 }
   
 export async function fetchGW2Guilds(guildIds) {
-  if (!Array.isArray(guildIds)) throw new Error('guildIds must be an array');
+  if (!Array.isArray(guildIds) && typeof guildIds !== 'string') throw new Error('guildIds must be an array or a single string');
   const guilds = [];
   for (const id of guildIds) {
     const guild = await fetchGW2GuildSingular(id);
     guilds.push(guild);
   }
   return guilds;
+}
+
+export async function fetchGW2GuildMembers(guildId) {
+  checkApiKey();
+
+  const response = await fetch(url + `/guild/${guildId}/members`, {
+    headers: {
+      'Authorization': `Bearer ${apiKey}`
+    }
+  });
+
+  if (!response.ok) {
+    if (response.status === 403) {
+      throw new Error('Forbidden. Only API keys owned by guild leader may access information for guild members');
+    }
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+
+  const data = await response.json();
+
+  // Save raw JSON to file in data/guilds
+  try {
+    saveGW2RawJson('guilds', guildId + '_members', data);
+  } catch (e) {
+    // Handle file save error
+    console.error('Error saving GW2 guild members JSON:', e);
+  }
+
+  // Only return UserDTOs with name and guildInfo for this guild
+  const UserDTO = (await import('../../dtos/UserDTO.js')).default;
+  const users = data.map(member => {
+    return new UserDTO({
+      name: member.name,
+      guildInfo: {
+        [guildId]: {
+          rank: member.rank,
+          joined: member.joined,
+          wvw_member: member.wvw_member
+        }
+      }
+    });
+  });
+  return users;
 }
