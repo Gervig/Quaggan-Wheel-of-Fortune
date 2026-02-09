@@ -3,7 +3,7 @@
 // testGw2Api.js
 // Run with: node src/services/gw2/testGw2Api.js
 
-const { fetchGW2Account, fetchGW2Guilds, fetchGW2GuildMembers } = require('./gw2Service');
+const { fetchGW2Account, fetchGW2Guilds, fetchGW2GuildMembers, fetchGW2UserCharacters } = require('./gw2Service');
 
 async function getAccount() {
   try {
@@ -39,6 +39,18 @@ async function getGuildMembers() {
   }
 }
 
-getAccount();
+async function getAccountCharacters() {
+  try {
+    // Test fetching account characters
+    const characters = await fetchGW2UserCharacters();
+    const charactersFetched = Boolean(characters && characters.length > 0);
+    console.log(`Fetched GW2 Account Characters: ${charactersFetched}`);
+  } catch (err) {
+    console.error('Error:', err);
+  }
+}
+
+// getAccount();
 // getGuild();
 // getGuildMembers();
+getAccountCharacters();

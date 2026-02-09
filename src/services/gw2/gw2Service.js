@@ -129,8 +129,31 @@ async function fetchGW2GuildMembers(guildId) {
   return users;
 }
 
+async function fetchGW2UserCharacters() {
+  checkApiKey();
+  const response = await fetch(url + '/characters?ids=all', {
+    headers: {
+      'Authorization': `Bearer ${apiKey}`
+    }
+  }); 
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+  const data = await response.json();
+  // Save raw JSON to file in data/users
+  try {
+    saveGW2RawJson('users', 'D4740ADA-E6CB-EC11-81BB-02DE0BB68F60_characters', data); // TODO: hardcoded user ID for now
+  } catch (e) {
+    // Handle file save error
+    console.error('Error saving GW2 characters JSON:', e);
+  }
+  return data; // Return raw character data for now, can map to DTO if needed
+}
+
 module.exports = {
   fetchGW2Account,
   fetchGW2Guilds,
-  fetchGW2GuildMembers
+  fetchGW2GuildMembers,
+  fetchGW2UserCharacters
 };
