@@ -29,7 +29,7 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
     if (undoVisible && names.length === 0 && !undoList) {
       setUndoVisible(false);
     }
-  }, [names]);
+  }, [names, undoList, undoVisible]);
 
   return (
     <div className="names-panel" style={{ width: 320, marginLeft: 40, background: '#f7f7f7', borderRadius: 8, boxShadow: '0 2px 8px #ccc', padding: 24 }}>
