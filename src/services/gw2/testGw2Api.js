@@ -3,7 +3,7 @@
 // testGw2Api.js
 // Run with: node src/services/gw2/testGw2Api.js
 
-import { fetchGW2Account, fetchGW2Guilds, fetchGW2GuildMembers } from './gw2Service.js';
+const { fetchGW2Account, fetchGW2Guilds, fetchGW2GuildMembers } = require('./gw2Service');
 
 async function getAccount() {
   try {
@@ -32,12 +32,13 @@ async function getGuildMembers() {
     // Test fetching guild members
     const guildId = 'DA835590-BFBA-4D4C-BF10-014905F32E00'; // Replace with actual guild ID
     const members = await fetchGW2GuildMembers(guildId);
-    console.log('Fetched GW2 Guild Members:', members);
+    const membersFetched = Boolean(members && members.length > 0);
+    console.log(`Fetched GW2 Guild Members: ${membersFetched}`);
   } catch (err) {
     console.error('Error:', err);
   }
 }
 
-// getAccount();
+getAccount();
 // getGuild();
-// getGuildMembers(); // Won't work unless API key is owned by guild leader, and guild has members. Uncomment if you have a suitable API key and guild to test with.
+// getGuildMembers();

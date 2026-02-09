@@ -2,12 +2,13 @@
 // This service handles all interactions with the Guild Wars 2 API
 // Docs: https://wiki.guildwars2.com/wiki/API:Main
 
-import UserDTO from '../../dtos/UserDTO.js';
-import GuildDTO from '../../dtos/GuildDTO.js';
-import { saveGW2RawJson } from '../../utils/saveGW2AccountRawJson.js';
-import 'dotenv/config'; // Load environment variables from .env file
+const UserDTO = require('../../dtos/UserDTO');
+const GuildDTO = require('../../dtos/GuildDTO');
+const { saveGW2RawJson } = require('../../utils/saveGW2AccountRawJson');
+require('dotenv').config(); // Load environment variables from .env file
 
 const apiKey = process.env.GW2_API_KEY;
+const apiKeyLeader = process.env.GW2_API_KEY_LEADER;
 const url = 'https://api.guildwars2.com/v2';
 
 function checkApiKey() {
@@ -16,7 +17,13 @@ function checkApiKey() {
   }
 }
 
-export async function fetchGW2Account() {
+function checkApiKeyLeader() {
+  if (!apiKeyLeader || typeof apiKeyLeader !== 'string' || apiKeyLeader.trim() === '') {
+    throw new Error('GW2 API leader key is missing or invalid. Please set GW2_API_KEY_LEADER in your .env file.');
+  }
+}
+
+async function fetchGW2Account() {
   checkApiKey();
 
   const response = await fetch(url + '/account', {
@@ -70,7 +77,7 @@ async function fetchGW2GuildSingular(guildId) {
   return new GuildDTO(data);
 }
   
-export async function fetchGW2Guilds(guildIds) {
+async function fetchGW2Guilds(guildIds) {
   if (!Array.isArray(guildIds) && typeof guildIds !== 'string') throw new Error('guildIds must be an array or a single string');
   const guilds = [];
   for (const id of guildIds) {
@@ -80,12 +87,12 @@ export async function fetchGW2Guilds(guildIds) {
   return guilds;
 }
 
-export async function fetchGW2GuildMembers(guildId) {
-  checkApiKey();
+async function fetchGW2GuildMembers(guildId) {
+  checkApiKeyLeader();
 
   const response = await fetch(url + `/guild/${guildId}/members`, {
     headers: {
-      'Authorization': `Bearer ${apiKey}`
+      'Authorization': `Bearer ${apiKeyLeader}`
     }
   });
 
@@ -107,7 +114,6 @@ export async function fetchGW2GuildMembers(guildId) {
   }
 
   // Only return UserDTOs with name and guildInfo for this guild
-  const UserDTO = (await import('../../dtos/UserDTO.js')).default;
   const users = data.map(member => {
     return new UserDTO({
       name: member.name,
@@ -122,3 +128,9 @@ export async function fetchGW2GuildMembers(guildId) {
   });
   return users;
 }
+
+module.exports = {
+  fetchGW2Account,
+  fetchGW2Guilds,
+  fetchGW2GuildMembers
+};

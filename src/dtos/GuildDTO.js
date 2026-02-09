@@ -27,4 +27,4 @@ class GuildDTO {
   }
 }
 
-export default GuildDTO;
+module.exports = GuildDTO;
