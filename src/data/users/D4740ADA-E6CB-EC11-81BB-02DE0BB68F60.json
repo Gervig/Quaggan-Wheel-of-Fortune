@@ -1,7 +1,7 @@
 {
   "id": "D4740ADA-E6CB-EC11-81BB-02DE0BB68F60",
   "name": "Gervig.9362",
-  "age": 32131860,
+  "age": 32151000,
   "world": 1021,
   "guilds": [
     "DA835590-BFBA-4D4C-BF10-014905F32E00",
@@ -23,7 +23,7 @@
   ],
   "commander": false,
   "fractal_level": 100,
-  "daily_ap": 11810,
+  "daily_ap": 11820,
   "monthly_ap": 0,
-  "wvw_rank": 1966
+  "wvw_rank": 1970
 }
