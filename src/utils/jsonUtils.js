@@ -25,5 +25,20 @@ function getCachedItem(itemId) {
   return null;
 }
 
+function readJsonFile(folder, id) {
+  // Always add .json extension, and fix path
+  const filePath = path.resolve(__dirname, '../../data', folder, `${id}.json`);
+  if (fs.existsSync(filePath)) {
+    try {
+      const rawData = fs.readFileSync(filePath);
+      return JSON.parse(rawData);
+    } catch (e) {
+      console.error('Error reading JSON file:', e);
+      return null;
+    }
+  }
+  return null;
+}
+
 // exports goes here!
-module.exports = { saveJsonFile, getCachedItem };
+module.exports = { saveJsonFile, getCachedItem, readJsonFile };
