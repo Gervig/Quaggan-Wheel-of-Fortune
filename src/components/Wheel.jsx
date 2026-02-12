@@ -105,16 +105,38 @@ function Wheel({
     const base = 180 / (text.length * 0.6);
     return Math.max(min, Math.min(max, base));
   };
-  
+
   // Cut off long names and add ellipsis
   const getDisplayName = (name, maxLength = 14) => {
     if (!name) return "";
     return name.length > maxLength ? name.slice(0, maxLength - 1) + "…" : name;
   };
-  
+
   const displayName = getDisplayName(names[currentWinningIndex]);
   const fontSize = getFontSize(displayName);
-  
+
+  // Given a name and slice width, returns fontSize and lines
+  const getSliceTextProps = (name, sliceAngle, radius) => {
+    const maxFontSize = 32;
+    const minFontSize = 8;
+
+    if (!name) return { fontSize: minFontSize, lines: [] };
+
+    const words = name.split(" "); // split by spaces
+
+    // Calculate approximate max font size that fits slice
+    const fontSize = Math.min(
+      maxFontSize,
+      Math.max(
+        minFontSize,
+        (2 * Math.PI * radius * (sliceAngle / 360)) /
+          Math.max(...words.map((w) => w.length * 0.6)), // <-- fixed
+      ),
+    );
+
+    return { fontSize, lines: words };
+  };
+
   return (
     <div
       style={{
@@ -159,27 +181,34 @@ function Wheel({
               const textRadius = 150;
               const x = 300 + textRadius * Math.cos(radians);
               const y = 300 + textRadius * Math.sin(radians);
-              const lineRadians = ((angle - 90) * Math.PI) / 180;
-              const lineX = 300 + 240 * Math.cos(lineRadians);
-              const lineY = 300 + 240 * Math.sin(lineRadians);
               const radialAngle = angle + sliceAngle / 2 - 90;
-              const maxFontSize = 32;
-              const minFontSize = 8;
-              const availableWidth = 180;
-              let sliceFontSize = Math.max(
-                minFontSize,
-                Math.min(maxFontSize, availableWidth / (name.length * 0.6)),
+
+              // Use your getSliceTextProps
+              const { fontSize: sliceFontSize, lines } = getSliceTextProps(
+                name,
+                sliceAngle,
+                textRadius,
               );
-              sliceFontSize = Math.max(
-                minFontSize,
-                sliceFontSize * (1 - 0.01 * names.length),
+
+              // Clip very long words
+              const displayLines = lines.map((line) =>
+                line.length > 14 ? line.slice(0, 13) + "…" : line,
               );
+
               return (
                 <g key={name}>
-                  <line x1="300" y1="300" x2={lineX} y2={lineY} stroke="#888" />
+                  {/* slice divider line */}
+                  <line
+                    x1={300}
+                    y1={300}
+                    x2={300 + 240 * Math.cos(((angle - 90) * Math.PI) / 180)}
+                    y2={300 + 240 * Math.sin(((angle - 90) * Math.PI) / 180)}
+                    stroke="#888"
+                  />
+                  {/* multi-line text */}
                   <text
                     x={x}
-                    y={y}
+                    y={y - ((displayLines.length - 1) / 2) * sliceFontSize} // center vertically
                     fill={idx === currentWinningIndex ? "#e74c3c" : "#333"}
                     fontSize={sliceFontSize}
                     textAnchor="middle"
@@ -191,7 +220,11 @@ function Wheel({
                         : {}
                     }
                   >
-                    {name}
+                    {displayLines.map((line, i) => (
+                      <tspan key={i} x={x} dy={i === 0 ? 0 : sliceFontSize}>
+                        {line}
+                      </tspan>
+                    ))}
                   </text>
                 </g>
               );
