@@ -22,3 +22,10 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 .env
+node_modules/.package-lock.json
+node_modules/baseline-browser-mapping/dist/cli.js
+node_modules/baseline-browser-mapping/dist/index.cjs
+node_modules/baseline-browser-mapping/dist/index.d.ts
+node_modules/baseline-browser-mapping/dist/index.js
+node_modules/baseline-browser-mapping/package.json
+node_modules/baseline-browser-mapping/README.md
