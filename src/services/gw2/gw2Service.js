@@ -4,7 +4,7 @@
 
 const UserDTO = require('../../dtos/UserDTO');
 const GuildDTO = require('../../dtos/GuildDTO');
-const { saveGW2RawJson } = require('../../utils/saveGW2AccountRawJson');
+const { saveJsonFile, getCachedItem } = require('../../utils/jsonUtils');
 require('dotenv').config(); // Load environment variables from .env file
 
 const apiKey = process.env.GW2_API_KEY;
@@ -40,7 +40,7 @@ async function fetchGW2Account() {
 
   // Save raw JSON to file in data/users
   try {
-    saveGW2RawJson('users', data.id, data);
+    saveJsonFile('users', data.id, data);
   } catch (e) {
     // Handle file save error
     console.error('Error saving GW2 account JSON:', e);
@@ -67,7 +67,7 @@ async function fetchGW2GuildSingular(guildId) {
  
   // Save raw JSON to file in data/guilds
   try {
-    saveGW2RawJson('guilds', data.id, data);
+    saveJsonFile('guilds', data.id, data);
   } catch (e) {
     // Handle file save error
     console.error('Error saving GW2 guild JSON:', e);
@@ -107,7 +107,7 @@ async function fetchGW2GuildMembers(guildId) {
 
   // Save raw JSON to file in data/guilds
   try {
-    saveGW2RawJson('guilds', guildId + '_members', data);
+    saveJsonFile('guilds', guildId + '_members', data);
   } catch (e) {
     // Handle file save error
     console.error('Error saving GW2 guild members JSON:', e);
@@ -143,7 +143,7 @@ async function fetchGW2UserCharacters() {
   const data = await response.json();
   // Save raw JSON to file in data/users
   try {
-    saveGW2RawJson('users', 'D4740ADA-E6CB-EC11-81BB-02DE0BB68F60_characters', data); // TODO: hardcoded user ID for now
+    saveJsonFile('users', 'D4740ADA-E6CB-EC11-81BB-02DE0BB68F60_characters', data); // TODO: hardcoded user ID for now
   } catch (e) {
     // Handle file save error
     console.error('Error saving GW2 characters JSON:', e);
@@ -151,9 +151,78 @@ async function fetchGW2UserCharacters() {
   return data; // Return raw character data for now, can map to DTO if needed
 }
 
+async function fetchGW2GuildStash(guildId) {
+  checkApiKeyLeader();
+
+
+  // Add timeout using AbortController (Node 18+ fetch)
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000); // change timer here (miliseconds)!
+  let response;
+  try {
+    response = await fetch(url + `/guild/${guildId}/stash`, {
+      headers: {
+        'Authorization': `Bearer ${apiKeyLeader}`
+      },
+      signal: controller.signal
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  if (!response.ok) {
+    if (response.status === 403) {
+      throw new Error('Forbidden. Only API keys owned by guild leader may access information for guild stash');
+    }
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+
+  const data = await response.json();
+
+  // Save raw JSON to file in data/guilds
+  try {
+    saveJsonFile('guilds', guildId + '_stash', data);
+  } catch (e) {
+    // Handle file save error
+    console.error('Error saving GW2 guild stash JSON:', e);
+  }
+}
+
+async function fetchGW2Item(itemId) {
+  // TODO: items don't need updating right?
+  // Check if file with itemId already exists in data/items, if so return that instead of hitting API again (cache)
+  const cachedItem = getCachedItem(itemId);
+  if (cachedItem) {
+    return cachedItem;
+  }
+  
+  checkApiKey();
+  const response = await fetch(url + `/item/${itemId}`, {
+    headers: {
+      'Authorization': `Bearer ${apiKey}`
+    }
+  }); 
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+  }
+  const data = await response.json();
+
+  // Save raw JSON to file in data/items
+  try {
+    saveJsonFile('items', itemId, data);
+  } catch (e) {
+    // Handle file save error
+    console.error('Error saving GW2 item JSON:', e);
+  }
+  return data;
+}
+
+
 module.exports = {
   fetchGW2Account,
   fetchGW2Guilds,
   fetchGW2GuildMembers,
-  fetchGW2UserCharacters
+  fetchGW2UserCharacters,
+  fetchGW2GuildStash
 };
