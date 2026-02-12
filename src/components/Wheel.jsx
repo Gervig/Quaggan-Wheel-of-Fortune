@@ -105,9 +105,16 @@ function Wheel({
     const base = 180 / (text.length * 0.6);
     return Math.max(min, Math.min(max, base));
   };
-  const displayName = names[currentWinningIndex] || "";
+  
+  // Cut off long names and add ellipsis
+  const getDisplayName = (name, maxLength = 14) => {
+    if (!name) return "";
+    return name.length > maxLength ? name.slice(0, maxLength - 1) + "…" : name;
+  };
+  
+  const displayName = getDisplayName(names[currentWinningIndex]);
   const fontSize = getFontSize(displayName);
-
+  
   return (
     <div
       style={{
@@ -119,7 +126,14 @@ function Wheel({
     >
       {/* SVG wheel */}
       <svg width="600" height="600" viewBox="0 0 600 600" style={{ zIndex: 1 }}>
-        <circle cx="300" cy="300" r="240" fill="none" stroke="#444" strokeWidth="5" />
+        <circle
+          cx="300"
+          cy="300"
+          r="240"
+          fill="none"
+          stroke="#444"
+          strokeWidth="5"
+        />
 
         {/* Pointer */}
         <polygon
@@ -154,9 +168,12 @@ function Wheel({
               const availableWidth = 180;
               let sliceFontSize = Math.max(
                 minFontSize,
-                Math.min(maxFontSize, availableWidth / (name.length * 0.6))
+                Math.min(maxFontSize, availableWidth / (name.length * 0.6)),
               );
-              sliceFontSize = Math.max(minFontSize, sliceFontSize * (1 - 0.01 * names.length));
+              sliceFontSize = Math.max(
+                minFontSize,
+                sliceFontSize * (1 - 0.01 * names.length),
+              );
               return (
                 <g key={name}>
                   <line x1="300" y1="300" x2={lineX} y2={lineY} stroke="#888" />
@@ -181,7 +198,13 @@ function Wheel({
             })}
           </g>
         ) : (
-          <text x="300" y="300" textAnchor="middle" alignmentBaseline="middle" fontSize="32">
+          <text
+            x="300"
+            y="300"
+            textAnchor="middle"
+            alignmentBaseline="middle"
+            fontSize="32"
+          >
             Add names to start
           </text>
         )}
@@ -207,6 +230,9 @@ function Wheel({
             boxShadow: "0 2px 8px #ccc",
             pointerEvents: "none",
             userSelect: "none",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
             transform: "translateX(0)",
           }}
         >
