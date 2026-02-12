@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef } from "react";
+import { fitText } from "../utils/textFitUtils";
 
 function Wheel({
   names,
@@ -75,19 +76,15 @@ function Wheel({
 
   const currentWinningIndex = getWinningIndex(rotation);
 
-  // Winner label font sizing
-  const getFontSize = (text) => {
-    const max = 28;
-    const min = 14;
-    const base = 180 / (text.length * 0.6);
-    return Math.max(min, Math.min(max, base));
-  };
-
-  const getDisplayName = (name, maxLength = 14) =>
-    !name ? "" : name.length > maxLength ? name.slice(0, maxLength - 1) + "…" : name;
-
-  const displayName = getDisplayName(names[currentWinningIndex]);
-  const fontSize = getFontSize(displayName);
+  // Winner label: scale and truncate using fitText utility
+  const { display: winnerDisplay, fontSize: winnerFontSize } = fitText({
+    text: names[currentWinningIndex],
+    maxFontSize: 28,
+    minFontSize: 14,
+    maxWidth: 180,
+    maxLength: 18,
+    fontScale: 0.6,
+  });
 
   // Slice text calculation (wrap + scale + truncate)
   const getSliceTextProps = (name, sliceAngle, radius) => {
@@ -152,7 +149,7 @@ function Wheel({
               const sliceAngle = 360 / names.length;
               const angle = sliceAngle * idx;
               const radians = ((angle + sliceAngle / 2 - 90) * Math.PI) / 180;
-              const textRadius = 150;
+              const textRadius = 135;
               const x = 300 + textRadius * Math.cos(radians);
               const y = 300 + textRadius * Math.sin(radians);
               const radialAngle = angle + sliceAngle / 2 - 90;
@@ -200,14 +197,14 @@ function Wheel({
         <div
           style={{
             position: "absolute",
-            left: "96%",
-            top: "45%",
-            width: 200,
+            left: 575,
+            top: 285,
+            width: 180,
             height: 60,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            fontSize,
+            fontSize: winnerFontSize,
             fontWeight: "bold",
             color: "#e74c3c",
             background: "rgba(255,255,255,0.95)",
@@ -220,7 +217,7 @@ function Wheel({
             whiteSpace: "nowrap",
           }}
         >
-          {displayName}
+          {winnerDisplay}
         </div>
       )}
     </div>
