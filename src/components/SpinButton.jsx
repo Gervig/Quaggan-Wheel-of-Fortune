@@ -8,6 +8,8 @@ const MAX_SPINS = 8;
 const MIN_DURATION = 2000;
 const MAX_DURATION = 6000;
 
+// TODO: add brake variables to handle deceleration curve for more natural feel
+
 function SpinButton({ onSpin, disabled }) {
   const handleSpin = () => {
     // Pick a random duration
