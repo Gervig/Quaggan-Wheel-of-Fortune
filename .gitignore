@@ -3,7 +3,6 @@
 # dependencies
 /node_modules
 /.pnp
-src/data
 .pnp.js
 
 # testing
@@ -11,6 +10,9 @@ src/data
 
 # production
 /build
+
+# data
+/data
 
 # misc
 .DS_Store
