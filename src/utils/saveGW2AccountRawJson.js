@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 function saveGW2RawJson(folder, id, jsonData) {
-  const filePath = path.join(__dirname, `../data/${folder}`, `${id}.json`);
+  const filePath = path.join(__dirname, `data/${folder}`, `${id}.json`);
   fs.writeFileSync(filePath, JSON.stringify(jsonData, null, 2));
 }
 
