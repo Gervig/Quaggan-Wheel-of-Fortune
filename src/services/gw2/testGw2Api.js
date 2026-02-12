@@ -3,7 +3,13 @@
 // testGw2Api.js
 // Run with: node src/services/gw2/testGw2Api.js
 
-const { fetchGW2Account, fetchGW2Guilds, fetchGW2GuildMembers, fetchGW2UserCharacters } = require('./gw2Service');
+const { 
+  fetchGW2Account, 
+  fetchGW2Guilds, 
+  fetchGW2GuildMembers, 
+  fetchGW2UserCharacters, 
+  fetchGW2GuildStash 
+} = require('./gw2Service');
 
 async function getAccount() {
   try {
@@ -50,7 +56,22 @@ async function getAccountCharacters() {
   }
 }
 
+async function getGuildStash() {
+  try {
+    // Test fetching guild stash
+    const guildId = 'DA835590-BFBA-4D4C-BF10-014905F32E00'; // Replace with actual guild ID
+    const stash = await fetchGW2GuildStash(guildId);
+    const stashFetched = Boolean(stash); //TODO: last call was a false positive, check if fixed!
+    console.log(`Fetched GW2 Guild Stash: ${stashFetched}`);
+  } catch (err) {
+    console.error('Error:', err);
+  }
+}
+
+// manual calls goes here!
+
 // getAccount();
 // getGuild();
 // getGuildMembers();
-getAccountCharacters();
+// getAccountCharacters();
+getGuildStash();
