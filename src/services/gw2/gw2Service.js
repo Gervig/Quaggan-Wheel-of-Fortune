@@ -197,13 +197,17 @@ async function fetchGW2Item(itemId) {
   }
   
   checkApiKey();
-  const response = await fetch(url + `/item/${itemId}`, {
+  const response = await fetch(url + `/items/${itemId}`, {
     headers: {
       'Authorization': `Bearer ${apiKey}`
     }
-  }); 
+  });
 
   if (!response.ok) {
+    if (response.status === 404) {
+      console.error(`GW2 API returned 404 for item ID: ${itemId}`);
+      return null;
+    }
     throw new Error(`HTTP ${response.status}: ${response.statusText}`);
   }
   const data = await response.json();
@@ -224,5 +228,6 @@ module.exports = {
   fetchGW2Guilds,
   fetchGW2GuildMembers,
   fetchGW2UserCharacters,
-  fetchGW2GuildStash
+  fetchGW2GuildStash,
+  fetchGW2Item
 };
