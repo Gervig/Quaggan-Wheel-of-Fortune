@@ -20,12 +20,12 @@ function Wheel({
     return Math.floor(normalized / sliceAngle) % names.length;
   };
 
-  // Idle spin effect when not spinning
+  // Idle spin effect when not spinning and winner menu is not up
   useEffect(() => {
-    if (spinning || names.length === 0) return;
+    if (spinning || names.length === 0 || showWinnerMenu) return;
     const interval = setInterval(() => setRotation((r) => r + 0.5), 20);
     return () => clearInterval(interval);
-  }, [spinning, names.length]);
+  }, [spinning, names.length, showWinnerMenu]);
 
   // Spinning animation logic
   useEffect(() => {
