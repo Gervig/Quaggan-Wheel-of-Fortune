@@ -3,12 +3,17 @@
 // testGw2Api.js
 // Run with: node src/services/gw2/testGw2Api.js
 
+const ItemDTO = require('../../dtos/ItemDTO');
+
+const { saveJsonFile, getCachedItem, readJsonFile } = require('../../utils/jsonUtils');
+
 const { 
   fetchGW2Account, 
   fetchGW2Guilds, 
   fetchGW2GuildMembers, 
   fetchGW2UserCharacters, 
-  fetchGW2GuildStash 
+  fetchGW2GuildStash,
+  fetchGW2Item
 } = require('./gw2Service');
 
 async function getAccount() {
@@ -68,10 +73,43 @@ async function getGuildStash() {
   }
 }
 
+async function fetchGuildStashItems() {
+  try {
+    const guildId = 'DA835590-BFBA-4D4C-BF10-014905F32E00'; // Replace with actual guild ID
+    // Read the guild stash JSON file
+    const stashJson = readJsonFile('guilds', guildId + '_stash');
+    if (!stashJson || !Array.isArray(stashJson) || stashJson.length === 0) {
+      console.error('Guild stash JSON not found or invalid for guild ID:', guildId);
+      return;
+    }
+
+    const firstStash = stashJson[0];
+    if (!firstStash.inventory || !Array.isArray(firstStash.inventory)) {
+      console.error('Inventory array not found in first stash object.');
+      return;
+    }
+
+    // drop all null or invalid items first to avoid errors
+    const validItems = firstStash.inventory.filter(item => item && item.id);
+
+    // Debug print the first stash object to verify structure
+    console.log('Valid items:', validItems);
+
+    for (const item of validItems) {
+      const itemDetails = await fetchGW2Item(item.id);
+      saveJsonFile('items', item.id, itemDetails);
+    }
+    console.log('Finished fetching and saving item details from guild stash.');
+  } catch (err) {
+    console.error('Error:', err);
+  }
+}
+
 // manual calls goes here!
 
 // getAccount();
 // getGuild();
 // getGuildMembers();
 // getAccountCharacters();
-getGuildStash();
+// getGuildStash();
+// fetchGuildStashItems();
