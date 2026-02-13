@@ -5,6 +5,7 @@ import Wheel from './components/Wheel.jsx';
 import NamesPanel from './components/NamesPanel.jsx';
 import SpinButton from './components/SpinButton.jsx';
 import WinnerMenu from './components/WinnerMenu.jsx';
+import ItemsPanel from './components/ItemsPanel.jsx';
 import { Routes, Route } from 'react-router-dom';
 
 
@@ -69,6 +70,9 @@ function App() {
         path="/"
         element={
           <div className="App" style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', minHeight: '100vh' }}>
+            {/* Left sidebar: ItemsPanel */}
+            <ItemsPanel dataUrl="/data/qwof/items/all_item_dtos.json" />
+            {/* Main content */}
             <div style={{ flex: 1, position: 'relative' }}>
               <h1>Giveaway Wheel</h1>
               <Wheel

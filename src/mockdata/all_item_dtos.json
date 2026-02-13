@@ -1,0 +1,790 @@
+[
+  {
+    "id": 101341,
+    "count": 1,
+    "name": "Thundercrag Focus Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgHdiwEA]",
+    "icon": "https://render.guildwars2.com/file/6955EFF8E2687862DC1FA0209DB103922E2D0109/3214734.png",
+    "image_url": "https://wiki.guildwars2.com/images/b/b0/Thundercrag_Focus.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        11974
+      ]
+    }
+  },
+  {
+    "id": 101362,
+    "count": 1,
+    "name": "Thundercrag Mace Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgHyiwEA]",
+    "icon": "https://render.guildwars2.com/file/0E1571110E1602357CE7E5267EFE2B4056593A2F/3214816.png",
+    "image_url": "https://wiki.guildwars2.com/images/d/d9/Thundercrag_Mace.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        11959
+      ]
+    }
+  },
+  {
+    "id": 101366,
+    "count": 2,
+    "name": "Thundercrag Shield Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgH2iwEA]",
+    "icon": "https://render.guildwars2.com/file/AD397F020AC804F3D216C60411014E0126D1EAD4/3214896.png",
+    "image_url": "https://wiki.guildwars2.com/images/c/cd/Thundercrag_Shield.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        11972
+      ]
+    }
+  },
+  {
+    "id": 104197,
+    "count": 1,
+    "name": "Imperial Everbloom Pistol Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgEFlwEA]",
+    "icon": "https://render.guildwars2.com/file/4004B3AF05F74F6451F5D156027A557C36759209/3584501.png",
+    "image_url": "https://wiki.guildwars2.com/images/3/38/Imperial_Everbloom_Pistol.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        12848
+      ]
+    }
+  },
+  {
+    "id": 104200,
+    "count": 2,
+    "name": "Imperial Everbloom Torch Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgEIlwEA]",
+    "icon": "https://render.guildwars2.com/file/305B240ED50BF41A9A390EE966D80705910EBEBD/3584576.png",
+    "image_url": "https://wiki.guildwars2.com/images/0/08/Imperial_Everbloom_Torch.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        12853
+      ]
+    }
+  },
+  {
+    "id": 104212,
+    "count": 1,
+    "name": "Imperial Everbloom Dagger Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgEUlwEA]",
+    "icon": "https://render.guildwars2.com/file/B0A86614DBBAB2C9E104DF2C4F639CF44A6CED15/3584449.png",
+    "image_url": "https://wiki.guildwars2.com/images/5/53/Imperial_Everbloom_Dagger.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        12852
+      ]
+    }
+  },
+  {
+    "id": 104213,
+    "count": 1,
+    "name": "Imperial Everbloom Staff Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgEVlwEA]",
+    "icon": "https://render.guildwars2.com/file/7B7852672CAD01EC80D918D7E6D7BB30BBFCA197/3584562.png",
+    "image_url": "https://wiki.guildwars2.com/images/d/d6/Imperial_Everbloom_Staff.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        12836
+      ]
+    }
+  },
+  {
+    "id": 104219,
+    "count": 1,
+    "name": "Imperial Everbloom Longbow Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgEblwEA]",
+    "icon": "https://render.guildwars2.com/file/39257A06719D417E0C5F3E2B6B6BD340FCCB37E7/3584439.png",
+    "image_url": "https://wiki.guildwars2.com/images/1/1d/Imperial_Everbloom_Longbow.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        12849
+      ]
+    }
+  },
+  {
+    "id": 104227,
+    "count": 1,
+    "name": "Imperial Everbloom Rifle Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgEjlwEA]",
+    "icon": "https://render.guildwars2.com/file/91E810F3A35F6D53FBF2D603D8E33E1C057D52BD/3584511.png",
+    "image_url": "https://wiki.guildwars2.com/images/7/75/Imperial_Everbloom_Rifle.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        12846
+      ]
+    }
+  },
+  {
+    "id": 19732,
+    "count": 250,
+    "name": "Hardened Leather Section",
+    "type": "CraftingMaterial",
+    "rarity": "Basic",
+    "vendor_value": 8,
+    "chat_link": "[&AgEUTQAA]",
+    "icon": "https://render.guildwars2.com/file/C4600FB8F97F2618F4DFA2CE9FD2C669FAE9DE6F/65949.png",
+    "image_url": null,
+    "details": null
+  },
+  {
+    "id": 29169,
+    "count": 1,
+    "name": "Dawn",
+    "type": "Weapon",
+    "rarity": "Exotic",
+    "vendor_value": 396,
+    "chat_link": "[&AgHxcQAA]",
+    "icon": "https://render.guildwars2.com/file/3FFD779A1401D250E6FBAABB1E544DF5FFB3C9DD/1202490.png",
+    "image_url": "https://wiki.guildwars2.com/images/3/3b/Dawn.jpg",
+    "details": {
+      "type": "Greatsword",
+      "damage_type": "Physical",
+      "min_power": 995,
+      "max_power": 1100,
+      "defense": 0,
+      "infusion_slots": [],
+      "attribute_adjustment": 682.88,
+      "infix_upgrade": {
+        "id": 161,
+        "attributes": [
+          {
+            "attribute": "Power",
+            "modifier": 239
+          },
+          {
+            "attribute": "Precision",
+            "modifier": 171
+          },
+          {
+            "attribute": "CritDamage",
+            "modifier": 171
+          }
+        ]
+      },
+      "suffix_item_id": 24561,
+      "secondary_suffix_item_id": ""
+    }
+  },
+  {
+    "id": 29174,
+    "count": 1,
+    "name": "Chaos Gun",
+    "type": "Weapon",
+    "rarity": "Exotic",
+    "vendor_value": 264,
+    "chat_link": "[&AgH2cQAA]",
+    "icon": "https://render.guildwars2.com/file/5B770B9432601D04CFD235E4712B52927EDF734B/1204293.png",
+    "image_url": "https://wiki.guildwars2.com/images/f/fe/Chaos_Gun.jpg",
+    "details": {
+      "type": "Pistol",
+      "damage_type": "Physical",
+      "min_power": 876,
+      "max_power": 1029,
+      "defense": 0,
+      "infusion_slots": [],
+      "attribute_adjustment": 341.44,
+      "infix_upgrade": {
+        "id": 161,
+        "attributes": [
+          {
+            "attribute": "Power",
+            "modifier": 120
+          },
+          {
+            "attribute": "Precision",
+            "modifier": 85
+          },
+          {
+            "attribute": "CritDamage",
+            "modifier": 85
+          }
+        ]
+      },
+      "suffix_item_id": 24561,
+      "secondary_suffix_item_id": ""
+    }
+  },
+  {
+    "id": 29179,
+    "count": 1,
+    "name": "Rage",
+    "type": "Weapon",
+    "rarity": "Exotic",
+    "vendor_value": 396,
+    "chat_link": "[&AgH7cQAA]",
+    "icon": "https://render.guildwars2.com/file/A077090AC85279D351200F77267E060C326BF75B/1206366.png",
+    "image_url": "https://wiki.guildwars2.com/images/5/56/Rage_%28weapon%29.jpg",
+    "details": {
+      "type": "Speargun",
+      "damage_type": "Physical",
+      "min_power": 905,
+      "max_power": 1000,
+      "defense": 0,
+      "infusion_slots": [],
+      "attribute_adjustment": 682.88,
+      "infix_upgrade": {
+        "id": 161,
+        "attributes": [
+          {
+            "attribute": "Power",
+            "modifier": 239
+          },
+          {
+            "attribute": "Precision",
+            "modifier": 171
+          },
+          {
+            "attribute": "CritDamage",
+            "modifier": 171
+          }
+        ]
+      },
+      "suffix_item_id": 24561,
+      "secondary_suffix_item_id": ""
+    }
+  },
+  {
+    "id": 29183,
+    "count": 1,
+    "name": "Venom",
+    "type": "Weapon",
+    "rarity": "Exotic",
+    "vendor_value": 396,
+    "chat_link": "[&AgH/cQAA]",
+    "icon": "https://render.guildwars2.com/file/6D2C107DA4507DE3F247D15B54794BD31C73532A/1207112.png",
+    "image_url": "https://wiki.guildwars2.com/images/2/27/Venom_%28weapon%29.jpg",
+    "details": {
+      "type": "Trident",
+      "damage_type": "Physical",
+      "min_power": 905,
+      "max_power": 1000,
+      "defense": 0,
+      "infusion_slots": [],
+      "attribute_adjustment": 682.88,
+      "infix_upgrade": {
+        "id": 161,
+        "attributes": [
+          {
+            "attribute": "Power",
+            "modifier": 239
+          },
+          {
+            "attribute": "Precision",
+            "modifier": 171
+          },
+          {
+            "attribute": "CritDamage",
+            "modifier": 171
+          }
+        ]
+      },
+      "suffix_item_id": 24561,
+      "secondary_suffix_item_id": ""
+    }
+  },
+  {
+    "id": 41747,
+    "count": 1,
+    "name": "Glacial Teal Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgETowAA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1231
+    }
+  },
+  {
+    "id": 41961,
+    "count": 1,
+    "name": "Super Staff Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgHpowAA]",
+    "icon": "https://render.guildwars2.com/file/44B395C4EDF397CE2EDBED901952FFB973FF0F49/561930.png",
+    "image_url": "https://wiki.guildwars2.com/images/8/8c/Super_Staff.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        5334
+      ]
+    }
+  },
+  {
+    "id": 47901,
+    "count": 1,
+    "name": "Swampblack Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgEduwAA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1247
+    }
+  },
+  {
+    "id": 49525,
+    "count": 1,
+    "name": "Amenity Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgF1wQAA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1269
+    }
+  },
+  {
+    "id": 49530,
+    "count": 1,
+    "name": "Recall Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgF6wQAA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1270
+    }
+  },
+  {
+    "id": 50040,
+    "count": 3,
+    "name": "Endless Mystery Quaggan Tonic",
+    "type": "Gizmo",
+    "rarity": "Exotic",
+    "vendor_value": 0,
+    "chat_link": "[&AgF4wwAA]",
+    "icon": "https://render.guildwars2.com/file/34A8DB7C74E02075D5235CCBDE1DAA2FEDEDB35A/740227.png",
+    "image_url": null,
+    "details": {
+      "type": "Default"
+    }
+  },
+  {
+    "id": 64199,
+    "count": 1,
+    "name": "Enameled Sky Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 50,
+    "chat_link": "[&AgHH+gAA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1273
+    }
+  },
+  {
+    "id": 68675,
+    "count": 1,
+    "name": "Aureus Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 50,
+    "chat_link": "[&AgFDDAEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1333
+    }
+  },
+  {
+    "id": 68678,
+    "count": 1,
+    "name": "Rosewood Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 50,
+    "chat_link": "[&AgFGDAEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1335
+    }
+  },
+  {
+    "id": 68728,
+    "count": 1,
+    "name": "Shadow Blue Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 50,
+    "chat_link": "[&AgF4DAEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1357
+    }
+  },
+  {
+    "id": 69038,
+    "count": 1,
+    "name": "Shadow Turquoise Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 50,
+    "chat_link": "[&AgGuDQEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1356
+    }
+  },
+  {
+    "id": 69451,
+    "count": 2,
+    "name": "Shadow Orange Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 50,
+    "chat_link": "[&AgFLDwEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1350
+    }
+  },
+  {
+    "id": 69469,
+    "count": 1,
+    "name": "Shadow Yellow Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 50,
+    "chat_link": "[&AgFdDwEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1348
+    }
+  },
+  {
+    "id": 69477,
+    "count": 1,
+    "name": "Shadow Red Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 50,
+    "chat_link": "[&AgFlDwEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1349
+    }
+  },
+  {
+    "id": 77501,
+    "count": 1,
+    "name": "Merciless Warhorn Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgG9LgEA]",
+    "icon": "https://render.guildwars2.com/file/B40AF36839F84D039D943B315B25AA0D325CE194/1313227.png",
+    "image_url": "https://wiki.guildwars2.com/images/f/f4/Merciless_Warhorn.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        6553
+      ]
+    }
+  },
+  {
+    "id": 79692,
+    "count": 1,
+    "name": "Blue Orchid Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgFMNwEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1493
+    }
+  },
+  {
+    "id": 80073,
+    "count": 1,
+    "name": "Glossy Black Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgHJOAEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1489
+    }
+  },
+  {
+    "id": 80978,
+    "count": 1,
+    "name": "Bloody Red Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgFSPAEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1542
+    }
+  },
+  {
+    "id": 80986,
+    "count": 3,
+    "name": "Incandescent Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgFaPAEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1539
+    }
+  },
+  {
+    "id": 86902,
+    "count": 1,
+    "name": "Darkness Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgF2UwEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1585
+    }
+  },
+  {
+    "id": 87383,
+    "count": 2,
+    "name": "Jacaranda Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgFXVQEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1578
+    }
+  },
+  {
+    "id": 88236,
+    "count": 1,
+    "name": "Arid Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgGsWAEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1620
+    }
+  },
+  {
+    "id": 88276,
+    "count": 1,
+    "name": "Abyssal Forest Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgHUWAEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1622
+    }
+  },
+  {
+    "id": 88331,
+    "count": 1,
+    "name": "Bloom Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgELWQEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1619
+    }
+  },
+  {
+    "id": 91621,
+    "count": 1,
+    "name": "Legionnaire Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgHlZQEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1642
+    }
+  },
+  {
+    "id": 92202,
+    "count": 1,
+    "name": "Legend Dye",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 5,
+    "chat_link": "[&AgEqaAEA]",
+    "icon": "https://render.guildwars2.com/file/FFE3A6302A0409148059239E05C9064D5DAF1E04/561734.png",
+    "image_url": null,
+    "details": {
+      "type": "Unlock",
+      "unlock_type": "Dye",
+      "color_id": 1650
+    }
+  },
+  {
+    "id": 98912,
+    "count": 1,
+    "name": "New Kaineng Torch Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgFgggEA]",
+    "icon": "https://render.guildwars2.com/file/4104F423D0B0CE49957C0E640D3EA52A1FF3BF73/2723870.png",
+    "image_url": "https://wiki.guildwars2.com/images/1/11/New_Kaineng_Torch.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        11002
+      ]
+    }
+  },
+  {
+    "id": 99359,
+    "count": 1,
+    "name": "Reflective Koi Mace Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgEfhAEA]",
+    "icon": "https://render.guildwars2.com/file/7AF1FED15A6EC7CC4B41C7EC28FBF14C0B0E7067/2977460.png",
+    "image_url": "https://wiki.guildwars2.com/images/c/c3/Reflective_Koi_Mace.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        11238
+      ]
+    }
+  },
+  {
+    "id": 99361,
+    "count": 1,
+    "name": "Reflective Koi Short Bow Skin",
+    "type": "Consumable",
+    "rarity": "Rare",
+    "vendor_value": 0,
+    "chat_link": "[&AgEhhAEA]",
+    "icon": "https://render.guildwars2.com/file/9410EFF729D9AFC618024557BB91526B0D2495A5/2977513.png",
+    "image_url": "https://wiki.guildwars2.com/images/3/3b/Reflective_Koi_Short_Bow.jpg",
+    "details": {
+      "type": "Transmutation",
+      "skins": [
+        11239
+      ]
+    }
+  }
+]
