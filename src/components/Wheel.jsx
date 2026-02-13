@@ -1,6 +1,8 @@
 import { useEffect, useState, useRef } from "react";
 import { fitText } from "../utils/textFitUtils";
 
+// TODO: make pointer its own component with extra logic such as animations, sounds, etc.
+
 function Wheel({
   names,
   spinning,

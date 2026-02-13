@@ -1,4 +1,4 @@
-import React from 'react';
+// TODO: make variables configurable in settings
 
 // Full spin constraints
 const MIN_SPINS = 3;

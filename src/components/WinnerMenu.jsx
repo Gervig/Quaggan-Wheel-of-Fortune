@@ -2,6 +2,7 @@ import { fitText } from '../utils/textFitUtils';
 import Confetti from 'react-confetti';
 
 // TODO: add toggle for confetti in settings or temp. hide button
+// TODO: make confetti intensity adjustable in settings, test max performance impact
 
 const confettiIntensity = 200;
 
