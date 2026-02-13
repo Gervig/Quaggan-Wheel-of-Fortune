@@ -21,8 +21,6 @@ async function getAllItemDTOs(guildId = "DA835590-BFBA-4D4C-BF10-014905F32E00") 
     const json = readJsonFile("items", id);
 
     if (json && json.id && json.name) {
-      // fetch wiki render
-      // TODO: don't try to get images for items that wouldn't have any
       // If json.name includes "dye", "tonic" or type is 'CraftingMaterial' skip imageUrl 
       const imageUrl = json.name.toLowerCase().includes("dye") || json.name.toLowerCase().includes("tonic") || json.type.toLowerCase().includes("craftingmaterial")
         ? null
