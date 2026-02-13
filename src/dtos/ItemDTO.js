@@ -24,7 +24,7 @@ class ItemDTO {
         this.vendor_value = vendor_value;
         this.chat_link = chat_link;
         this.icon = icon;
-        this.image_url = image_url;
+        this.image_url = image_url; // gets set from gw2 wiki url
         this.details = details; // can be null or object with string type and skin integer id
     }
 }
