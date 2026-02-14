@@ -1,12 +1,31 @@
-import { fitText } from '../utils/textFitUtils';
-import Confetti from 'react-confetti';
+import { fitText } from "../utils/textFitUtils";
+import Confetti from "react-confetti";
+import { useEffect } from "react";
 
 // TODO: add toggle for confetti in settings or temp. hide button
 // TODO: make confetti intensity adjustable in settings, test max performance impact
 
 const confettiIntensity = 200;
 
-function WinnerMenu({ winner, onClose, onSpinAgain, onRemoveAndSpin, visible }) {
+function WinnerMenu({
+  winner,
+  onClose,
+  onSpinAgain,
+  onRemoveAndSpin,
+  visible,
+}) {
+  useEffect(() => {
+    if (visible) {
+      document.body.style.overflowX = "hidden";
+    } else {
+      document.body.style.overflowX = "";
+    }
+
+    return () => {
+      document.body.style.overflowX = "";
+    };
+  }, [visible]);
+
   const { display, fontSize } = fitText({
     text: winner,
     maxFontSize: 32,
@@ -20,26 +39,70 @@ function WinnerMenu({ winner, onClose, onSpinAgain, onRemoveAndSpin, visible }) 
 
   return (
     <>
-      <Confetti style={{ zIndex: 100 }} recycle={true} numberOfPieces={confettiIntensity} />
-      <div style={{
-        position: 'absolute',
-        left: '50%',
-        top: 100,
-        transform: 'translateX(-50%)',
-        background: '#fff',
-        border: '2px solid #e74c3c',
-        borderRadius: 16,
-        boxShadow: '0 4px 16px #ccc',
-        padding: 32,
-        zIndex: 10,
-        minWidth: 320,
-        textAlign: 'center',
-      }}>
-        <h2>Winner!</h2>
-        <div style={{ fontSize, color: '#e74c3c', fontWeight: 'bold', margin: 16, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', height: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>{display}</div>
-        <button onClick={onSpinAgain} style={{ margin: 8, fontSize: 18 }}>Spin again</button>
-        <button onClick={onRemoveAndSpin} style={{ margin: 8, fontSize: 18 }}>Remove name and spin again</button>
-        <button onClick={onClose} style={{ margin: 8, fontSize: 18 }}>Close</button>
+      <Confetti
+        style={{ zIndex: 100 }}
+        recycle={true}
+        numberOfPieces={confettiIntensity}
+      />
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: "rgba(0,0,0,0.5)",
+          zIndex: 1000,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        }}
+        onClick={onClose}
+      >
+        <div
+          style={{
+            background: "#fff",
+            border: "2px solid #e74c3c",
+            borderRadius: 16,
+            boxShadow: "0 4px 16px #ccc",
+            padding: 32,
+            zIndex: 1010,
+            maxWidth: "90vw",
+            boxSizing: "border-box",
+            textAlign: "center",
+            overflow: "hidden",
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <h2>Winner!</h2>
+          <div
+            style={{
+              fontSize,
+              color: "#e74c3c",
+              fontWeight: "bold",
+              margin: 16,
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              whiteSpace: "nowrap",
+              height: 40,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {display}
+          </div>
+          <button onClick={onSpinAgain} style={{ margin: 8, fontSize: 18 }}>
+            Spin again
+          </button>
+          <button onClick={onRemoveAndSpin} style={{ margin: 8, fontSize: 18 }}>
+            Remove name and spin again
+          </button>
+          <button onClick={onClose} style={{ margin: 8, fontSize: 18 }}>
+            Close
+          </button>
+        </div>
       </div>
     </>
   );
