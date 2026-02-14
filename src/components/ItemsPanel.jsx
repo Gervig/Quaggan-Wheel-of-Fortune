@@ -25,14 +25,29 @@ function ItemsPanel() {
     setItems(dtos);
   }, []);
 
-  // Remove or decrement item
+
+  // Remove item completely
   const handleRemove = (id) => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  // Decrement item count (remove if 0)
+  const handleDecrement = (id) => {
     setItems((prev) =>
       prev.flatMap((item) => {
         if (item.id !== id) return [item];
         if (item.count > 1) return [{ ...item, count: item.count - 1 }];
         return [];
-      }),
+      })
+    );
+  };
+
+  // Increment item count
+  const handleIncrement = (id) => {
+    setItems((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, count: item.count + 1 } : item
+      )
     );
   };
 
@@ -96,9 +111,96 @@ function ItemsPanel() {
                 alt={item.name}
                 style={{ width: "100%", height: "100%", objectFit: "contain", opacity: item.count === 0 ? 0.3 : 1 }}
               />
+              {/* Hover action buttons - smaller, square, positioned */}
+              {isHovered && (
+                <>
+                  {/* Minus button: top left */}
+                  <button
+                    title="Decrement count"
+                    onClick={() => handleDecrement(item.id)}
+                    style={{
+                      position: 'absolute',
+                      top: 3,
+                      left: 3,
+                      width: 18,
+                      height: 18,
+                      background: '#fbc02d',
+                      color: '#222',
+                      border: 'none',
+                      borderRadius: 4,
+                      fontWeight: 'bold',
+                      fontSize: 13,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 1px 3px #0003',
+                      zIndex: 201,
+                      padding: 0,
+                    }}
+                  >
+                    –
+                  </button>
+                  {/* Plus button: top right */}
+                  <button
+                    title="Increment count"
+                    onClick={() => handleIncrement(item.id)}
+                    style={{
+                      position: 'absolute',
+                      top: 3,
+                      right: 3,
+                      width: 18,
+                      height: 18,
+                      background: '#43a047',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: 4,
+                      fontWeight: 'bold',
+                      fontSize: 13,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 1px 3px #0003',
+                      zIndex: 201,
+                      padding: 0,
+                    }}
+                  >
+                    +
+                  </button>
+                  {/* Remove button: bottom left */}
+                  <button
+                    title="Remove item"
+                    onClick={() => handleRemove(item.id)}
+                    style={{
+                      position: 'absolute',
+                      bottom: 3,
+                      left: 3,
+                      width: 18,
+                      height: 18,
+                      background: '#e74c3c',
+                      color: '#fff',
+                      border: 'none',
+                      borderRadius: 4,
+                      fontWeight: 'bold',
+                      fontSize: 13,
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      boxShadow: '0 1px 3px #0003',
+                      zIndex: 201,
+                      padding: 0,
+                    }}
+                  >
+                    ×
+                  </button>
+                </>
+              )}
               <span style={{ position: "absolute", right: 4, bottom: 2, background: "rgba(0,0,0,0.7)", color: "#fff", fontWeight: "bold", fontSize: 16, padding: "0 6px", borderRadius: 6, pointerEvents: "none" }}>
                 {item.count}
               </span>
+              {/* Hover info box */}
               {isHovered && (
                 <div
                   style={{
@@ -120,11 +222,12 @@ function ItemsPanel() {
                   }}
                 >
                   <div style={{ fontWeight: "bold", fontSize: 16, marginBottom: 4 }}>{item.name}</div>
-                  <img src={item.image_url} alt={item.name} style={{ width: 80, height: 80, objectFit: "contain", borderRadius: 6, border: `2px solid ${rarityColors[item.rarity] || "#bbb"}` }} />
-                  <div style={{ fontSize: 12, color: "#888", marginBottom: 4 }}>{item.image_url}</div>
-                  <div style={{ display: "flex", gap: 8 }}>
-                    <button onClick={() => handleRemove(item.id)} style={{ background: "#e74c3c", color: "#fff", border: "none", borderRadius: 4, padding: "4px 12px", cursor: "pointer" }}>Remove</button>
-                  </div>
+                  {item.image_url && (
+                    <>
+                      <img src={item.image_url} alt={item.name} style={{ width: 80, height: 80, objectFit: "contain", borderRadius: 6, border: `2px solid ${rarityColors[item.rarity] || "#bbb"}` }} />
+                      <div style={{ fontSize: 12, color: "#888", marginBottom: 4 }}>{item.image_url}</div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
