@@ -13,6 +13,15 @@ const rarityColors = {
   Legendary: "#8e24aa",
 };
 
+// TODO: add frontend functionality to report broken items
+// Map of item links that have known issues when linked ingame
+
+// Map of problematic chat links to alternative links (or undefined for fallback to name)
+const brokenChatLinks = {
+  "[&AgHpowAA]": "[&AgHLowAA]", // Super Staff Skin
+  // Add more as needed
+};
+
 function ItemsPanel() {
   const [items, setItems] = useState([]);
   const [hovered, setHovered] = useState(null);
@@ -64,6 +73,8 @@ function ItemsPanel() {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
+  // TODO: Fix item count not entering into chat_link (they are always singles)
+
   // Decrement item count (remove if 0)
   const handleDecrement = (id) => {
     setItems((prev) =>
@@ -84,9 +95,17 @@ function ItemsPanel() {
     );
   };
 
-  // Copy all chat links
+  // Resolve the best link for an item (chat_link, alternative, or name)
+  function getBestItemLink(item) {
+    if (Object.prototype.hasOwnProperty.call(brokenChatLinks, item.chat_link)) {
+      return brokenChatLinks[item.chat_link] || item.name;
+    }
+    return item.chat_link;
+  }
+
+  // Copy chat links from filtered items, using alternative if mapped, or fallback to name
   const handleCopyLinks = () => {
-    const links = items.map((i) => i.chat_link).join(" ");
+    const links = filteredItems.map(getBestItemLink).join(" ");
     navigator.clipboard.writeText(links);
     setPopup("Chat links copied to clipboard!");
     setTimeout(() => setPopup(""), 1500);
@@ -243,11 +262,9 @@ function ItemsPanel() {
           const isHovered = hovered === item.id;
           // Handler for clicking the icon
           const handleIconClick = (e) => {
-            // Prevent click from triggering on button overlays
-            // TODO: maybe change this to make hover image stick so you can enlarge the image
             if (e.target.tagName === 'IMG') {
-              navigator.clipboard.writeText(item.chat_link);
-              setPopup('Item link copied to clipboard!');
+              navigator.clipboard.writeText(getBestItemLink(item));
+              setPopup('Chat link copied to clipboard!');
               setTimeout(() => setPopup(''), 1200);
             }
           };
