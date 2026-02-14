@@ -241,6 +241,15 @@ function ItemsPanel() {
       >
         {filteredItems.map((item) => {
           const isHovered = hovered === item.id;
+          // Handler for clicking the icon
+          const handleIconClick = (e) => {
+            // Prevent click from triggering on button overlays
+            if (e.target.tagName === 'IMG') {
+              navigator.clipboard.writeText(item.chat_link);
+              setPopup('Item link copied to clipboard!');
+              setTimeout(() => setPopup(''), 1200);
+            }
+          };
           return (
             <div
               key={item.id}
@@ -259,6 +268,7 @@ function ItemsPanel() {
               }}
               onMouseEnter={() => setHovered(item.id)}
               onMouseLeave={() => setHovered(null)}
+              onClick={handleIconClick}
             >
               <img
                 src={item.icon}
@@ -268,6 +278,7 @@ function ItemsPanel() {
                   height: "100%",
                   objectFit: "contain",
                   opacity: item.count === 0 ? 0.3 : 1,
+                  pointerEvents: 'auto',
                 }}
               />
               {/* Hover action buttons - smaller, square, positioned */}
@@ -463,9 +474,9 @@ function ItemsPanel() {
       {popup && (
         <div
           style={{
-            position: "absolute",
+            position: "fixed",
             left: "50%",
-            bottom: 16,
+            bottom: 32,
             transform: "translateX(-50%)",
             background: "#222",
             color: "#fff",
@@ -473,8 +484,9 @@ function ItemsPanel() {
             borderRadius: 8,
             fontWeight: "bold",
             fontSize: 16,
-            zIndex: 100,
+            zIndex: 9999,
             boxShadow: "0 2px 8px #0008",
+            pointerEvents: 'none',
           }}
         >
           {popup}
