@@ -244,6 +244,7 @@ function ItemsPanel() {
           // Handler for clicking the icon
           const handleIconClick = (e) => {
             // Prevent click from triggering on button overlays
+            // TODO: maybe change this to make hover image stick so you can enlarge the image
             if (e.target.tagName === 'IMG') {
               navigator.clipboard.writeText(item.chat_link);
               setPopup('Item link copied to clipboard!');
@@ -414,17 +415,19 @@ function ItemsPanel() {
                   >
                     {item.name}
                   </div>
-                  {/* TODO: add colour displays for dyes in image_url? */}
+                  {/* TODO: add colour displays for dyes in image_url? 
+                  and gallery images for tonics or alt visual displays (infusions)*/}
                   {item.image_url && (
                     <img
                       src={item.image_url}
                       alt={item.name}
                       style={{
-                        width: 80,
-                        height: 80,
+                        width: 140,
+                        height: 140,
                         objectFit: "contain",
-                        borderRadius: 6,
+                        borderRadius: 8,
                         border: `2px solid ${rarityColors[item.rarity] || "#bbb"}`,
+                        background: '#fff',
                       }}
                     />
                   )}
