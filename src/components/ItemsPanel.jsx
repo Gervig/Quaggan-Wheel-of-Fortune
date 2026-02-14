@@ -2,6 +2,15 @@ import React, { useEffect, useState } from "react";
 import allItems from "../mockdata/all_item_dtos.json";
 import ItemDTO from "../dtos/ItemDTO";
 
+// TODO: add frontend functionality to report broken items or fixed chat links
+// Map of problematic chat links to alternative links (or undefined for fallback to name)
+const brokenChatLinks = {
+  "[&AgHpowAA]": "[&AgHLowAA]", // Super Staff Skin
+  "[&BrxhAAA=]": undefined, // Don't know what this is
+  // Add more as needed
+  // "[Broken Link]": "[Alternative Link]" or undefined // Name of item (for readability)
+};
+
 // Rarity color mapping
 const rarityColors = {
   Basic: "#fff",
@@ -11,15 +20,6 @@ const rarityColors = {
   Exotic: "#ff9800",
   Ascended: "#e040fb",
   Legendary: "#8e24aa",
-};
-
-// TODO: add frontend functionality to report broken items
-// Map of item links that have known issues when linked ingame
-
-// Map of problematic chat links to alternative links (or undefined for fallback to name)
-const brokenChatLinks = {
-  "[&AgHpowAA]": "[&AgHLowAA]", // Super Staff Skin
-  // Add more as needed
 };
 
 function ItemsPanel() {
@@ -73,8 +73,6 @@ function ItemsPanel() {
     setItems((prev) => prev.filter((item) => item.id !== id));
   };
 
-  // TODO: Fix item count not entering into chat_link (they are always singles)
-
   // Decrement item count (remove if 0)
   const handleDecrement = (id) => {
     setItems((prev) =>
@@ -97,10 +95,16 @@ function ItemsPanel() {
 
   // Resolve the best link for an item (chat_link, alternative, or name)
   function getBestItemLink(item) {
+    let link = item.chat_link;
     if (Object.prototype.hasOwnProperty.call(brokenChatLinks, item.chat_link)) {
-      return brokenChatLinks[item.chat_link] || item.name;
+      link = brokenChatLinks[item.chat_link] || item.name;
     }
-    return item.chat_link;
+    // TODO: chat links doesn't have built in counts ingame,
+    // for now we just write count after chat link in parentheses if more than 1
+    if (item.count > 1) {
+      return `${link}(${item.count})`;
+    }
+    return link;
   }
 
   // Copy chat links from filtered items, using alternative if mapped, or fallback to name
