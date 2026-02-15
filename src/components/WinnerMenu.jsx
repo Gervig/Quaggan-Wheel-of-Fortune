@@ -1,9 +1,12 @@
 import { fitText } from "../utils/textFitUtils";
 import Confetti from "react-confetti";
 import { useEffect, useRef } from "react";
+import makinItRain from "../images/makin_it_rain.png";
 
 // TODO: add toggle for confetti in settings or temp. hide button
 // TODO: make confetti intensity adjustable in settings, test max performance impact
+// TODO: confetti doesn't fall over items panel
+// TODO: confetti is in the background of menu (the shadow is rendered ontop of it)
 
 const confettiIntensity = 200;
 
@@ -17,6 +20,7 @@ function WinnerMenu({
 }) {
   const audioRef = useRef(null);
 
+  // Handle modal open/close effects
   useEffect(() => {
     if (visible) {
       document.body.style.overflowX = "hidden";
@@ -32,6 +36,7 @@ function WinnerMenu({
     };
   }, [visible]);
 
+  // Fit winner text
   const { display, fontSize } = fitText({
     text: winner,
     maxFontSize: 32,
@@ -45,12 +50,17 @@ function WinnerMenu({
 
   return (
     <>
+      {/* Winner sound */}
       <audio ref={audioRef} src={require("../sounds/nice teeth.ogg")} muted={muted} />
+
+      {/* Confetti */}
       <Confetti
         style={{ zIndex: 100 }}
         recycle={true}
         numberOfPieces={confettiIntensity}
       />
+
+      {/* Dark overlay */}
       <div
         style={{
           position: "fixed",
@@ -67,48 +77,82 @@ function WinnerMenu({
         }}
         onClick={onClose}
       >
+        {/* Modal container */}
         <div
           style={{
-            background: "#fff",
+            position: "relative",
+            background: "#fff", // default background
             border: "2px solid #e74c3c",
             borderRadius: 16,
             boxShadow: "0 4px 16px #ccc",
-            padding: 32,
+            padding: "32px 32px 0 32px",
             zIndex: 1010,
             maxWidth: "90vw",
             boxSizing: "border-box",
             textAlign: "center",
             overflow: "hidden",
+            minHeight: "600px",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "flex-start",
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          <h2>Winner!</h2>
+          {/* PNG overlay: absolutely positioned, below modal content */}
+          <img
+            src={makinItRain}
+            alt="Makin it rain"
+            style={{
+              position: "absolute",
+              left: 0,
+              bottom: 0,
+              width: "100%",
+              height: "auto",
+              pointerEvents: "none", // allow clicks to pass through
+              zIndex: 100, // behind content
+            }}
+          />
+
+          {/* Modal content */}
           <div
             style={{
-              fontSize,
-              color: "#e74c3c",
-              fontWeight: "bold",
-              margin: 16,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              height: 40,
+              width: "100%",
               display: "flex",
+              flexDirection: "column",
               alignItems: "center",
-              justifyContent: "center",
+              position: "relative", // make content above PNG
+              zIndex: 101,
             }}
           >
-            {display}
+            <h2 style={{ marginTop: 0 }}>Winner!</h2>
+            <div
+              style={{
+                fontSize,
+                color: "#e74c3c",
+                fontWeight: "bold",
+                margin: 16,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+                height: 40,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              {display}
+            </div>
+            <button onClick={onSpinAgain} style={{ margin: 8, fontSize: 18 }}>
+              Spin again
+            </button>
+            <button onClick={onRemoveAndSpin} style={{ margin: 8, fontSize: 18 }}>
+              Remove name and spin again
+            </button>
+            <button onClick={onClose} style={{ margin: 8, fontSize: 18 }}>
+              Close
+            </button>
           </div>
-          <button onClick={onSpinAgain} style={{ margin: 8, fontSize: 18 }}>
-            Spin again
-          </button>
-          <button onClick={onRemoveAndSpin} style={{ margin: 8, fontSize: 18 }}>
-            Remove name and spin again
-          </button>
-          <button onClick={onClose} style={{ margin: 8, fontSize: 18 }}>
-            Close
-          </button>
         </div>
       </div>
     </>
