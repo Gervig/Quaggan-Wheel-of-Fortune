@@ -188,36 +188,24 @@ function ItemsPanel() {
           const state = labelFilters[key];
           let bg = "#f2f2f2",
             color = "#222",
-            border = "1.5px solid #ddd",
-            icon = null;
+            border = "1.5px solid #ddd";
           if (state === 1) {
             bg = "#43a047";
             color = "#fff";
-            border = "1.5px solid #43a047";
-            icon = (
-              <span style={{ marginRight: 6, fontWeight: "bold" }}>
-                &#10003;
-              </span>
-            ); // checkmark
+            border = "1.5px solid #43a047"; // green checkmark
           } else if (state === -1) {
             bg = "#e74c3c";
             color = "#fff";
-            border = "1.5px solid #e74c3c";
-            icon = (
-              <span style={{ marginRight: 6, fontWeight: "bold" }}>
-                &#10005;
-              </span>
-            ); // X
+            border = "1.5px solid #e74c3c"; // red X
           }
           return (
             <button
               key={key}
               onClick={() => handleLabelClick(key)}
               style={{
-                display: "flex",
+                position: "relative",
+                display: "inline-flex",
                 alignItems: "center",
-                justifyContent: "center",
-                minWidth: 140,
                 background: bg,
                 color,
                 border,
@@ -229,8 +217,25 @@ function ItemsPanel() {
                 transition: "all 0.15s",
               }}
             >
-              {icon}
-              {key}
+              {state !== 0 && (
+                <span
+                  style={{
+                    position: "absolute",
+                    left: 8,
+                    fontWeight: "bold",
+                  }}
+                >
+                  {state === 1 ? "✓" : "✕"}
+                </span>
+              )}
+
+              <span
+                style={{
+                  paddingLeft: state !== 0 ? 16 : 0,
+                }}
+              >
+                {key}
+              </span>
             </button>
           );
         })}
@@ -267,10 +272,10 @@ function ItemsPanel() {
           const isHovered = hovered === item.id;
           // Handler for clicking the icon
           const handleIconClick = (e) => {
-            if (e.target.tagName === 'IMG') {
+            if (e.target.tagName === "IMG") {
               navigator.clipboard.writeText(getBestItemLink(item));
-              setPopup('Chat link copied to clipboard!');
-              setTimeout(() => setPopup(''), 1200);
+              setPopup("Chat link copied to clipboard!");
+              setTimeout(() => setPopup(""), 1200);
             }
           };
           return (
@@ -301,7 +306,7 @@ function ItemsPanel() {
                   height: "100%",
                   objectFit: "contain",
                   opacity: item.count === 0 ? 0.3 : 1,
-                  pointerEvents: 'auto',
+                  pointerEvents: "auto",
                 }}
               />
               {/* Hover action buttons - smaller, square, positioned */}
@@ -449,7 +454,7 @@ function ItemsPanel() {
                         objectFit: "contain",
                         borderRadius: 8,
                         border: `2px solid ${rarityColors[item.rarity] || "#bbb"}`,
-                        background: '#fff',
+                        background: "#fff",
                       }}
                     />
                   )}
@@ -511,7 +516,7 @@ function ItemsPanel() {
             fontSize: 16,
             zIndex: 9999,
             boxShadow: "0 2px 8px #0008",
-            pointerEvents: 'none',
+            pointerEvents: "none",
           }}
         >
           {popup}
