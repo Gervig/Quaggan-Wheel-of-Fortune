@@ -13,6 +13,7 @@ function WinnerMenu({
   onSpinAgain,
   onRemoveAndSpin,
   visible,
+  muted,
 }) {
   const audioRef = useRef(null);
 
@@ -44,7 +45,7 @@ function WinnerMenu({
 
   return (
     <>
-      <audio ref={audioRef} src={require("../sounds/nice teeth.ogg")} />
+      <audio ref={audioRef} src={require("../sounds/nice teeth.ogg")} muted={muted} />
       <Confetti
         style={{ zIndex: 100 }}
         recycle={true}

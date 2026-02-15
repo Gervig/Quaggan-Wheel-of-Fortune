@@ -6,6 +6,7 @@ import NamesPanel from './components/NamesPanel.jsx';
 import SpinButton from './components/SpinButton.jsx';
 import WinnerMenu from './components/WinnerMenu.jsx';
 import ItemsPanel from './components/ItemsPanel.jsx';
+import MuteButton from './components/MuteButton.jsx';
 import { Routes, Route } from 'react-router-dom';
 
 
@@ -15,6 +16,7 @@ function App() {
   const [spinning, setSpinning] = useState(false);
   const [winnerIndex, setWinnerIndex] = useState(null);
   const [showWinnerMenu, setShowWinnerMenu] = useState(false);
+  const [muted, setMuted] = useState(false);
 
   const handleAddName = (e) => {
     e.preventDefault();
@@ -82,6 +84,7 @@ function App() {
                 winnerIndex={winnerIndex}
                 setWinnerIndex={setWinnerIndex}
                 showWinnerMenu={showWinnerMenu}
+                muted={muted}
               />
               {/* Always render SpinButton, but disable if spinning, winner menu, or no names */}
               <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
@@ -93,15 +96,19 @@ function App() {
                 onSpinAgain={handleSpinAgain}
                 onRemoveAndSpin={handleRemoveAndSpin}
                 visible={showWinnerMenu && winnerIndex !== null}
+                muted={muted}
               />
             </div>
-            <NamesPanel
-              names={names}
-              setNames={setNames}
-              input={input}
-              setInput={setInput}
-              handleAddName={handleAddName}
-            />
+            <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', marginLeft: 8 }}>
+              <MuteButton muted={muted} setMuted={setMuted} style={{ marginTop: 24 }} />
+              <NamesPanel
+                names={names}
+                setNames={setNames}
+                input={input}
+                setInput={setInput}
+                handleAddName={handleAddName}
+              />
+            </div>
           </div>
         }
       />

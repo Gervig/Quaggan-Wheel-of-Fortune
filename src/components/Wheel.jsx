@@ -10,6 +10,7 @@ function Wheel({
   winnerIndex,
   setWinnerIndex,
   showWinnerMenu,
+  muted,
 }) {
   const [rotation, setRotation] = useState(0);
   const animationRef = useRef();
@@ -157,7 +158,7 @@ function Wheel({
   return (
     <div style={{ position: "relative", width: 600, height: 600, margin: "0 auto" }}>
       {/* Pointer edge sound */}
-      <audio ref={pointerAudioRef} src={require("../sounds/coo.ogg")} preload="auto" />
+      <audio ref={pointerAudioRef} src={require("../sounds/coo.ogg")} preload="auto" muted={muted} />
       <svg width="600" height="600" viewBox="0 0 600 600">
         <circle cx="300" cy="300" r="240" fill="none" stroke="#444" strokeWidth="5" />
         <polygon
