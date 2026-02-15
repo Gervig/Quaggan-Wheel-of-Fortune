@@ -5,8 +5,6 @@ import makinItRain from "../images/makin_it_rain.png";
 
 // TODO: add toggle for confetti in settings or temp. hide button
 // TODO: make confetti intensity adjustable in settings, test max performance impact
-// TODO: confetti doesn't fall over items panel
-// TODO: confetti is in the background of menu (the shadow is rendered ontop of it)
 
 const confettiIntensity = 200;
 
@@ -53,14 +51,7 @@ function WinnerMenu({
       {/* Winner sound */}
       <audio ref={audioRef} src={require("../sounds/nice teeth.ogg")} muted={muted} />
 
-      {/* Confetti */}
-      <Confetti
-        style={{ zIndex: 100 }}
-        recycle={true}
-        numberOfPieces={confettiIntensity}
-      />
-
-      {/* Dark overlay */}
+      {/* Full-screen dark overlay */}
       <div
         style={{
           position: "fixed",
@@ -69,7 +60,39 @@ function WinnerMenu({
           right: 0,
           bottom: 0,
           background: "rgba(0,0,0,0.5)",
-          zIndex: 1000,
+          zIndex: 1001,
+        }}
+        onClick={onClose}
+      />
+
+      {/* Confetti: fixed, covers viewport, above overlay, below modal */}
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          pointerEvents: "none",
+          zIndex: 1002,
+        }}
+      >
+        <Confetti
+          style={{ width: "100vw", height: "100vh" }}
+          recycle={true}
+          numberOfPieces={confettiIntensity}
+        />
+      </div>
+
+      {/* Modal container above everything */}
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 1003,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -77,16 +100,13 @@ function WinnerMenu({
         }}
         onClick={onClose}
       >
-        {/* Modal container */}
         <div
           style={{
             position: "relative",
-            background: "#fff", // default background
             border: "2px solid #e74c3c",
             borderRadius: 16,
             boxShadow: "0 4px 16px #ccc",
             padding: "32px 32px 0 32px",
-            zIndex: 1010,
             maxWidth: "90vw",
             boxSizing: "border-box",
             textAlign: "center",
@@ -96,6 +116,7 @@ function WinnerMenu({
             flexDirection: "column",
             alignItems: "center",
             justifyContent: "flex-start",
+            background: "#fff",
           }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -109,11 +130,10 @@ function WinnerMenu({
               bottom: 0,
               width: "100%",
               height: "auto",
-              pointerEvents: "none", // allow clicks to pass through
-              zIndex: 100, // behind content
+              pointerEvents: "none",
+              zIndex: 1,
             }}
           />
-
           {/* Modal content */}
           <div
             style={{
@@ -121,8 +141,8 @@ function WinnerMenu({
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              position: "relative", // make content above PNG
-              zIndex: 101,
+              position: "relative",
+              zIndex: 2,
             }}
           >
             <h2 style={{ marginTop: 0 }}>Winner!</h2>
@@ -154,6 +174,25 @@ function WinnerMenu({
             </button>
           </div>
         </div>
+      </div>
+
+      {/* Confetti: fixed, covers viewport, behind overlay and modal */}
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          pointerEvents: "none",
+          zIndex: 1000,
+        }}
+      >
+        <Confetti
+          style={{ width: "100vw", height: "100vh" }}
+          recycle={true}
+          numberOfPieces={confettiIntensity}
+        />
       </div>
     </>
   );
