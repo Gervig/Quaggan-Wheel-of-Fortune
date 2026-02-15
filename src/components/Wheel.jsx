@@ -13,6 +13,8 @@ function Wheel({
 }) {
   const [rotation, setRotation] = useState(0);
   const animationRef = useRef();
+  const pointerAudioRef = useRef(null);
+  const lastEdgeIndexRef = useRef(null);
 
   // Calculate the index of the winning slice (the one pointed to by the pointer)
   const getWinningIndex = (rot) => {
@@ -57,10 +59,28 @@ function Wheel({
     const duration = spinning.duration ?? 4500;
     const decay = 1 - Math.exp(-16 / duration);
 
+    // Sound: reset last edge index at start of spin
+    lastEdgeIndexRef.current = getWinningIndex(startRotation);
+
     function animate() {
       progress += (1 - progress) * decay;
       const current = startRotation + totalRotation * progress;
       setRotation(current);
+
+      // Play sound if pointer crosses a new edge
+      const currentIndex = getWinningIndex(current);
+      if (
+        lastEdgeIndexRef.current !== null &&
+        currentIndex !== lastEdgeIndexRef.current &&
+        pointerAudioRef.current
+      ) {
+        try {
+          pointerAudioRef.current.currentTime = 0;
+          pointerAudioRef.current.play();
+        } catch (e) {}
+      }
+      lastEdgeIndexRef.current = currentIndex;
+
       if (progress < 0.999) animationRef.current = requestAnimationFrame(animate);
       else {
         setRotation(targetRotation % 360);
@@ -136,6 +156,8 @@ function Wheel({
 
   return (
     <div style={{ position: "relative", width: 600, height: 600, margin: "0 auto" }}>
+      {/* Pointer edge sound */}
+      <audio ref={pointerAudioRef} src={require("../sounds/coo.ogg")} preload="auto" />
       <svg width="600" height="600" viewBox="0 0 600 600">
         <circle cx="300" cy="300" r="240" fill="none" stroke="#444" strokeWidth="5" />
         <polygon
