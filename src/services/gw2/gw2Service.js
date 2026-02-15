@@ -2,7 +2,7 @@
 // This service handles all interactions with the Guild Wars 2 API
 // Docs: https://wiki.guildwars2.com/wiki/API:Main
 
-const UserDTO = require('../../dtos/UserDTO');
+const MemberDTO = require('../../dtos/MemberDTO');
 const GuildDTO = require('../../dtos/GuildDTO');
 const { saveJsonFile, getCachedItem } = require('../../utils/jsonUtils');
 require('dotenv').config(); // Load environment variables from .env file
@@ -47,7 +47,7 @@ async function fetchGW2Account() {
   }
 
   // Map to DTO
-  return new UserDTO(data);
+  return new MemberDTO(data);
 }
 
 async function fetchGW2GuildSingular(guildId) {
@@ -113,9 +113,9 @@ async function fetchGW2GuildMembers(guildId) {
     console.error('Error saving GW2 guild members JSON:', e);
   }
 
-  // Only return UserDTOs with name and guildInfo for this guild
+  // Only return MemberDTOs with name and guildInfo for this guild
   const users = data.map(member => {
-    return new UserDTO({
+    return new MemberDTO({
       name: member.name,
       guildInfo: {
         [guildId]: {

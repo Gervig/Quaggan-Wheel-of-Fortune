@@ -12,7 +12,8 @@ class GuildDTO {
     id,
     name,
     tag,
-    emblem
+    emblem,
+    members = []
   }) {
     this.level = level;
     this.motd = motd;
@@ -24,6 +25,8 @@ class GuildDTO {
     this.name = name;
     this.tag = tag;
     this.emblem = emblem;
+    // Array of MemberDTO ids or objects
+    this.members = members;
   }
 }
 
