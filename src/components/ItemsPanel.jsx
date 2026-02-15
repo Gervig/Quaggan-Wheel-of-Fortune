@@ -3,6 +3,7 @@ import allItems from "../mockdata/all_item_dtos.json";
 import ItemDTO from "../dtos/ItemDTO";
 
 // TODO: add frontend functionality to report broken items or fixed chat links
+// TODO: maybe not needed, figure out why links break???
 // Map of problematic chat links to alternative links (or undefined for fallback to name)
 const brokenChatLinks = {
   "[&AgHpowAA]": "[&AgHLowAA]", // Super Staff Skin
