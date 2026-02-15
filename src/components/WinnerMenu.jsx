@@ -1,6 +1,6 @@
 import { fitText } from "../utils/textFitUtils";
 import Confetti from "react-confetti";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 // TODO: add toggle for confetti in settings or temp. hide button
 // TODO: make confetti intensity adjustable in settings, test max performance impact
@@ -14,13 +14,18 @@ function WinnerMenu({
   onRemoveAndSpin,
   visible,
 }) {
+  const audioRef = useRef(null);
+
   useEffect(() => {
     if (visible) {
       document.body.style.overflowX = "hidden";
+      if (audioRef.current) {
+        audioRef.current.currentTime = 0;
+        audioRef.current.play();
+      }
     } else {
       document.body.style.overflowX = "";
     }
-
     return () => {
       document.body.style.overflowX = "";
     };
@@ -39,6 +44,7 @@ function WinnerMenu({
 
   return (
     <>
+      <audio ref={audioRef} src={require("../sounds/nice teeth.ogg")} />
       <Confetti
         style={{ zIndex: 100 }}
         recycle={true}
