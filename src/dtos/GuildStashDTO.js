@@ -17,7 +17,6 @@ class GuildStashDTO {
 
 /**
  * Maps raw API data to GuildStashDTO
- * @param {string} guildName - Name of the guild
  * @param {Array} data - Array of stash objects from API
  * @returns {GuildStashDTO|null} - Returns DTO for the first stash, or null if data empty
  */
@@ -27,7 +26,6 @@ function mapGuildStashToDTO(guildName, data) {
   const firstStash = data[0];
 
   const dto = new GuildStashDTO({
-    guildName,
     size: firstStash.size,
     coins: firstStash.coins,
     items: Array.isArray(firstStash.inventory)
