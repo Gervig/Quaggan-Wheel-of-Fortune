@@ -39,11 +39,7 @@ function SpinButton({ onSpin, disabled }) {
   };
 
   return (
-    <button
-      className="spin-button"
-      onClick={handleSpin}
-      disabled={disabled}
-    >
+    <button className="panel spin-btn" onClick={handleSpin} disabled={disabled}>
       Spin wheel
     </button>
   );

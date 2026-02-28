@@ -1,7 +1,7 @@
 export default function MuteButton({ muted, setMuted, style }) {
   return (
     <button
-      aria-label={muted ? "Unmute" : "Mute"}
+      className="panel mute-btn"
       onClick={() => setMuted((m) => !m)}
       style={{
         background: "none",

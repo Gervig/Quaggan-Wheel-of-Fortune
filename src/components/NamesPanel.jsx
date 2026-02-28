@@ -32,7 +32,7 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
   }, [names, undoList, undoVisible]);
 
   return (
-    <div className="names-panel" style={{ width: 320, marginLeft: 40, background: '#f7f7f7', borderRadius: 8, boxShadow: '0 2px 8px #ccc', padding: 24 }}>
+    <div className="names-panel">
       <h2>Names</h2>
       <form onSubmit={handleAddName} style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
         <input

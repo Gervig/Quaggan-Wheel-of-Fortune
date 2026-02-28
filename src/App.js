@@ -1,14 +1,16 @@
-
-import { useState } from 'react';
-import './App.css';
-import Wheel from './components/Wheel.jsx';
-import NamesPanel from './components/NamesPanel.jsx';
-import SpinButton from './components/SpinButton.jsx';
-import WinnerMenu from './components/WinnerMenu.jsx';
-import ItemsPanel from './components/ItemsPanel.jsx';
-import MuteButton from './components/MuteButton.jsx';
-import { Routes, Route } from 'react-router-dom';
-
+import { useState } from "react";
+import "./App.css";
+import Wheel from "./components/Wheel.jsx";
+import NamesPanel from "./components/NamesPanel.jsx";
+import SpinButton from "./components/SpinButton.jsx";
+import WinnerMenu from "./components/WinnerMenu.jsx";
+import ItemsPanel from "./components/ItemsPanel.jsx";
+import MuteButton from "./components/MuteButton.jsx";
+import { Routes, Route } from "react-router-dom";
+import LoginForm from "./components/LoginForm.jsx";
+import { AuthProvider } from "./context/AuthContext";
+import RegisterForm from "./components/RegisterForm.jsx";
+import UnderwaterBackground from "./components/UnderwaterBackground";
 
 function App() {
   const [names, setNames] = useState([]);
@@ -26,7 +28,6 @@ function App() {
     }
   };
 
-
   // Accepts spin options from SpinButton
   const handleSpin = ({ spins, direction }) => {
     setSpinning({ spins, direction });
@@ -39,7 +40,6 @@ function App() {
     setShowWinnerMenu(true);
     setSpinning(false);
   };
-
 
   const handleCloseWinnerMenu = () => {
     setShowWinnerMenu(false);
@@ -67,55 +67,64 @@ function App() {
   };
 
   return (
-    <Routes>
-      <Route
-        path="/"
-        element={
-          <div className="App" style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'center', minHeight: '100vh' }}>
-            {/* Left sidebar: ItemsPanel */}
-            <ItemsPanel dataUrl="/data/qwof/items/all_item_dtos.json" />
-            {/* Main content */}
-            <div style={{ flex: 1, position: 'relative' }}>
-              <h1>Giveaway Wheel</h1>
-              <Wheel
-                names={names}
-                spinning={spinning}
-                onSpinEnd={handleSpinEnd}
-                winnerIndex={winnerIndex}
-                setWinnerIndex={setWinnerIndex}
-                showWinnerMenu={showWinnerMenu}
-                muted={muted}
-              />
-              {/* Always render SpinButton, but disable if spinning, winner menu, or no names */}
-              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 24 }}>
-                <SpinButton onSpin={handleSpin} disabled={!!spinning || showWinnerMenu || names.length === 0} />
-              </div>
-              <WinnerMenu
-                winner={winnerIndex !== null ? names[winnerIndex] : ''}
-                onClose={handleCloseWinnerMenu}
-                onSpinAgain={handleSpinAgain}
-                onRemoveAndSpin={handleRemoveAndSpin}
-                visible={showWinnerMenu && winnerIndex !== null}
-                muted={muted}
-              />
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'row', alignItems: 'flex-start', marginLeft: 8 }}>
-              <MuteButton muted={muted} setMuted={setMuted} style={{ marginTop: 24 }} />
-              <NamesPanel
-                names={names}
-                setNames={setNames}
-                input={input}
-                setInput={setInput}
-                handleAddName={handleAddName}
-              />
-            </div>
-          </div>
-        }
-      />
-      {/* Future routes for register, account, etc. */}
-    </Routes>
+    <AuthProvider>
+      <div className="app-container">
+        <UnderwaterBackground />
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <>
+                <div className="main-layout">
+                  <div className="side-panel left-panel">
+                    <ItemsPanel dataUrl="/data/qwof/items/all_item_dtos.json" />
+                  </div>
+                  <div className="center-panel">
+                    <h1 className="wheel-title">Giveaway Wheel</h1>
+                    <Wheel
+                      names={names}
+                      spinning={spinning}
+                      onSpinEnd={handleSpinEnd}
+                      winnerIndex={winnerIndex}
+                      setWinnerIndex={setWinnerIndex}
+                      showWinnerMenu={showWinnerMenu}
+                      muted={muted}
+                    />
+                    <div className="spin-btn-row">
+                      <SpinButton
+                        onSpin={handleSpin}
+                        disabled={!!spinning || showWinnerMenu || names.length === 0}
+                      />
+                    </div>
+                    <WinnerMenu
+                      winner={winnerIndex !== null ? names[winnerIndex] : ""}
+                      onClose={handleCloseWinnerMenu}
+                      onSpinAgain={handleSpinAgain}
+                      onRemoveAndSpin={handleRemoveAndSpin}
+                      visible={showWinnerMenu && winnerIndex !== null}
+                      muted={muted}
+                    />
+                  </div>
+                  <div className="side-panel right-panel">
+                    <LoginForm />
+                    <NamesPanel
+                      names={names}
+                      setNames={setNames}
+                      input={input}
+                      setInput={setInput}
+                      handleAddName={handleAddName}
+                    />
+                  </div>
+                </div>
+              </>
+            }
+          />
+          <Route path="/register" element={<RegisterForm />} />
+          {/* Future routes for account, etc. */}
+        </Routes>
+      </div>
+    </AuthProvider>
   );
 }
 
 export default App;
-

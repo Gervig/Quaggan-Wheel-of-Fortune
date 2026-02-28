@@ -161,17 +161,7 @@ function ItemsPanel() {
   const hasActiveFilters = Object.values(labelFilters).some((v) => v !== 0);
 
   return (
-    <div
-      style={{
-        width: 340,
-        marginRight: 40,
-        background: "#f7f7f7",
-        borderRadius: 8,
-        boxShadow: "0 2px 8px #ccc",
-        padding: 24,
-        position: "relative",
-      }}
-    >
+    <div className="items-panel">
       <h2>Items</h2>
       {/* Label filter bar */}
       <div

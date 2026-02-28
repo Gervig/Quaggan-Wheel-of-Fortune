@@ -93,7 +93,8 @@ function Wheel({
     return () => {
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
     };
-  }, [spinning]);
+  // Add all referenced variables to dependency array
+  }, [spinning, getWinningIndex, names.length, onSpinEnd, rotation, setWinnerIndex, winnerIndex]);
 
   useEffect(() => setRotation(0), [names.length]);
 
@@ -156,7 +157,7 @@ function Wheel({
   };
 
   return (
-    <div style={{ position: "relative", width: 600, height: 600, margin: "0 auto" }}>
+    <div className="panel wheel-panel">
       {/* Pointer edge sound */}
       <audio ref={pointerAudioRef} src={require("../sounds/coo.ogg")} preload="auto" muted={muted} />
       <svg width="600" height="600" viewBox="0 0 600 600">

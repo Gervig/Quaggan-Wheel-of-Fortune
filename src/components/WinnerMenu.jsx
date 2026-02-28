@@ -47,7 +47,7 @@ function WinnerMenu({
   if (!visible) return null;
 
   return (
-    <>
+    <div className="panel winner-menu">
       {/* Winner sound */}
       <audio ref={audioRef} src={require("../sounds/nice teeth.ogg")} muted={muted} />
 
@@ -194,7 +194,7 @@ function WinnerMenu({
           numberOfPieces={confettiIntensity}
         />
       </div>
-    </>
+    </div>
   );
 }
 
