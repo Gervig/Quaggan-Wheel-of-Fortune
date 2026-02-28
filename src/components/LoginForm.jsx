@@ -34,21 +34,21 @@ function LoginForm() {
               placeholder="Username"
               value={inputUser}
               onChange={(e) => setInputUser(e.target.value)}
-              style={{ marginBottom: 8 }}
+              className="login-input"
             />
             <input
               type="password"
               placeholder="Password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              style={{ marginBottom: 8 }}
+              className="login-input"
             />
             <div className="login-btn-row">
-              <button type="submit">
+              <button type="submit" className="login-btn">
                 Login
               </button>
             </div>
-            <p style={{ fontSize: 14 }}>
+            <p className="login-help-text">
               Don't have an account? <Link to="/register">Register here!</Link>
             </p>
           </form>
@@ -61,7 +61,7 @@ function LoginForm() {
               </Link>
             </p>
             <div className="login-btn-row">
-              <button onClick={logout}>
+              <button onClick={logout} className="login-btn">
                 Logout
               </button>
             </div>

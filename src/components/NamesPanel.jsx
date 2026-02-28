@@ -42,7 +42,7 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
           placeholder="Enter a name"
           style={{ flex: 1 }}
         />
-        <button type="submit">Add</button>
+        <button type="submit" className="names-btn primary">Add</button>
       </form>
       <div className="names-scroll-area">
         <ul style={{ listStyle: 'none', padding: 0 }}>
@@ -68,7 +68,8 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
         <button
           onClick={handleClearOrUndo}
           disabled={(!undoVisible && names.length === 0) || (undoVisible && !undoList)}
-          style={{ background: '#eee', border: '1px solid #bbb', borderRadius: 4, padding: '6px 16px', cursor: ((!undoVisible && names.length === 0) || (undoVisible && !undoList)) ? 'not-allowed' : 'pointer', display: (!undoVisible && names.length === 0 && !undoList) ? 'none' : 'inline-block' }}
+          className={`names-btn secondary ${(!undoVisible && names.length === 0) || (undoVisible && !undoList) ? 'disabled' : ''}`}
+          style={{ display: (!undoVisible && names.length === 0 && !undoList) ? 'none' : 'inline-block' }}
         >
           {undoVisible ? 'Undo' : 'Clear All'}
         </button>
@@ -118,19 +119,19 @@ function NameItem({ name, isEditing, onEdit, onRemove, onStartEdit, onCancel }) 
               }
             }}
           />
-          <button onClick={() => {
+          <button className="names-btn primary" onClick={() => {
             if (editValue.trim()) {
               onEdit(editValue.trim());
             }
           }}>Save</button>
-          <button onClick={onCancel} style={{ marginLeft: 4 }}>Cancel</button>
+          <button className="names-btn secondary" onClick={onCancel} style={{ marginLeft: 4 }}>Cancel</button>
         </>
       ) : (
         <>
           <span className="name-item-text">{name}</span>
           <div className="name-item-actions">
-            <button onClick={onStartEdit}>Edit</button>
-            <button onClick={onRemove}>Remove</button>
+            <button className="names-btn secondary" onClick={onStartEdit}>Edit</button>
+            <button className="names-btn secondary" onClick={onRemove}>Remove</button>
           </div>
         </>
       )}
