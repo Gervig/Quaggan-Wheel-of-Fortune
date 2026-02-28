@@ -13,6 +13,7 @@ import RegisterForm from "./components/RegisterForm.jsx";
 import UnderwaterBackground from "./components/UnderwaterBackground";
 import NavigationRow from "./components/NavigationRow.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import UserPage from "./pages/UserPage.jsx";
 
 function App() {
   const [names, setNames] = useState([]);
@@ -156,6 +157,7 @@ function App() {
             }
           />
           <Route path="/admin" element={<AdminPage />} />
+          <Route path="/users/:username" element={<UserPage />} />
           {/* Future routes for account, etc. */}
         </Routes>
       </div>

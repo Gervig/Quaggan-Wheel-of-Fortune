@@ -101,30 +101,49 @@ const register = (username, password) => {
     });
 };
 
+// GW2 API key management for a user
+const setApiKey = (username, apiKey) => {
+  const options = makeOptions("POST", false, { username, apiKey });
+  return fetch(BASE_URL + "auth/setapikey", options).then(handleHttpErrors);
+};
+
+const deleteApiKey = (username) => {
+  const options = makeOptions("DELETE", false, { username });
+  return fetch(BASE_URL + "auth/deleteapikey", options).then(handleHttpErrors);
+};
+
 // --- QWOF API endpoints ---
 const getAccount = () => {
   const options = makeOptions("GET", true);
-  return fetch(BASE_URL + "/gw2/account", options).then(handleHttpErrors);
+  return fetch(BASE_URL + "gw2/account", options).then(handleHttpErrors);
 };
 const getUser = (username) => {
   const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `/qwof/user/${username}`, options).then(handleHttpErrors);
+  return fetch(BASE_URL + `qwof/user/${username}`, options)
+    .then(handleHttpErrors)
+    .catch((err) => {
+      // If the user profile does not exist yet, treat it as "no profile" instead of a hard error
+      if (err && err.status === 404) {
+        return null;
+      }
+      throw err;
+    });
 };
 const getGuild = (id) => {
   const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `/qwof/guild/${id}`, options).then(handleHttpErrors);
+  return fetch(BASE_URL + `qwof/guild/${id}`, options).then(handleHttpErrors);
 };
 const getGuildMembers = (id) => {
   const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `/qwof/guild/${id}/members`, options).then(handleHttpErrors);
+  return fetch(BASE_URL + `qwof/guild/${id}/members`, options).then(handleHttpErrors);
 };
 const getGuildStash = (id) => {
   const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `/qwof/guild/${id}/stash`, options).then(handleHttpErrors);
+  return fetch(BASE_URL + `qwof/guild/${id}/stash`, options).then(handleHttpErrors);
 };
 const setNickname = (username, nickname) => {
   const options = makeOptions("POST", true, { nickname });
-  return fetch(BASE_URL + `/qwof/user/${username}/nickname`, options).then(handleHttpErrors);
+  return fetch(BASE_URL + `qwof/user/${username}/nickname`, options).then(handleHttpErrors);
 };
 
 const makeOptions = (method, addToken, body) => {
@@ -155,6 +174,8 @@ const facade = {
   getUsername,
   getRoles,
   hasAnyRole,
+  setApiKey,
+  deleteApiKey,
   getAccount,
   getUser,
   getGuild,
