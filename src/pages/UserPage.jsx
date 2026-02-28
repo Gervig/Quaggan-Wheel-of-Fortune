@@ -3,6 +3,69 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import facade from "../services/qwof/apiFacade";
 
+function EyeIcon({ crossed = false }) {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <path
+        d="M2 12C3.8 8.7 7.1 6.5 12 6.5C16.9 6.5 20.2 8.7 22 12C20.2 15.3 16.9 17.5 12 17.5C7.1 17.5 3.8 15.3 2 12Z"
+        stroke="white"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12" r="3" stroke="white" strokeWidth="1.8" />
+      {crossed && (
+        <line
+          x1="4"
+          y1="18"
+          x2="20"
+          y2="6"
+          stroke="white"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+      )}
+    </svg>
+  );
+}
+
+function CopyIcon() {
+  return (
+    <svg
+      width="18"
+      height="18"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <rect
+        x="9"
+        y="3"
+        width="11"
+        height="14"
+        rx="2"
+        stroke="white"
+        strokeWidth="1.8"
+      />
+      <rect
+        x="4"
+        y="7"
+        width="11"
+        height="14"
+        rx="2"
+        stroke="white"
+        strokeWidth="1.8"
+      />
+    </svg>
+  );
+}
+
 function UserPage() {
   const { username: loggedInUsername, isLoggedIn } = useAuth();
   const { username: routeUsername } = useParams();
@@ -13,6 +76,8 @@ function UserPage() {
   const [message, setMessage] = useState("");
   const [nickname, setNickname] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [showApiKey, setShowApiKey] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   // Guard: must be logged in and only view your own page
   useEffect(() => {
@@ -20,13 +85,18 @@ function UserPage() {
       navigate("/");
       return;
     }
-    if (routeUsername && loggedInUsername && routeUsername !== loggedInUsername) {
+    if (
+      routeUsername &&
+      loggedInUsername &&
+      routeUsername !== loggedInUsername
+    ) {
       navigate("/");
     }
   }, [isLoggedIn, loggedInUsername, routeUsername, navigate]);
 
   useEffect(() => {
-    if (!isLoggedIn || !loggedInUsername || routeUsername !== loggedInUsername) return;
+    if (!isLoggedIn || !loggedInUsername || routeUsername !== loggedInUsername)
+      return;
 
     const loadUser = async () => {
       setLoading(true);
@@ -68,7 +138,6 @@ function UserPage() {
     try {
       await facade.setApiKey(loggedInUsername, apiKey);
       setMessage("GW2 API key saved.");
-      setApiKey("");
     } catch (err) {
       console.error("Failed to set API key", err);
       setError("Failed to save GW2 API key.");
@@ -84,6 +153,24 @@ function UserPage() {
     } catch (err) {
       console.error("Failed to delete API key", err);
       setError("Failed to delete GW2 API key.");
+    }
+  };
+
+  const handleCopyApiKey = async () => {
+    if (!apiKey) return;
+    try {
+      if (navigator && navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(apiKey);
+        setCopied(true);
+        setError("");
+        // Clear the copied hint after a short delay
+        setTimeout(() => setCopied(false), 2000);
+      } else {
+        setError("Clipboard not available in this browser.");
+      }
+    } catch (err) {
+      console.error("Failed to copy API key", err);
+      setError("Failed to copy GW2 API key.");
     }
   };
 
@@ -123,14 +210,57 @@ function UserPage() {
               <section style={{ marginTop: 24 }}>
                 <h3 style={{ marginBottom: 8 }}>Guild Wars 2 API key</h3>
                 <form onSubmit={handleSaveApiKey}>
-                  <input
-                    type="text"
-                    className="login-input"
-                    placeholder="Paste GW2 API key"
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                    style={{ marginBottom: 8 }}
-                  />
+                  <div
+                    style={{
+                      position: "relative",
+                      display: "flex",
+                      alignItems: "center",
+                      marginBottom: 8,
+                    }}
+                  >
+                    <input
+                      type={showApiKey ? "text" : "password"}
+                      className="login-input"
+                      placeholder="Paste GW2 API key"
+                      value={apiKey}
+                      onChange={(e) => setApiKey(e.target.value)}
+                      style={{ paddingRight: 70 }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowApiKey((prev) => !prev)}
+                      style={{
+                        position: "absolute",
+                        right: 40,
+                        top: "48%",
+                        transform: "translateY(-55%)",
+                        cursor: "pointer",
+                        background: "transparent",
+                        border: "none",
+                        padding: 0,
+                      }}
+                      aria-label={showApiKey ? "Hide API key" : "Show API key"}
+                    >
+                      <EyeIcon crossed={showApiKey} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyApiKey}
+                      style={{
+                        position: "absolute",
+                        right: 10,
+                        top: "48%",
+                        transform: "translateY(-55%)",
+                        cursor: "pointer",
+                        background: "transparent",
+                        border: "none",
+                        padding: 0,
+                      }}
+                      aria-label="Copy API key"
+                    >
+                      <CopyIcon />
+                    </button>
+                  </div>
                   <button type="submit" className="login-btn">
                     Save API key
                   </button>
@@ -144,14 +274,72 @@ function UserPage() {
                   Delete API key
                 </button>
                 <p className="login-help-text" style={{ marginTop: 8 }}>
-                  Your key is stored server-side. It is not shown here, so
-                  paste a new key to update it.
+                  Your key is stored server-side. It is not shown here, so paste
+                  a new key to update it.
+                </p>
+                <p className="login-help-text" style={{ marginTop: 8 }}>
+                  Make sure your GW2 API key has
+                  {" "}
+                  <span
+                    style={{
+                      fontWeight: 800,
+                      textTransform: "uppercase",
+                      color: "#ffd54f",
+                    }}
+                  >
+                    ACCOUNT
+                  </span>
+                  {" "}
+                  and
+                  {" "}
+                  <span
+                    style={{
+                      fontWeight: 800,
+                      textTransform: "uppercase",
+                      color: "#ffb74d",
+                    }}
+                  >
+                    GUILDS
+                  </span>
+                  {" "}
+                  permissions enabled. You can create one on the official GW2 site
+                  {" "}
+                  <a
+                    href="https://account.arena.net/applications/create"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "#7fd0ff", textDecoration: "underline" }}
+                  >
+                    here
+                  </a>
+                  .
                 </p>
               </section>
             </>
           )}
         </div>
       </div>
+      {copied && (
+        <div
+          style={{
+            position: "fixed",
+            left: "50%",
+            bottom: 32,
+            transform: "translateX(-50%)",
+            background: "#222",
+            color: "#fff",
+            padding: "10px 24px",
+            borderRadius: 8,
+            fontWeight: "bold",
+            fontSize: 16,
+            zIndex: 9999,
+            boxShadow: "0 2px 8px #0008",
+            pointerEvents: "none",
+          }}
+        >
+          API key copied to clipboard
+        </div>
+      )}
     </div>
   );
 }
