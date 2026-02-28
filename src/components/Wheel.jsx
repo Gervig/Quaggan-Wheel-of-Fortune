@@ -39,7 +39,8 @@ function Wheel({
     const spins = spinning.spins || 5;
 
     let winner = Math.floor(Math.random() * names.length);
-    if (typeof winnerIndex === "number" && winnerIndex >= 0) winner = winnerIndex;
+    if (typeof winnerIndex === "number" && winnerIndex >= 0)
+      winner = winnerIndex;
     else if (setWinnerIndex) setWinnerIndex(winner);
 
     const sliceAngle = 360 / names.length;
@@ -82,7 +83,8 @@ function Wheel({
       }
       lastEdgeIndexRef.current = currentIndex;
 
-      if (progress < 0.999) animationRef.current = requestAnimationFrame(animate);
+      if (progress < 0.999)
+        animationRef.current = requestAnimationFrame(animate);
       else {
         setRotation(targetRotation % 360);
         if (onSpinEnd) onSpinEnd(winner);
@@ -93,8 +95,16 @@ function Wheel({
     return () => {
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
     };
-  // Add all referenced variables to dependency array
-  }, [spinning, getWinningIndex, names.length, onSpinEnd, rotation, setWinnerIndex, winnerIndex]);
+    // Add all referenced variables to dependency array
+  }, [
+    spinning,
+    getWinningIndex,
+    names.length,
+    onSpinEnd,
+    rotation,
+    setWinnerIndex,
+    winnerIndex,
+  ]);
 
   useEffect(() => setRotation(0), [names.length]);
 
@@ -123,8 +133,9 @@ function Wheel({
       maxFontSize,
       Math.max(
         minFontSize,
-        (2 * Math.PI * radius * (sliceAngle / 360)) / Math.max(...words.map((w) => w.length * 0.6))
-      )
+        (2 * Math.PI * radius * (sliceAngle / 360)) /
+          Math.max(...words.map((w) => w.length * 0.6)),
+      ),
     );
 
     // compute max lines that fit slice
@@ -141,17 +152,27 @@ function Wheel({
       if (testLine.length <= maxLineLen) currentLine = testLine;
       else {
         // Truncate line if too long
-        lines.push(currentLine.length > maxLineLen ? currentLine.slice(0, maxLineLen - 1) + "…" : currentLine);
+        lines.push(
+          currentLine.length > maxLineLen
+            ? currentLine.slice(0, maxLineLen - 1) + "…"
+            : currentLine,
+        );
         currentLine = word;
       }
     }
-    if (currentLine) lines.push(currentLine.length > maxLineLen ? currentLine.slice(0, maxLineLen - 1) + "…" : currentLine);
+    if (currentLine)
+      lines.push(
+        currentLine.length > maxLineLen
+          ? currentLine.slice(0, maxLineLen - 1) + "…"
+          : currentLine,
+      );
 
     // truncate lines if too many
     if (lines.length > maxLines) {
       const truncated = lines.slice(0, maxLines);
       const last = truncated[maxLines - 1];
-      truncated[maxLines - 1] = last.length > 3 ? last.slice(0, maxLineLen - 1) + "…" : last;
+      truncated[maxLines - 1] =
+        last.length > 3 ? last.slice(0, maxLineLen - 1) + "…" : last;
       return { fontSize, lines: truncated };
     }
 
@@ -161,9 +182,21 @@ function Wheel({
   return (
     <div className="panel wheel-panel">
       {/* Pointer edge sound */}
-      <audio ref={pointerAudioRef} src={require("../sounds/coo.ogg")} preload="auto" muted={muted} />
+      <audio
+        ref={pointerAudioRef}
+        src={require("../sounds/coo.ogg")}
+        preload="auto"
+        muted={muted}
+      />
       <svg width="600" height="600" viewBox="0 0 600 600">
-        <circle cx="300" cy="300" r="240" fill="none" stroke="#444" strokeWidth="5" />
+        <circle
+          cx="300"
+          cy="300"
+          r="240"
+          fill="none"
+          stroke="#444"
+          strokeWidth="5"
+        />
         <polygon
           points="540,300 570,290 570,310"
           fill="#e74c3c"
@@ -172,7 +205,12 @@ function Wheel({
           style={{ filter: "drop-shadow(0 2px 4px #888)" }}
         />
         {names.length > 0 ? (
-          <g style={{ transform: `rotate(${rotation}deg)`, transformOrigin: "300px 300px" }}>
+          <g
+            style={{
+              transform: `rotate(${rotation}deg)`,
+              transformOrigin: "300px 300px",
+            }}
+          >
             {names.map((name, idx) => {
               const sliceAngle = 360 / names.length;
               const angle = sliceAngle * idx;
@@ -182,7 +220,11 @@ function Wheel({
               const y = 300 + textRadius * Math.sin(radians);
               const radialAngle = angle + sliceAngle / 2 - 90;
 
-              const { fontSize: sliceFontSize, lines } = getSliceTextProps(name, sliceAngle, textRadius);
+              const { fontSize: sliceFontSize, lines } = getSliceTextProps(
+                name,
+                sliceAngle,
+                textRadius,
+              );
 
               return (
                 <g key={name}>
@@ -201,7 +243,11 @@ function Wheel({
                     textAnchor="middle"
                     alignmentBaseline="middle"
                     transform={`rotate(${radialAngle} ${x} ${y})`}
-                    style={idx === currentWinningIndex ? { fontWeight: "bold", textShadow: "0 0 8px #fff" } : {}}
+                    style={
+                      idx === currentWinningIndex
+                        ? { fontWeight: "bold", textShadow: "0 0 8px #fff" }
+                        : {}
+                    }
                   >
                     {lines.map((line, i) => (
                       <tspan key={i} x={x} dy={i === 0 ? 0 : sliceFontSize}>
@@ -214,7 +260,13 @@ function Wheel({
             })}
           </g>
         ) : (
-          <text x="300" y="300" textAnchor="middle" alignmentBaseline="middle" fontSize="32">
+          <text
+            x="300"
+            y="300"
+            textAnchor="middle"
+            alignmentBaseline="middle"
+            fontSize="32"
+          >
             Add names to start
           </text>
         )}
@@ -225,8 +277,9 @@ function Wheel({
         <div
           style={{
             position: "absolute",
-            left: 575,
-            top: 285,
+            left: "calc(50% + 300px)",
+            top: "calc(50% - 100px)",
+            transform: "none",
             width: 180,
             height: 60,
             display: "flex",
