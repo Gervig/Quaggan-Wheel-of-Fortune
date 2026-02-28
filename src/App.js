@@ -81,15 +81,20 @@ function App() {
                   </div>
                   <div className="center-panel">
                     <h1 className="wheel-title">Giveaway Wheel</h1>
-                    <Wheel
-                      names={names}
-                      spinning={spinning}
-                      onSpinEnd={handleSpinEnd}
-                      winnerIndex={winnerIndex}
-                      setWinnerIndex={setWinnerIndex}
-                      showWinnerMenu={showWinnerMenu}
-                      muted={muted}
-                    />
+                    <div className="wheel-wrapper">
+                      <Wheel
+                        names={names}
+                        spinning={spinning}
+                        onSpinEnd={handleSpinEnd}
+                        winnerIndex={winnerIndex}
+                        setWinnerIndex={setWinnerIndex}
+                        showWinnerMenu={showWinnerMenu}
+                        muted={muted}
+                      />
+                      <div className="wheel-mute">
+                        <MuteButton muted={muted} setMuted={setMuted} />
+                      </div>
+                    </div>
                     <div className="spin-btn-row">
                       <SpinButton
                         onSpin={handleSpin}
