@@ -377,8 +377,8 @@ body,
   background: rgba(20, 30, 60, 0.7);
   border-radius: 16px;
   box-shadow: 0 4px 24px rgba(0,0,0,0.4);
-  padding: 24px 16px;
-  margin: 24px;
+  padding: 28px 18px;
+  margin: 0 24px 24px;
   color: #e0f7fa;
   z-index: 2;
   border: 2px solid rgba(0, 80, 160, 0.3);
@@ -450,7 +450,7 @@ body,
   border-radius: 16px;
   box-shadow: 0 4px 24px rgba(0,0,0,0.4);
   padding: 32px 24px;
-  margin: 24px;
+  margin: 16px 24px 8px;
   color: #e0f7fa;
   z-index: 2;
   border: 2px solid rgba(0, 80, 160, 0.3);
