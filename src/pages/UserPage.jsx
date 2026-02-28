@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import facade from "../services/qwof/apiFacade";
+import NavigationRow from "../components/NavigationRow.jsx";
 
 function EyeIcon({ crossed = false }) {
   return (
@@ -180,6 +181,7 @@ function UserPage() {
 
   return (
     <div className="register-route">
+      <NavigationRow />
       <div className="register-route-inner">
         <div className="register-panel">
           <h2 className="register-title">User: {loggedInUsername}</h2>
@@ -199,7 +201,7 @@ function UserPage() {
                     placeholder="Nickname"
                     value={nickname}
                     onChange={(e) => setNickname(e.target.value)}
-                    style={{ marginBottom: 8 }}
+                    style={{ marginBottom: 15 }}
                   />
                   <button type="submit" className="login-btn">
                     Save nickname
@@ -261,18 +263,20 @@ function UserPage() {
                       <CopyIcon />
                     </button>
                   </div>
-                  <button type="submit" className="login-btn">
-                    Save API key
-                  </button>
+                  <div style={{ display: "flex", gap: 8 }}>
+                    <button type="submit" className="login-btn">
+                      Save API key
+                    </button>
+                    <button
+                      type="button"
+                      className="login-btn"
+                      onClick={handleDeleteApiKey}
+                    >
+                      Delete API key
+                    </button>
+                  </div>
+                  <br />
                 </form>
-                <button
-                  type="button"
-                  className="login-btn"
-                  style={{ marginTop: 8 }}
-                  onClick={handleDeleteApiKey}
-                >
-                  Delete API key
-                </button>
                 <p className="login-help-text" style={{ marginTop: 8 }}>
                   Your key is stored server-side. It is not shown here, so paste
                   a new key to update it.
