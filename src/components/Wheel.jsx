@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, useCallback } from "react";
 import { fitText } from "../utils/textFitUtils";
 
 // TODO: make pointer its own component with extra logic such as animations, sounds, etc.
@@ -13,19 +13,24 @@ function Wheel({
   muted,
 }) {
   const [rotation, setRotation] = useState(0);
+  const rotationRef = useRef(0);
   const animationRef = useRef();
   const pointerAudioRef = useRef(null);
   const lastEdgeIndexRef = useRef(null);
 
-  // Calculate the index of the winning slice (the one pointed to by the pointer)
-  const getWinningIndex = (rot) => {
+  // Keep ref in sync with state
+  useEffect(() => {
+    rotationRef.current = rotation;
+  }, [rotation]);
+
+  const getWinningIndex = useCallback((rot) => {
     if (names.length === 0) return -1;
     const normalized = (360 - (rot % 360) + 90) % 360;
     const sliceAngle = 360 / names.length;
     return Math.floor(normalized / sliceAngle) % names.length;
-  };
+  }, [names.length]);
 
-  // Idle spin effect when not spinning and winner menu is not up
+  // Idle spin when not spinning and winner menu is not up
   useEffect(() => {
     if (spinning || names.length === 0 || showWinnerMenu) return;
     const interval = setInterval(() => setRotation((r) => r + 0.5), 20);
@@ -39,12 +44,11 @@ function Wheel({
     const spins = spinning.spins || 5;
 
     let winner = Math.floor(Math.random() * names.length);
-    if (typeof winnerIndex === "number" && winnerIndex >= 0)
-      winner = winnerIndex;
+    if (typeof winnerIndex === "number" && winnerIndex >= 0) winner = winnerIndex;
     else if (setWinnerIndex) setWinnerIndex(winner);
 
     const sliceAngle = 360 / names.length;
-    const startRotation = rotation;
+    const startRotation = rotationRef.current; // use ref, not state
     const startNorm = ((startRotation % 360) + 360) % 360;
     const sliceStart = 360 - (winner * sliceAngle - 90);
 
@@ -61,15 +65,14 @@ function Wheel({
     const duration = spinning.duration ?? 4500;
     const decay = 1 - Math.exp(-16 / duration);
 
-    // Sound: reset last edge index at start of spin
     lastEdgeIndexRef.current = getWinningIndex(startRotation);
 
     function animate() {
       progress += (1 - progress) * decay;
       const current = startRotation + totalRotation * progress;
       setRotation(current);
+      rotationRef.current = current;
 
-      // Play sound if pointer crosses a new edge
       const currentIndex = getWinningIndex(current);
       if (
         lastEdgeIndexRef.current !== null &&
@@ -83,10 +86,12 @@ function Wheel({
       }
       lastEdgeIndexRef.current = currentIndex;
 
-      if (progress < 0.999)
+      if (progress < 0.999) {
         animationRef.current = requestAnimationFrame(animate);
-      else {
-        setRotation(targetRotation % 360);
+      } else {
+        const final = targetRotation % 360;
+        setRotation(final);
+        rotationRef.current = final;
         if (onSpinEnd) onSpinEnd(winner);
       }
     }
@@ -95,22 +100,16 @@ function Wheel({
     return () => {
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
     };
-    // Add all referenced variables to dependency array
-  }, [
-    spinning,
-    getWinningIndex,
-    names.length,
-    onSpinEnd,
-    rotation,
-    setWinnerIndex,
-    winnerIndex,
-  ]);
+  // rotation intentionally NOT in deps — we use rotationRef instead
+  }, [spinning, getWinningIndex, names.length, onSpinEnd, setWinnerIndex, winnerIndex]);
 
-  useEffect(() => setRotation(0), [names.length]);
+  useEffect(() => {
+    setRotation(0);
+    rotationRef.current = 0;
+  }, [names.length]);
 
   const currentWinningIndex = getWinningIndex(rotation);
 
-  // Winner label: scale and truncate using fitText utility
   const { display: winnerDisplay, fontSize: winnerFontSize } = fitText({
     text: names[currentWinningIndex],
     maxFontSize: 28,
@@ -120,7 +119,6 @@ function Wheel({
     fontScale: 0.6,
   });
 
-  // Slice text calculation (wrap + scale + truncate)
   const getSliceTextProps = (name, sliceAngle, radius) => {
     const maxFontSize = 32;
     const minFontSize = 8;
@@ -128,7 +126,6 @@ function Wheel({
 
     const words = name.split(" ");
 
-    // initial font size based on largest word
     let fontSize = Math.min(
       maxFontSize,
       Math.max(
@@ -138,12 +135,10 @@ function Wheel({
       ),
     );
 
-    // compute max lines that fit slice
     const sliceAngleRad = (sliceAngle * Math.PI) / 180;
     const maxHeight = 2 * radius * Math.sin(sliceAngleRad / 2);
     const maxLines = Math.max(1, Math.floor(maxHeight / fontSize));
 
-    // wrap words into lines and truncate each line
     const lines = [];
     let currentLine = "";
     const maxLineLen = 14;
@@ -151,7 +146,6 @@ function Wheel({
       const testLine = currentLine ? currentLine + " " + word : word;
       if (testLine.length <= maxLineLen) currentLine = testLine;
       else {
-        // Truncate line if too long
         lines.push(
           currentLine.length > maxLineLen
             ? currentLine.slice(0, maxLineLen - 1) + "…"
@@ -167,7 +161,6 @@ function Wheel({
           : currentLine,
       );
 
-    // truncate lines if too many
     if (lines.length > maxLines) {
       const truncated = lines.slice(0, maxLines);
       const last = truncated[maxLines - 1];
@@ -181,7 +174,6 @@ function Wheel({
 
   return (
     <div className="panel wheel-panel">
-      {/* Pointer edge sound */}
       <audio
         ref={pointerAudioRef}
         src={require("../sounds/coo.ogg")}
@@ -189,28 +181,40 @@ function Wheel({
         muted={muted}
       />
       <svg width="600" height="600" viewBox="0 0 600 600">
-        <circle
-          cx="300"
-          cy="300"
-          r="240"
-          fill="none"
-          stroke="#444"
-          strokeWidth="5"
-        />
+        <defs>
+          <radialGradient id="wheelBg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="rgba(20, 70, 120, 0.6)" />
+            <stop offset="100%" stopColor="rgba(5, 25, 60, 0.75)" />
+          </radialGradient>
+          <filter id="glowBlue" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        {/* Wheel background */}
+        <circle cx="300" cy="300" r="240" fill="url(#wheelBg)" />
+
+        {/* Outer ring */}
+        <circle cx="300" cy="300" r="240" fill="none" stroke="rgba(80, 180, 255, 0.45)" strokeWidth="3" />
+
+        {/* Inner decorative ring */}
+        <circle cx="300" cy="300" r="236" fill="none" stroke="rgba(100, 200, 255, 0.15)" strokeWidth="1" />
+
+        {/* Pointer */}
         <polygon
-          points="540,300 570,290 570,310"
-          fill="#e74c3c"
-          stroke="#b71c1c"
-          strokeWidth="3"
-          style={{ filter: "drop-shadow(0 2px 4px #888)" }}
+          points="540,300 572,288 572,312"
+          fill="#40c8ff"
+          stroke="#0080c0"
+          strokeWidth="2"
+          style={{ filter: "drop-shadow(0 0 8px rgba(0, 180, 255, 0.9))" }}
         />
+
         {names.length > 0 ? (
-          <g
-            style={{
-              transform: `rotate(${rotation}deg)`,
-              transformOrigin: "300px 300px",
-            }}
-          >
+          <g style={{ transform: `rotate(${rotation}deg)`, transformOrigin: "300px 300px" }}>
             {names.map((name, idx) => {
               const sliceAngle = 360 / names.length;
               const angle = sliceAngle * idx;
@@ -219,40 +223,37 @@ function Wheel({
               const x = 300 + textRadius * Math.cos(radians);
               const y = 300 + textRadius * Math.sin(radians);
               const radialAngle = angle + sliceAngle / 2 - 90;
-
-              const { fontSize: sliceFontSize, lines } = getSliceTextProps(
-                name,
-                sliceAngle,
-                textRadius,
-              );
+              const isWinner = idx === currentWinningIndex;
+              const { fontSize: sliceFontSize, lines } = getSliceTextProps(name, sliceAngle, textRadius);
 
               return (
                 <g key={name}>
+                  {isWinner && (
+                    <path
+                      d={`M300,300 L${300 + 240 * Math.cos(((angle - 90) * Math.PI) / 180)},${300 + 240 * Math.sin(((angle - 90) * Math.PI) / 180)} A240,240 0 ${sliceAngle > 180 ? 1 : 0},1 ${300 + 240 * Math.cos(((angle + sliceAngle - 90) * Math.PI) / 180)},${300 + 240 * Math.sin(((angle + sliceAngle - 90) * Math.PI) / 180)} Z`}
+                      fill="rgba(60, 180, 255, 0.15)"
+                    />
+                  )}
                   <line
-                    x1={300}
-                    y1={300}
+                    x1={300} y1={300}
                     x2={300 + 240 * Math.cos(((angle - 90) * Math.PI) / 180)}
                     y2={300 + 240 * Math.sin(((angle - 90) * Math.PI) / 180)}
-                    stroke="#888"
+                    stroke="rgba(100, 200, 255, 0.25)"
+                    strokeWidth="1"
                   />
                   <text
                     x={x}
                     y={y - ((lines.length - 1) / 2) * sliceFontSize}
-                    fill={idx === currentWinningIndex ? "#e74c3c" : "#333"}
+                    fill={isWinner ? "#40e8ff" : "rgba(200, 235, 255, 0.9)"}
                     fontSize={sliceFontSize}
                     textAnchor="middle"
                     alignmentBaseline="middle"
                     transform={`rotate(${radialAngle} ${x} ${y})`}
-                    style={
-                      idx === currentWinningIndex
-                        ? { fontWeight: "bold", textShadow: "0 0 8px #fff" }
-                        : {}
-                    }
+                    filter={isWinner ? "url(#glowBlue)" : undefined}
+                    style={isWinner ? { fontWeight: "bold" } : {}}
                   >
                     {lines.map((line, i) => (
-                      <tspan key={i} x={x} dy={i === 0 ? 0 : sliceFontSize}>
-                        {line}
-                      </tspan>
+                      <tspan key={i} x={x} dy={i === 0 ? 0 : sliceFontSize}>{line}</tspan>
                     ))}
                   </text>
                 </g>
@@ -260,13 +261,7 @@ function Wheel({
             })}
           </g>
         ) : (
-          <text
-            x="300"
-            y="300"
-            textAnchor="middle"
-            alignmentBaseline="middle"
-            fontSize="32"
-          >
+          <text x="300" y="300" textAnchor="middle" alignmentBaseline="middle" fontSize="32" fill="rgba(180, 220, 255, 0.7)">
             Add names to start
           </text>
         )}
@@ -278,8 +273,7 @@ function Wheel({
           style={{
             position: "absolute",
             left: "calc(50% + 300px)",
-            top: "calc(50% - 100px)",
-            transform: "none",
+            top: "calc(50% - 35px)",
             width: 180,
             height: 60,
             display: "flex",
@@ -287,10 +281,12 @@ function Wheel({
             justifyContent: "center",
             fontSize: winnerFontSize,
             fontWeight: "bold",
-            color: "#e74c3c",
-            background: "rgba(255,255,255,0.95)",
+            color: "#40e8ff",
+            background: "rgba(10, 30, 60, 0.85)",
             borderRadius: 12,
-            boxShadow: "0 2px 8px #ccc",
+            border: "1px solid rgba(100, 180, 255, 0.35)",
+            boxShadow: "0 2px 16px rgba(0, 180, 255, 0.3)",
+            backdropFilter: "blur(8px)",
             pointerEvents: "none",
             userSelect: "none",
             overflow: "hidden",
