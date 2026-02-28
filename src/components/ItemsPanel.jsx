@@ -164,7 +164,11 @@ function ItemsPanel() {
             );
           })}
           {hasActiveFilters && (
-            <button onClick={handleClearFilters} style={{ background: "#555", color: "#fff", border: "1.5px solid #555", borderRadius: 22, padding: "6px 18px", fontWeight: 600, fontSize: 16, cursor: "pointer" }}>
+            <button
+              onClick={handleClearFilters}
+              className="names-btn secondary"
+              style={{ marginLeft: 4 }}
+            >
               Clear
             </button>
           )}
@@ -253,10 +257,18 @@ function ItemsPanel() {
 
       {/* Actions - now outside items-panel */}
       <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 32, marginTop: 28, width: 440 }}>
-        <button onClick={handleCopyLinks} style={{ background: "#4fc3f7", color: "#fff", border: "none", borderRadius: 6, padding: "10px 28px", fontWeight: "bold", fontSize: 16, cursor: "pointer", boxShadow: "0 2px 8px #001a" }}>
+        <button
+          onClick={handleCopyLinks}
+          className="names-btn primary"
+          style={{ fontSize: 16, padding: "10px 28px" }}
+        >
           Copy Chat Links
         </button>
-        <button onClick={handleRefresh} style={{ background: "#bbb", color: "#222", border: "none", borderRadius: 6, padding: "10px 28px", fontWeight: "bold", fontSize: 16, cursor: "pointer", boxShadow: "0 2px 8px #001a" }}>
+        <button
+          onClick={handleRefresh}
+          className="names-btn secondary"
+          style={{ fontSize: 16, padding: "10px 28px" }}
+        >
           Refresh
         </button>
       </div>
