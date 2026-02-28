@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import "./App.css";
 import Wheel from "./components/Wheel.jsx";
 import NamesPanel from "./components/NamesPanel.jsx";
@@ -6,11 +6,12 @@ import SpinButton from "./components/SpinButton.jsx";
 import WinnerMenu from "./components/WinnerMenu.jsx";
 import ItemsPanel from "./components/ItemsPanel.jsx";
 import MuteButton from "./components/MuteButton.jsx";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import LoginForm from "./components/LoginForm.jsx";
 import { AuthProvider } from "./context/AuthContext";
 import RegisterForm from "./components/RegisterForm.jsx";
 import UnderwaterBackground from "./components/UnderwaterBackground";
+import NavigationRow from "./components/NavigationRow.jsx";
 
 function App() {
   const [names, setNames] = useState([]);
@@ -19,6 +20,16 @@ function App() {
   const [winnerIndex, setWinnerIndex] = useState(null);
   const [showWinnerMenu, setShowWinnerMenu] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [showRegisterLogin, setShowRegisterLogin] = useState(false);
+  const navigate = useNavigate();
+  const location = useLocation();
+
+  // When navigating to /register, default to showing the register form
+  useEffect(() => {
+    if (location.pathname === "/register") {
+      setShowRegisterLogin(false);
+    }
+  }, [location.pathname]);
 
   const handleAddName = (e) => {
     e.preventDefault();
@@ -128,8 +139,17 @@ function App() {
             path="/register"
             element={
               <div className="register-route">
+                <NavigationRow />
                 <div className="register-route-inner">
-                  <RegisterForm />
+                  {showRegisterLogin ? (
+                    <LoginForm
+                      title="Login to your account"
+                      onSuccess={() => navigate("/")}
+                      onSwitchToRegister={() => setShowRegisterLogin(false)}
+                    />
+                  ) : (
+                    <RegisterForm onSwitchToLogin={() => setShowRegisterLogin(true)} />
+                  )}
                 </div>
               </div>
             }

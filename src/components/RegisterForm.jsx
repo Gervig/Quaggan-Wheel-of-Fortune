@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import facade from "../services/qwof/apiFacade";
 
-function RegisterForm() {
+function RegisterForm({ onSwitchToLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -117,7 +117,18 @@ function RegisterForm() {
         {error && <div className="register-error">{error}</div>}
       </form>
       <p className="login-help-text">
-        Already have an account? <Link to="/login">Login here!</Link>
+        Already have an account?{" "}
+        <a
+          href="#login"
+          onClick={(e) => {
+            e.preventDefault();
+            if (onSwitchToLogin) {
+              onSwitchToLogin();
+            }
+          }}
+        >
+          Login here!
+        </a>
       </p>
     </div>
   );

@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import ErrorBubble from "./ErrorBubble";
 
-function LoginForm() {
+function LoginForm({ onSuccess, onSwitchToRegister, title }) {
   const { isLoggedIn, username, login, logout } = useAuth();
   const [inputUser, setInputUser] = useState("");
   const [password, setPassword] = useState("");
@@ -16,6 +16,9 @@ function LoginForm() {
     setErrorMessage(""); // Reset before new attempt
     try {
       await login(inputUser, password);
+      if (onSuccess) {
+        onSuccess();
+      }
     } catch (err) {
       console.log("Login failed: " + err);
       setErrorMessage("Wrong username or password!");
@@ -24,6 +27,7 @@ function LoginForm() {
 
   return (
     <div className="login-panel">
+      {title && <h2 className="register-title">{title}</h2>}
       <div>
         {errorMessage && (
           <ErrorBubble message={"Wrong username or passsword!"} />
@@ -73,7 +77,20 @@ function LoginForm() {
               </button>
             </div>
             <p className="login-help-text">
-              Don't have an account? <Link to="/register">Register here!</Link>
+              Don't have an account?{" "}
+              {onSwitchToRegister ? (
+                <a
+                  href="#register"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    onSwitchToRegister();
+                  }}
+                >
+                  Register here!
+                </a>
+              ) : (
+                <Link to="/register">Register here!</Link>
+              )}
             </p>
           </form>
         ) : (
