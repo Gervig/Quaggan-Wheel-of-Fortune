@@ -6,6 +6,9 @@ import facade from "../services/qwof/apiFacade";
 function RegisterForm() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
@@ -14,6 +17,10 @@ function RegisterForm() {
   const handleRegister = async (e) => {
     e.preventDefault();
     setError("");
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
     setLoading(true);
     try {
       await facade.register(username, password);
@@ -28,31 +35,89 @@ function RegisterForm() {
 
   return (
     <div className="register-panel">
-      <h2>Register</h2>
+      <h2 className="register-title">Create your account</h2>
       <form onSubmit={handleRegister}>
         <input
           type="text"
           placeholder="Username"
           value={username}
-          onChange={e => setUsername(e.target.value)}
-          style={{ marginBottom: 8, width: '90%' }}
+          onChange={(e) => setUsername(e.target.value)}
+          className="login-input"
           required
         />
-        <input
-          type="password"
-          placeholder="Password"
-          value={password}
-          onChange={e => setPassword(e.target.value)}
-          style={{ marginBottom: 8, width: '90%' }}
-          required
-        />
-        <button type="submit" style={{ width: '100%', marginBottom: 8 }} disabled={loading}>
+        <div
+          style={{
+            position: "relative",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          <input
+            type={showPassword ? "text" : "password"}
+            placeholder="Password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="login-input"
+            style={{ paddingRight: 32 }}
+            required
+          />
+          <span
+            onMouseEnter={() => setShowPassword(true)}
+            onMouseLeave={() => setShowPassword(false)}
+            style={{
+              position: "absolute",
+              right: 10,
+              top: "48%",
+              transform: "translateY(-55%)",
+              cursor: "pointer",
+            }}
+            aria-label="Show password while hovering"
+          >
+            👁
+          </span>
+        </div>
+        <div
+          style={{
+            position: "relative",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          <input
+            type={showConfirmPassword ? "text" : "password"}
+            placeholder="Repeat password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="login-input"
+            style={{ paddingRight: 32 }}
+            required
+          />
+          <span
+            onMouseEnter={() => setShowConfirmPassword(true)}
+            onMouseLeave={() => setShowConfirmPassword(false)}
+            style={{
+              position: "absolute",
+              right: 10,
+              top: "48%",
+              transform: "translateY(-55%)",
+              cursor: "pointer",
+            }}
+            aria-label="Show password while hovering"
+          >
+            👁
+          </span>
+        </div>
+        <button
+          type="submit"
+          className="login-btn"
+          disabled={loading}
+        >
           {loading ? "Registering..." : "Register"}
         </button>
-        {error && <div style={{ color: 'red', marginTop: 8 }}>{error}</div>}
+        {error && <div className="register-error">{error}</div>}
       </form>
-      <p>
-        Already have an account? <Link to="/login">Login</Link>
+      <p className="login-help-text">
+        Already have an account? <Link to="/login">Login here!</Link>
       </p>
     </div>
   );

@@ -124,7 +124,16 @@ function App() {
               </>
             }
           />
-          <Route path="/register" element={<RegisterForm />} />
+          <Route
+            path="/register"
+            element={
+              <div className="register-route">
+                <div className="register-route-inner">
+                  <RegisterForm />
+                </div>
+              </div>
+            }
+          />
           {/* Future routes for account, etc. */}
         </Routes>
       </div>

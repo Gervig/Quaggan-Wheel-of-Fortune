@@ -8,6 +8,7 @@ function LoginForm() {
   const { isLoggedIn, username, login, logout } = useAuth();
   const [inputUser, setInputUser] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const handleLogin = async (e) => {
@@ -36,13 +37,36 @@ function LoginForm() {
               onChange={(e) => setInputUser(e.target.value)}
               className="login-input"
             />
-            <input
-              type="password"
-              placeholder="Password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="login-input"
-            />
+            <div
+              style={{
+                position: "relative",
+                display: "flex",
+                alignItems: "center",
+              }}
+            >
+              <input
+                type={showPassword ? "text" : "password"}
+                placeholder="Password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="login-input"
+                style={{ paddingRight: 32 }}
+              />
+              <span
+                onMouseEnter={() => setShowPassword(true)}
+                onMouseLeave={() => setShowPassword(false)}
+                style={{
+                  position: "absolute",
+                  right: 10,
+                  top: "48%",
+                  transform: "translateY(-55%)",
+                  cursor: "pointer",
+                }}
+                aria-label="Show password while hovering"
+              >
+                👁
+              </span>
+            </div>
             <div className="login-btn-row">
               <button type="submit" className="login-btn">
                 Login
