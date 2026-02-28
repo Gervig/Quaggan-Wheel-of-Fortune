@@ -40,6 +40,7 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
           value={input}
           onChange={e => setInput(e.target.value)}
           placeholder="Enter a name"
+          className="login-input"
           style={{ flex: 1 }}
         />
         <button type="submit" className="names-btn primary">Add</button>
@@ -108,6 +109,7 @@ function NameItem({ name, isEditing, onEdit, onRemove, onStartEdit, onCancel }) 
             type="text"
             value={editValue}
             onChange={e => setEditValue(e.target.value)}
+            className="login-input"
             style={{ flex: 1, marginRight: 8 }}
             autoFocus
             onKeyDown={e => {

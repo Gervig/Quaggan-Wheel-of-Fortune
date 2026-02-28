@@ -77,18 +77,16 @@ function LoginForm() {
             </p>
           </form>
         ) : (
-          <div>
-            <p>
+          <div className="login-logged-row">
+            <span>
               Logged in as{" "}
               <Link to={`/users/${username}`}>
-                <strong>{username} 👤 </strong>
+                <strong>{username}</strong>
               </Link>
-            </p>
-            <div className="login-btn-row">
-              <button onClick={logout} className="login-btn">
-                Logout
-              </button>
-            </div>
+            </span>
+            <button onClick={logout} className="login-btn">
+              Logout
+            </button>
           </div>
         )}
       </div>

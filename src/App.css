@@ -191,6 +191,16 @@
   text-decoration: underline;
 }
 
+/* Logged-in row: text + logout on one line */
+.login-logged-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 320px;
+  margin-top: 8px;
+}
+
 /* Underwater-themed names panel buttons */
 .names-btn {
   padding: 6px 14px;
@@ -321,7 +331,7 @@ body,
   border-radius: 16px;
   box-shadow: 0 4px 24px rgba(0,0,0,0.4);
   padding: 24px 16px;
-  margin: 24px;
+  margin: 24px 24px 24px;
   color: #e0f7fa;
   z-index: 2;
   border: 2px solid rgba(0, 80, 160, 0.3);
@@ -454,6 +464,15 @@ body,
   color: #e0f7fa;
   z-index: 2;
   border: 2px solid rgba(0, 80, 160, 0.3);
+}
+
+/* Match login panel width to names panel */
+.login-panel {
+  width: 20vw;
+  min-width: 240px;
+  max-width: 320px;
+  margin: 24px 24px 24px;
+  box-sizing: border-box;
 }
 
 .register-title {
