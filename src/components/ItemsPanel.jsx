@@ -85,6 +85,22 @@ function ItemsPanel() {
     );
   };
 
+    // Copy chat links for all items
+  const handleCopyLinks = () => {
+    const links = filteredItems.map(getBestItemLink).join("\n");
+    navigator.clipboard.writeText(links);
+    setPopup("All chat links copied!");
+    setTimeout(() => setPopup(""), 1200);
+  };
+
+  // Refresh items (reload from source)
+  const handleRefresh = () => {
+    const dtos = allItems.map((obj) => new ItemDTO(obj));
+    setItems(dtos);
+    setPopup("Items refreshed!");
+    setTimeout(() => setPopup(""), 1200);
+  };
+
   // Increment item count
   const handleIncrement = (id) => {
     setItems((prev) =>
@@ -105,23 +121,144 @@ function ItemsPanel() {
     if (item.count > 1) {
       return `${link}(${item.count})`;
     }
-    return link;
-  }
+    return (
+      <div className="items-panel">
+        {/* ...existing code... */}
+        <div className="items-scroll-area">
+          <div className="items-list" style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
+            {filteredItems.map((item) => {
+              const isHovered = hovered === item.id;
+              const handleIconClick = (e) => {
+                if (e.target.tagName === "IMG") {
+                  navigator.clipboard.writeText(getBestItemLink(item));
+                  setPopup("Chat link copied to clipboard!");
+                  setTimeout(() => setPopup(""), 1200);
+                }
+              };
+              return (
+                <div
+                  key={item.id}
+                  style={{
+                    position: "relative",
+                    width: 56,
+                    height: 56,
+                    border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`,
+                    borderRadius: 8,
+                    overflow: "visible",
+                    background: "#222",
+                    cursor: "pointer",
+                    boxShadow: isHovered ? "0 0 8px #888" : undefined,
+                    transition: "box-shadow 0.2s",
+                    zIndex: isHovered ? 20 : 1,
+                  }}
+                  onMouseEnter={() => setHovered(item.id)}
+                  onMouseLeave={() => setHovered(null)}
+                  onClick={handleIconClick}
+                >
+                  <img
+                    src={item.icon}
+                    alt={item.name}
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      objectFit: "contain",
+                      opacity: item.count === 0 ? 0.3 : 1,
+                      pointerEvents: "auto",
+                    }}
+                  />
+                  {/* Hover action buttons - smaller, square, positioned */}
+                  {isHovered && (
+                    <>
+                      {/* Minus button: top left */}
+                      <button
+                        title="Decrement"
+                        onClick={(e) => { e.stopPropagation(); handleDecrement(item.id); }}
+                        style={{ position: "absolute", top: 3, left: 3, width: 18, height: 18, background: "#43a047", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 3px #0003", zIndex: 201, padding: 0 }}
+                      >
+                        -
+                      </button>
+                      {/* Plus button: top right */}
+                      <button
+                        title="Increment"
+                        onClick={(e) => { e.stopPropagation(); handleIncrement(item.id); }}
+                        style={{ position: "absolute", top: 3, right: 3, width: 18, height: 18, background: "#43a047", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 3px #0003", zIndex: 201, padding: 0 }}
+                      >
+                        +
+                      </button>
+                      {/* Remove button: bottom left */}
+                      <button
+                        title="Remove item"
+                        onClick={(e) => { e.stopPropagation(); handleRemove(item.id); }}
+                        style={{ position: "absolute", bottom: 3, left: 3, width: 18, height: 18, background: "#e74c3c", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 1px 3px #0003", zIndex: 201, padding: 0 }}
+                      >
+                        ×
+                      </button>
+                    </>
+                  )}
+                  <span
+                    style={{ position: "absolute", right: 4, bottom: 2, background: "rgba(0,0,0,0.7)", color: "#fff", fontWeight: "bold", fontSize: 16, padding: "0 6px", borderRadius: 6, pointerEvents: "none" }}
+                  >
+                    {item.count}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
 
-  // Copy chat links from filtered items, using alternative if mapped, or fallback to name
-  const handleCopyLinks = () => {
-    const links = filteredItems.map(getBestItemLink).join(" ");
-    navigator.clipboard.writeText(links);
-    setPopup("Chat links copied to clipboard!");
-    setTimeout(() => setPopup(""), 1500);
-  };
-
-  // Refresh items (just reload from imported JSON)
-  const handleRefresh = () => {
-    const dtos = allItems.map((obj) => new ItemDTO(obj));
-    setItems(dtos);
-    setPopup("Items refreshed!");
-    setTimeout(() => setPopup(""), 1000);
+        <div className="items-panel-actions" style={{ display: "flex", justifyContent: "space-between", gap: 12, marginTop: 24 }}>
+          <button
+            onClick={handleCopyLinks}
+            style={{
+              background: "#4fc3f7",
+              color: "#fff",
+              border: "none",
+              borderRadius: 4,
+              padding: "8px 16px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            Copy Chat Links
+          </button>
+          <button
+            onClick={handleRefresh}
+            style={{
+              background: "#bbb",
+              color: "#222",
+              border: "none",
+              borderRadius: 4,
+              padding: "8px 16px",
+              fontWeight: "bold",
+              cursor: "pointer",
+            }}
+          >
+            Refresh
+          </button>
+        </div>
+        {popup && (
+          <div
+            style={{
+              position: "fixed",
+              left: "50%",
+              bottom: 32,
+              transform: "translateX(-50%)",
+              background: "#222",
+              color: "#fff",
+              padding: "10px 24px",
+              borderRadius: 8,
+              fontWeight: "bold",
+              fontSize: 16,
+              zIndex: 9999,
+              boxShadow: "0 2px 8px #0008",
+              pointerEvents: "none",
+            }}
+          >
+            {popup}
+          </div>
+        )}
+      </div>
+    );
   };
 
   // Filtering logic based on labelFilters

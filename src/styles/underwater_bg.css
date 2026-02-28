@@ -21,6 +21,7 @@ body {
 }
 
 /* ── Base ocean gradient ── */
+
 .underwater-bg {
   position: fixed;
   top: 0;
@@ -29,8 +30,7 @@ body {
   height: 100vh;
   z-index: 0;
   pointer-events: none;
-  background: linear-gradient(180deg, #0a2340 0%, #1a3a5d 100%);
-  /* ...existing code... */
+  background: linear-gradient(180deg, #0a2340 0%, #1a3a5d 70%, #235a8a 90%, #3fa7d6 100%);
 }
 
 /* ── Caustic light rays ── */
@@ -135,8 +135,8 @@ body {
   background: linear-gradient(
     180deg,
     transparent 0%,
-    #03111f 60%,
-    #020c18 100%
+    #235a8a 80%,
+    #3fa7d6 100%
   );
   pointer-events: none;
 }

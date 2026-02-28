@@ -44,25 +44,27 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
         />
         <button type="submit">Add</button>
       </form>
-      <ul style={{ listStyle: 'none', padding: 0 }}>
-        {names.map((name, idx) => (
-          <NameItem
-            key={idx}
-            name={name}
-            isEditing={editingIdx === idx}
-            onEdit={newName => {
-              const updated = [...names];
-              updated[idx] = newName;
-              setNames(updated);
-              setEditingIdx(null);
-            }}
-            onRemove={() => setNames(names.filter((_, i) => i !== idx))}
-            onStartEdit={() => setEditingIdx(idx)}
-            onCancel={() => setEditingIdx(null)}
-          />
-        ))}
-      </ul>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 24 }}>
+      <div className="names-scroll-area">
+        <ul style={{ listStyle: 'none', padding: 0 }}>
+          {names.map((name, idx) => (
+            <NameItem
+              key={idx}
+              name={name}
+              isEditing={editingIdx === idx}
+              onEdit={newName => {
+                const updated = [...names];
+                updated[idx] = newName;
+                setNames(updated);
+                setEditingIdx(null);
+              }}
+              onRemove={() => setNames(names.filter((_, i) => i !== idx))}
+              onStartEdit={() => setEditingIdx(idx)}
+              onCancel={() => setEditingIdx(null)}
+            />
+          ))}
+        </ul>
+      </div>
+      <div className="names-panel-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 24 }}>
         <button
           onClick={handleClearOrUndo}
           disabled={(!undoVisible && names.length === 0) || (undoVisible && !undoList)}
@@ -125,9 +127,11 @@ function NameItem({ name, isEditing, onEdit, onRemove, onStartEdit, onCancel }) 
         </>
       ) : (
         <>
-          <span style={{ flex: 1 }}>{name}</span>
-          <button onClick={onStartEdit} style={{ marginLeft: 8 }}>Edit</button>
-          <button onClick={onRemove} style={{ marginLeft: 4 }}>Remove</button>
+          <span className="name-item-text">{name}</span>
+          <div className="name-item-actions">
+            <button onClick={onStartEdit}>Edit</button>
+            <button onClick={onRemove}>Remove</button>
+          </div>
         </>
       )}
     </li>

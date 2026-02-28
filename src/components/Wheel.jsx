@@ -132,24 +132,26 @@ function Wheel({
     const maxHeight = 2 * radius * Math.sin(sliceAngleRad / 2);
     const maxLines = Math.max(1, Math.floor(maxHeight / fontSize));
 
-    // wrap words into lines
+    // wrap words into lines and truncate each line
     const lines = [];
     let currentLine = "";
+    const maxLineLen = 14;
     for (const word of words) {
       const testLine = currentLine ? currentLine + " " + word : word;
-      if (testLine.length <= 14) currentLine = testLine;
+      if (testLine.length <= maxLineLen) currentLine = testLine;
       else {
-        lines.push(currentLine);
+        // Truncate line if too long
+        lines.push(currentLine.length > maxLineLen ? currentLine.slice(0, maxLineLen - 1) + "…" : currentLine);
         currentLine = word;
       }
     }
-    if (currentLine) lines.push(currentLine);
+    if (currentLine) lines.push(currentLine.length > maxLineLen ? currentLine.slice(0, maxLineLen - 1) + "…" : currentLine);
 
     // truncate lines if too many
     if (lines.length > maxLines) {
       const truncated = lines.slice(0, maxLines);
       const last = truncated[maxLines - 1];
-      truncated[maxLines - 1] = last.length > 3 ? last.slice(0, -1) + "…" : last;
+      truncated[maxLines - 1] = last.length > 3 ? last.slice(0, maxLineLen - 1) + "…" : last;
       return { fontSize, lines: truncated };
     }
 
