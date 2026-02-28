@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 // import styles from "../App.module.css";
 import { useAuth } from "../context/AuthContext";
 import ErrorBubble from "./ErrorBubble";
+import facade from "../services/qwof/apiFacade";
 
 function LoginForm({ onSuccess, onSwitchToRegister, title }) {
   const { isLoggedIn, username, login, logout } = useAuth();
@@ -10,6 +11,7 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
+  const [hasAdminAccess, setHasAdminAccess] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -24,6 +26,15 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
       setErrorMessage("Wrong username or password!");
     }
   };
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      const allowed = facade.hasAnyRole(["ADMIN", "LEADER", "OFFICER"]);
+      setHasAdminAccess(allowed);
+    } else {
+      setHasAdminAccess(false);
+    }
+  }, [isLoggedIn]);
 
   return (
     <div className="login-panel">
@@ -94,16 +105,23 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
             </p>
           </form>
         ) : (
-          <div className="login-logged-row">
-            <span>
-              Logged in as{" "}
-              <Link to={`/users/${username}`}>
-                <strong>{username}</strong>
-              </Link>
-            </span>
-            <button onClick={logout} className="login-btn">
-              Logout
-            </button>
+          <div>
+            <div className="login-logged-row">
+              <span>
+                Logged in as{" "}
+                <Link to={`/users/${username}`}>
+                  <strong>{username}</strong>
+                </Link>
+              </span>
+              <button onClick={logout} className="login-btn">
+                Logout
+              </button>
+            </div>
+            {hasAdminAccess && (
+              <p className="login-help-text">
+                <Link to="/admin">Admin Page</Link>
+              </p>
+            )}
           </div>
         )}
       </div>

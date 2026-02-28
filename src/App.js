@@ -12,6 +12,7 @@ import { AuthProvider } from "./context/AuthContext";
 import RegisterForm from "./components/RegisterForm.jsx";
 import UnderwaterBackground from "./components/UnderwaterBackground";
 import NavigationRow from "./components/NavigationRow.jsx";
+import AdminPage from "./pages/AdminPage.jsx";
 
 function App() {
   const [names, setNames] = useState([]);
@@ -154,6 +155,7 @@ function App() {
               </div>
             }
           />
+          <Route path="/admin" element={<AdminPage />} />
           {/* Future routes for account, etc. */}
         </Routes>
       </div>

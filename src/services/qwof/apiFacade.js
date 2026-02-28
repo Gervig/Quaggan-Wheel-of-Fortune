@@ -36,6 +36,53 @@ const getUsername = () => {
   }
 };
 
+// Extract roles/authorities from the JWT token in a flexible way
+const getRoles = () => {
+  const token = getToken();
+  if (!token) return [];
+  try {
+    const decoded = jwtDecode(token);
+    let roles = [];
+
+    if (Array.isArray(decoded.roles)) {
+      roles = roles.concat(decoded.roles);
+    } else if (typeof decoded.roles === "string") {
+      roles = roles.concat(decoded.roles.split(/[\s,]+/));
+    }
+
+    if (Array.isArray(decoded.authorities)) {
+      decoded.authorities.forEach((a) => {
+        if (typeof a === "string") {
+          roles.push(a);
+        } else if (a && typeof a.authority === "string") {
+          roles.push(a.authority);
+        }
+      });
+    }
+
+    if (decoded.role && typeof decoded.role === "string") {
+      roles.push(decoded.role);
+    }
+
+    const normalized = roles
+      .filter(Boolean)
+      .map((r) => String(r).toUpperCase());
+
+    return [...new Set(normalized)];
+  } catch (e) {
+    console.error("Failed to decode token roles", e);
+    return [];
+  }
+};
+
+// Check if the current user has at least one of the required roles
+const hasAnyRole = (requiredRoles = []) => {
+  const roles = getRoles();
+  if (!roles.length || !requiredRoles.length) return false;
+  const wanted = requiredRoles.map((r) => String(r).toUpperCase());
+  return roles.some((r) => wanted.includes(r));
+};
+
 const login = (username, password) => {
   const options = makeOptions("POST", false, { username, password });
   return fetch(BASE_URL + LOGIN_ENDPOINT, options)
@@ -106,6 +153,8 @@ const facade = {
   register,
   logout,
   getUsername,
+  getRoles,
+  hasAnyRole,
   getAccount,
   getUser,
   getGuild,
