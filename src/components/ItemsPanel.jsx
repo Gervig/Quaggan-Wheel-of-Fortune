@@ -81,8 +81,13 @@ function ItemsPanel() {
           vendor_value:
             apiItem.vendorValue ?? apiItem.vendor_value ?? 0,
           chat_link: apiItem.chatLink ?? apiItem.chat_link,
-          icon: apiItem.icon,
-          image_url: apiItem.imageUrl ?? apiItem.image_url ?? null,
+          icon: apiItem.icon ?? stack.icon ?? null,
+          image_url:
+            apiItem.imageUrl ??
+            apiItem.image_url ??
+            stack.imageUrl ??
+            stack.image_url ??
+            null,
           details: apiItem.details ?? null,
         });
       });
@@ -175,18 +180,11 @@ function ItemsPanel() {
 
   const hoveredItem = filteredItems.find((i) => i.id === hovered) || null;
 
-  // Store refs for each item
-  const itemRefs = {};
-  filteredItems.forEach(item => {
-    itemRefs[item.id] = React.createRef();
-  });
-
   // Handler for mouse enter to set hovered and rect
-  const handleItemMouseEnter = (id) => {
+  const handleItemMouseEnter = (id, event) => {
     setHovered(id);
-    const ref = itemRefs[id];
-    if (ref && ref.current) {
-      const rect = ref.current.getBoundingClientRect();
+    if (event?.currentTarget) {
+      const rect = event.currentTarget.getBoundingClientRect();
       setHoveredRect(rect);
     }
   };
@@ -257,9 +255,8 @@ function ItemsPanel() {
             return (
               <div
                 key={`${item.id}-${idx}`}
-                ref={itemRefs[item.id]}
                 style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
-                onMouseEnter={() => handleItemMouseEnter(item.id)}
+                onMouseEnter={(e) => handleItemMouseEnter(item.id, e)}
                 onMouseLeave={handleItemMouseLeave}
                 onClick={(e) => {
                   if (e.target.tagName === "IMG") {
@@ -327,7 +324,7 @@ function ItemsPanel() {
               >
                 {hoveredItem.name}
               </div>
-              {/* TODO: add colour displays for dyes, gallery images for tonics/infusions */}
+              {/* Show only GW2 wiki image_url when available */}
               {hoveredItem.image_url && (
                 <img
                   src={hoveredItem.image_url}
