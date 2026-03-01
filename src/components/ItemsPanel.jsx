@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import ItemDTO from "../dtos/ItemDTO";
 import facade from "../services/qwof/apiFacade";
@@ -50,7 +50,7 @@ function ItemsPanel() {
     "Crafting Materials": 0,
   });
 
-  const loadItems = async () => {
+  const loadItems = useCallback(async () => {
     if (!isLoggedIn) {
       setBaseItems([]);
       setItems([]);
@@ -98,11 +98,11 @@ function ItemsPanel() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [isLoggedIn]);
 
   useEffect(() => {
     loadItems();
-  }, [isLoggedIn]);
+  }, [loadItems]);
 
   const handleLabelClick = (key) => {
     setLabelFilters((prev) => {
