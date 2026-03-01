@@ -78,6 +78,7 @@ function UserPage() {
   const [message, setMessage] = useState("");
   const [nickname, setNickname] = useState("");
   const [apiKey, setApiKey] = useState("");
+  const [apiKeySaved, setApiKeySaved] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -107,8 +108,13 @@ function UserPage() {
       const start = Date.now();
       try {
         const data = await facade.getUser(loggedInUsername);
-        if (data && data.nickname) {
-          setNickname(data.nickname);
+        if (data) {
+          if (data.nickname) {
+            setNickname(data.nickname);
+          }
+          if (data.gw2ApiKey) {
+            setApiKeySaved(true);
+          }
         }
       } catch (err) {
         console.error("Failed to load user", err);
@@ -147,11 +153,15 @@ function UserPage() {
     setError("");
     setMessage("");
     try {
-      await facade.setApiKey(loggedInUsername, apiKey);
+      await facade.setApiKey(apiKey);
+      setApiKeySaved(true);
+      setApiKey("");
       setMessage("GW2 API key saved.");
     } catch (err) {
       console.error("Failed to set API key", err);
-      setError("Failed to save GW2 API key.");
+      setError(
+        `Failed to save GW2 API key: ${err.fullError || err.message || "Unknown error"}`
+      );
     }
   };
 
@@ -159,11 +169,15 @@ function UserPage() {
     setError("");
     setMessage("");
     try {
-      await facade.deleteApiKey(loggedInUsername);
+      await facade.deleteApiKey();
+      setApiKeySaved(false);
+      setApiKey("");
       setMessage("GW2 API key deleted.");
     } catch (err) {
       console.error("Failed to delete API key", err);
-      setError("Failed to delete GW2 API key.");
+      setError(
+        `Failed to delete GW2 API key: ${err.fullError || err.message || "Unknown error"}`
+      );
     }
   };
 
@@ -228,22 +242,30 @@ function UserPage() {
 
               <section style={{ marginTop: 24 }}>
                 <h3 style={{ marginBottom: 8 }}>Guild Wars 2 API key</h3>
-                <form onSubmit={handleSaveApiKey}>
+                <form
+                  onSubmit={handleSaveApiKey}
+                  style={{
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: 8,
+                  }}
+                >
                   <div
                     style={{
                       position: "relative",
                       display: "flex",
                       alignItems: "center",
-                      marginBottom: 8,
                     }}
                   >
                     <input
                       type={showApiKey ? "text" : "password"}
                       className="login-input"
-                      placeholder="Paste GW2 API key"
+                      placeholder={
+                        apiKeySaved ? "API key is saved" : "Paste GW2 API key"
+                      }
                       value={apiKey}
                       onChange={(e) => setApiKey(e.target.value)}
-                      style={{ paddingRight: 70 }}
+                      style={{ paddingRight: 100 }}
                     />
                     <button
                       type="button"
@@ -251,8 +273,8 @@ function UserPage() {
                       style={{
                         position: "absolute",
                         right: 40,
-                        top: "48%",
-                        transform: "translateY(-55%)",
+                        top: "50%",
+                        transform: "translateY(-50%)",
                         cursor: "pointer",
                         background: "transparent",
                         border: "none",
@@ -265,12 +287,13 @@ function UserPage() {
                     <button
                       type="button"
                       onClick={handleCopyApiKey}
+                      disabled={!apiKey}
                       style={{
                         position: "absolute",
                         right: 10,
-                        top: "48%",
-                        transform: "translateY(-55%)",
-                        cursor: "pointer",
+                        top: "50%",
+                        transform: "translateY(-50%)",
+                        cursor: apiKey ? "pointer" : "not-allowed",
                         background: "transparent",
                         border: "none",
                         padding: 0,
@@ -281,23 +304,28 @@ function UserPage() {
                     </button>
                   </div>
                   <div style={{ display: "flex", gap: 8 }}>
-                    <button type="submit" className="login-btn">
+                    <button
+                      type="submit"
+                      className="login-btn"
+                      disabled={!apiKey}
+                    >
                       Save API key
                     </button>
                     <button
                       type="button"
                       className="login-btn"
                       onClick={handleDeleteApiKey}
+                      disabled={!apiKeySaved}
                     >
                       Delete API key
                     </button>
                   </div>
-                  <br />
+                  <p className="login-help-text" style={{ marginTop: 8 }}>
+                    {apiKeySaved
+                      ? "Your key is already saved. Paste a new key to update it."
+                      : "Paste your GW2 API key here. It is stored server-side and never displayed."}
+                  </p>
                 </form>
-                <p className="login-help-text" style={{ marginTop: 8 }}>
-                  Your key is stored server-side. It is not shown here, so paste
-                  a new key to update it.
-                </p>
                 <p className="login-help-text" style={{ marginTop: 8 }}>
                   Make sure your GW2 API key has
                   {" "}

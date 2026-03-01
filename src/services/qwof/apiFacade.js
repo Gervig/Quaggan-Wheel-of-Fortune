@@ -5,11 +5,32 @@ const BASE_URL = "https://quagganwheeloffortune.dataduck.dk/api/";
 const LOGIN_ENDPOINT = "auth/login";
 const REGISTER_ENDPOINT = "auth/register";
 
-function handleHttpErrors(res) {
+// Generic HTTP error handler used by all API calls
+// - Reads body once as text to avoid stream reuse issues
+// - If response is JSON and parseable, returns parsed JSON
+// - Otherwise returns plain text (e.g. "API key saved")
+async function handleHttpErrors(res) {
+  const contentType = res.headers.get("content-type") || "";
+  const text = await res.text();
+
   if (!res.ok) {
-    return Promise.reject({ status: res.status, fullError: res.json() });
+    return Promise.reject({ status: res.status, fullError: text });
   }
-  return res.json();
+
+  if (!text) {
+    return null;
+  }
+
+  if (contentType.includes("application/json")) {
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      // Fall back to raw text if body isn't valid JSON
+      return text;
+    }
+  }
+
+  return text;
 }
 
 const setToken = (token) => {
@@ -101,14 +122,15 @@ const register = (username, password) => {
     });
 };
 
-// GW2 API key management for a user
-const setApiKey = (username, apiKey) => {
-  const options = makeOptions("POST", false, { username, apiKey });
+// --- GW2 API key management ---
+// Backend will determine the user from the JWT token, so we don't send username
+const setApiKey = async (apiKey) => {
+  const options = makeOptions("POST", true, { apiKey });
   return fetch(BASE_URL + "auth/setapikey", options).then(handleHttpErrors);
 };
 
-const deleteApiKey = (username) => {
-  const options = makeOptions("DELETE", false, { username });
+const deleteApiKey = async () => {
+  const options = makeOptions("DELETE", true);
   return fetch(BASE_URL + "auth/deleteapikey", options).then(handleHttpErrors);
 };
 
