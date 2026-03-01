@@ -261,7 +261,8 @@ function Wheel({
                   />
                   <text
                     x={x}
-                    y={y - ((lines.length - 1) / 2) * sliceFontSize}
+                    // Slight downward offset so text sits nicer in the slice
+                    y={y - ((lines.length - 1) / 2) * sliceFontSize + sliceFontSize * 0.2}
                     fill={isWinner ? "#40e8ff" : "rgba(200, 235, 255, 0.9)"}
                     fontSize={sliceFontSize}
                     textAnchor="middle"
