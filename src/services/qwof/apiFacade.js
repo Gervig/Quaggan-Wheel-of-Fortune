@@ -168,6 +168,22 @@ const setNickname = (username, nickname) => {
   return fetch(BASE_URL + `qwof/user/${username}/nickname`, options).then(handleHttpErrors);
 };
 
+// --- Admin: GW2 guild sync endpoints ---
+const syncGuild = (id) => {
+  const options = makeOptions("POST", true);
+  return fetch(BASE_URL + `gw2/guild/${id}/sync`, options).then(handleHttpErrors);
+};
+
+const syncGuildMembers = (id) => {
+  const options = makeOptions("POST", true);
+  return fetch(BASE_URL + `gw2/guild/${id}/members/sync`, options).then(handleHttpErrors);
+};
+
+const syncGuildStash = (id) => {
+  const options = makeOptions("POST", true);
+  return fetch(BASE_URL + `gw2/guild/${id}/stash/sync`, options).then(handleHttpErrors);
+};
+
 const makeOptions = (method, addToken, body) => {
   var opts = {
     method: method,
@@ -204,6 +220,9 @@ const facade = {
   getGuildMembers,
   getGuildStash,
   setNickname,
+  syncGuild,
+  syncGuildMembers,
+  syncGuildStash,
 };
 
 export default facade;
