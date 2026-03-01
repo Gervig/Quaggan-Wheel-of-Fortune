@@ -191,6 +191,11 @@
   text-decoration: underline;
 }
 
+.login-logged-row a,
+.login-logged-row a:visited {
+  color: #90e0ef;
+}
+
 /* Logged-in row: text + logout on one line */
 .login-logged-row {
   display: flex;
@@ -264,7 +269,6 @@
   align-items: stretch;
   justify-content: flex-start;
   background: transparent;
-  z-index: 2;
 }
 
 
@@ -288,7 +292,6 @@
   align-items: center;
   justify-content: flex-start;
   background: transparent;
-  z-index: 2;
 }
 
 .wheel-wrapper {
@@ -333,7 +336,7 @@ body,
   padding: 24px 16px;
   margin: 24px 24px 24px;
   color: #e0f7fa;
-  z-index: 2;
+  z-index: 1002;
   border: 2px solid rgba(0, 80, 160, 0.3);
 }
 
@@ -503,7 +506,6 @@ body {
   background: transparent !important;
   position: relative;
   min-height: 100vh;
-  z-index: 1;
 }
 
 .register-route {

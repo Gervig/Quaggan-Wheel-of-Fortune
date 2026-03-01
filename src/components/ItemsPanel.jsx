@@ -1,13 +1,8 @@
-import React, { useEffect, useState } from "react";
-import allItems from "../mockdata/all_item_dtos.json";
+import React, { useEffect, useState, useCallback } from "react";
+import { createPortal } from "react-dom";
 import ItemDTO from "../dtos/ItemDTO";
-
-// TODO: add frontend functionality to report broken items or fixed chat links
-// Map of problematic chat links to alternative links (or undefined for fallback to name)
-const brokenChatLinks = {
-  "[&AgHpowAA]": "[&AgHLowAA]", // Super Staff Skin
-  "[&BrxhAAA=]": undefined,     // Don't know what this is
-};
+import facade from "../services/qwof/apiFacade";
+import { useAuth } from "../context/AuthContext";
 
 const rarityColors = {
   Basic: "#fff",
@@ -21,37 +16,93 @@ const rarityColors = {
 
 const labelDefs = [
   { key: "Skins",             match: (item) => item.name && item.name.toLowerCase().includes("skin") },
+  { key: "Tonics",            match: (item) => item.name && item.name.toLowerCase().includes("tonic") },
   { key: "Dyes",              match: (item) => item.name && item.name.toLowerCase().includes("dye") },
   { key: "Precursors",        match: (item) => item.type === "Weapon" && item.rarity === "Exotic" },
   { key: "Crafting Materials",match: (item) => item.type === "CraftingMaterial" },
 ];
 
 function getBestItemLink(item) {
-  let link = item.chat_link;
-  if (Object.prototype.hasOwnProperty.call(brokenChatLinks, item.chat_link)) {
-    link = brokenChatLinks[item.chat_link] || item.name;
-  }
-  if (item.count > 1) {
+  const link = item.chat_link || item.name || "";
+  if (item.count > 1 && link) {
     return `${link}(${item.count})`;
   }
   return link;
 }
 
+const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
+const DEFAULT_STASH_TAB_ID = 0;
+
 function ItemsPanel() {
+  const { isLoggedIn } = useAuth();
+  const [baseItems, setBaseItems] = useState([]);
   const [items, setItems] = useState([]);
   const [hovered, setHovered] = useState(null);
   const [hoveredRect, setHoveredRect] = useState(null);
   const [popup, setPopup] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState("");
   const [labelFilters, setLabelFilters] = useState({
     Skins: 1,
+    Tonics: 1,
     Dyes: 0,
     Precursors: 0,
     "Crafting Materials": 0,
   });
 
+  const loadItems = useCallback(async () => {
+    if (!isLoggedIn) {
+      setBaseItems([]);
+      setItems([]);
+      setLoadError("Login to see Guild stash");
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+    setLoadError("");
+    try {
+      const res = await facade.getGuildStashTab(
+        DEFAULT_GUILD_ID,
+        DEFAULT_STASH_TAB_ID
+      );
+
+      // Backend now returns an array of stacks at the top level.
+      const stacks = Array.isArray(res) ? res : Array.isArray(res?.stacks) ? res.stacks : [];
+
+      const dtos = stacks.map((stack) => {
+        const apiItem = stack.item || {};
+        return new ItemDTO({
+          id: apiItem.gw2ApiId ?? apiItem.id ?? stack.id,
+          count: stack.count ?? 0,
+          name: apiItem.name,
+          type: apiItem.type,
+          rarity: apiItem.rarity,
+          vendor_value:
+            apiItem.vendorValue ?? apiItem.vendor_value ?? 0,
+          chat_link: apiItem.chatLink ?? apiItem.chat_link,
+          icon: apiItem.icon,
+          image_url: apiItem.imageUrl ?? apiItem.image_url ?? null,
+          details: apiItem.details ?? null,
+        });
+      });
+      setBaseItems(dtos);
+      setItems(dtos);
+    } catch (err) {
+      if (err && err.status === 401) {
+        setLoadError("Login to see Guild stash.");
+      } else {
+        const msg = err?.fullError || err?.message || "Failed to load items";
+        setLoadError(msg);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [isLoggedIn]);
+
   useEffect(() => {
-    setItems(allItems.map((obj) => new ItemDTO(obj)));
-  }, []);
+    loadItems();
+  }, [loadItems]);
 
   const handleLabelClick = (key) => {
     setLabelFilters((prev) => {
@@ -110,9 +161,15 @@ function ItemsPanel() {
     setTimeout(() => setPopup(""), 1200);
   };
 
-  const handleRefresh = () => {
-    setItems(allItems.map((obj) => new ItemDTO(obj)));
-    setPopup("Items refreshed!");
+  const handleReset = () => {
+    setItems(baseItems.map((item) => ({ ...item })));
+    setPopup("Items reset!");
+    setTimeout(() => setPopup(""), 1200);
+  };
+
+  const handleUpdate = async () => {
+    await loadItems();
+    setPopup("Items updated from server!");
     setTimeout(() => setPopup(""), 1200);
   };
 
@@ -144,7 +201,6 @@ function ItemsPanel() {
     <>
       <div className="items-panel" style={{ width: 440, position: "relative" }}>
         <h2>Items</h2>
-
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
           {labelDefs.map(({ key }) => {
@@ -174,13 +230,33 @@ function ItemsPanel() {
           )}
         </div>
 
+        {loadError && (
+          <div
+            style={{
+              marginTop: 4,
+              marginBottom: 4,
+              textAlign: "center",
+              fontSize: 20,
+              color: "rgba(180, 220, 255, 0.8)",
+            }}
+          >
+            {loadError}
+          </div>
+        )}
+
+        {loading && (
+          <p className="login-help-text" style={{ marginTop: 8 }}>
+            Loading items from guild stash...
+          </p>
+        )}
+
         {/* Items grid */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
-          {filteredItems.map((item) => {
+          {filteredItems.map((item, idx) => {
             const isHovered = hovered === item.id;
             return (
               <div
-                key={item.id}
+                key={`${item.id}-${idx}`}
                 ref={itemRefs[item.id]}
                 style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
                 onMouseEnter={() => handleItemMouseEnter(item.id)}
@@ -218,34 +294,57 @@ function ItemsPanel() {
           })}
         </div>
 
-        {/* Hover tooltip — rendered at top right of hovered item */}
-        {hoveredItem && hoveredRect && (
-          <div
-            style={{
-              position: "fixed",
-              left: hoveredRect.right + 8,
-              top: hoveredRect.top,
-              zIndex: 9999,
-              background: "rgba(20, 30, 50, 0.98)",
-              border: "2px solid #234",
-              borderRadius: 10,
-              boxShadow: "0 4px 16px #001a",
-              padding: 14,
-              minWidth: hoveredItem.image_url ? 120 : "auto",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: hoveredItem.image_url ? 8 : 0,
-              pointerEvents: "none",
-            }}
-          >
-            <div style={{ fontWeight: "bold", fontSize: 16, marginBottom: hoveredItem.image_url ? 4 : 0, color: "#cbe8ff", textShadow: "0 1px 4px #001a" }}>{hoveredItem.name}</div>
-            {/* TODO: add colour displays for dyes, gallery images for tonics/infusions */}
-            {hoveredItem.image_url && (
-              <img src={hoveredItem.image_url} alt={hoveredItem.name} style={{ width: 140, height: 140, objectFit: "contain", borderRadius: 8, border: `2px solid ${rarityColors[hoveredItem.rarity] || "#234"}`, background: "#182040" }} />
-            )}
-          </div>
-        )}
+        {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
+        {hoveredItem && hoveredRect &&
+          createPortal(
+            <div
+              style={{
+                position: "fixed",
+                left: hoveredRect.right + 8,
+                top: hoveredRect.top,
+                zIndex: 1100,
+                background: "rgba(20, 30, 50, 0.98)",
+                border: "2px solid #234",
+                borderRadius: 10,
+                boxShadow: "0 4px 16px #001a",
+                padding: 14,
+                minWidth: hoveredItem.image_url ? 120 : "auto",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: hoveredItem.image_url ? 8 : 0,
+                pointerEvents: "none",
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: "bold",
+                  fontSize: 16,
+                  marginBottom: hoveredItem.image_url ? 4 : 0,
+                  color: "#cbe8ff",
+                  textShadow: "0 1px 4px #001a",
+                }}
+              >
+                {hoveredItem.name}
+              </div>
+              {/* TODO: add colour displays for dyes, gallery images for tonics/infusions */}
+              {hoveredItem.image_url && (
+                <img
+                  src={hoveredItem.image_url}
+                  alt={hoveredItem.name}
+                  style={{
+                    width: 140,
+                    height: 140,
+                    objectFit: "contain",
+                    borderRadius: 8,
+                    border: `2px solid ${rarityColors[hoveredItem.rarity] || "#234"}`,
+                    background: "#182040",
+                  }}
+                />
+              )}
+            </div>,
+            document.body
+          )}
 
         {/* Popup toast */}
         {popup && (
@@ -255,8 +354,19 @@ function ItemsPanel() {
         )}
       </div>
 
-      {/* Actions - now outside items-panel */}
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 32, marginTop: 28, width: 440 }}>
+      {/* Actions - now outside items-panel, keep above overlay */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: 16,
+          marginTop: 28,
+          width: 440,
+          position: "relative",
+          zIndex: 1002,
+        }}
+      >
         <button
           onClick={handleCopyLinks}
           className="names-btn primary"
@@ -265,12 +375,21 @@ function ItemsPanel() {
           Copy Chat Links
         </button>
         <button
-          onClick={handleRefresh}
+          onClick={handleReset}
           className="names-btn secondary"
           style={{ fontSize: 16, padding: "10px 28px" }}
         >
-          Refresh
+          Reset
         </button>
+        {isLoggedIn && (
+          <button
+            onClick={handleUpdate}
+            className="names-btn primary"
+            style={{ fontSize: 16, padding: "10px 28px" }}
+          >
+            Update
+          </button>
+        )}
       </div>
     </>
   );
