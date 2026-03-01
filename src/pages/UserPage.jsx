@@ -80,6 +80,8 @@ function UserPage() {
   const [apiKey, setApiKey] = useState("");
   const [apiKeySaved, setApiKeySaved] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
+  const [apiKeyBusy, setApiKeyBusy] = useState(false);
+  const [apiKeyBusyMessage, setApiKeyBusyMessage] = useState("");
   const [copied, setCopied] = useState(false);
 
   // Guard: must be logged in and only view your own page
@@ -152,6 +154,9 @@ function UserPage() {
     e.preventDefault();
     setError("");
     setMessage("");
+    setApiKeyBusy(true);
+    setApiKeyBusyMessage("Setting API key...");
+    const start = Date.now();
     try {
       await facade.setApiKey(apiKey);
       setApiKeySaved(true);
@@ -162,12 +167,27 @@ function UserPage() {
       setError(
         `Failed to save GW2 API key: ${err.fullError || err.message || "Unknown error"}`
       );
+    } finally {
+      const elapsed = Date.now() - start;
+      const remaining = 1000 - elapsed;
+      if (remaining > 0) {
+        setTimeout(() => {
+          setApiKeyBusy(false);
+          setApiKeyBusyMessage("");
+        }, remaining);
+      } else {
+        setApiKeyBusy(false);
+        setApiKeyBusyMessage("");
+      }
     }
   };
 
   const handleDeleteApiKey = async () => {
     setError("");
     setMessage("");
+    setApiKeyBusy(true);
+    setApiKeyBusyMessage("Deleting API key...");
+    const start = Date.now();
     try {
       await facade.deleteApiKey();
       setApiKeySaved(false);
@@ -178,6 +198,18 @@ function UserPage() {
       setError(
         `Failed to delete GW2 API key: ${err.fullError || err.message || "Unknown error"}`
       );
+    } finally {
+      const elapsed = Date.now() - start;
+      const remaining = 1000 - elapsed;
+      if (remaining > 0) {
+        setTimeout(() => {
+          setApiKeyBusy(false);
+          setApiKeyBusyMessage("");
+        }, remaining);
+      } else {
+        setApiKeyBusy(false);
+        setApiKeyBusyMessage("");
+      }
     }
   };
 
@@ -242,6 +274,47 @@ function UserPage() {
 
               <section style={{ marginTop: 24 }}>
                 <h3 style={{ marginBottom: 8 }}>Guild Wars 2 API key</h3>
+                <p
+                  className="login-help-text"
+                  style={{
+                    marginBottom: 8,
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <span
+                    style={{
+                      display: "inline-block",
+                      padding: "2px 10px",
+                      borderRadius: 999,
+                      fontSize: 12,
+                      fontWeight: 700,
+                      letterSpacing: 0.5,
+                      textTransform: "uppercase",
+                      backgroundColor: apiKeySaved ? "#2e7d32" : "#b71c1c",
+                      color: "#fff",
+                    }}
+                  >
+                    {apiKeySaved ? "KEY ACTIVE" : "NO KEY"}
+                  </span>
+                  {apiKeySaved
+                    ? "A GW2 API key is currently configured for your account."
+                    : "No GW2 API key is configured yet."}
+                </p>
+                {apiKeyBusy && (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      marginBottom: 8,
+                    }}
+                  >
+                    <Spinner />
+                    <span className="login-help-text">{apiKeyBusyMessage}</span>
+                  </div>
+                )}
                 <form
                   onSubmit={handleSaveApiKey}
                   style={{
