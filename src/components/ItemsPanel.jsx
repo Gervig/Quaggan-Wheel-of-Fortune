@@ -16,6 +16,7 @@ const rarityColors = {
 
 const labelDefs = [
   { key: "Skins",             match: (item) => item.name && item.name.toLowerCase().includes("skin") },
+  { key: "Tonics",            match: (item) => item.name && item.name.toLowerCase().includes("tonic") },
   { key: "Dyes",              match: (item) => item.name && item.name.toLowerCase().includes("dye") },
   { key: "Precursors",        match: (item) => item.type === "Weapon" && item.rarity === "Exotic" },
   { key: "Crafting Materials",match: (item) => item.type === "CraftingMaterial" },
@@ -43,12 +44,21 @@ function ItemsPanel() {
   const [loadError, setLoadError] = useState("");
   const [labelFilters, setLabelFilters] = useState({
     Skins: 1,
+    Tonics: 1,
     Dyes: 0,
     Precursors: 0,
     "Crafting Materials": 0,
   });
 
   const loadItems = async () => {
+    if (!isLoggedIn) {
+      setBaseItems([]);
+      setItems([]);
+      setLoadError("Login to see Guild stash.");
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setLoadError("");
     try {
@@ -92,7 +102,7 @@ function ItemsPanel() {
 
   useEffect(() => {
     loadItems();
-  }, []);
+  }, [isLoggedIn]);
 
   const handleLabelClick = (key) => {
     setLabelFilters((prev) => {
@@ -242,11 +252,11 @@ function ItemsPanel() {
 
         {/* Items grid */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
-          {filteredItems.map((item) => {
+          {filteredItems.map((item, idx) => {
             const isHovered = hovered === item.id;
             return (
               <div
-                key={item.id}
+                key={`${item.id}-${idx}`}
                 ref={itemRefs[item.id]}
                 style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
                 onMouseEnter={() => handleItemMouseEnter(item.id)}
