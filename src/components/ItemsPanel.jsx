@@ -54,7 +54,7 @@ function ItemsPanel() {
     if (!isLoggedIn) {
       setBaseItems([]);
       setItems([]);
-      setLoadError("Login to see Guild stash.");
+      setLoadError("Login to see Guild stash");
       setLoading(false);
       return;
     }
