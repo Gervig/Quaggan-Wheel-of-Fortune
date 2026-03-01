@@ -103,6 +103,79 @@
   max-height: 80vh;
   overflow-y: auto;
 }
+
+/* Themed scrollbars for scrollable panels */
+.items-scroll-area,
+.names-scroll-area {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgba(64, 200, 255, 0.8) rgba(3, 10, 30, 0.95);
+}
+
+.items-scroll-area::-webkit-scrollbar,
+.names-scroll-area::-webkit-scrollbar {
+  width: 10px;
+}
+
+.items-scroll-area::-webkit-scrollbar-track,
+.names-scroll-area::-webkit-scrollbar-track {
+  background: rgba(1, 5, 20, 0.9);
+  border-radius: 999px;
+}
+
+.items-scroll-area::-webkit-scrollbar-thumb,
+.names-scroll-area::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(32, 120, 200, 0.95),
+    rgba(0, 180, 216, 0.95)
+  );
+  border-radius: 999px;
+  border: 2px solid rgba(1, 10, 30, 0.95);
+  box-shadow: 0 0 6px rgba(0, 180, 255, 0.45);
+}
+
+.items-scroll-area::-webkit-scrollbar-thumb:hover,
+.names-scroll-area::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(64, 200, 255, 1),
+    rgba(0, 119, 182, 1)
+  );
+}
+
+/* Match items panel container scrollbar to underwater theme */
+.items-panel {
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: rgba(64, 200, 255, 0.8) rgba(3, 10, 30, 0.95);
+}
+
+.items-panel::-webkit-scrollbar {
+  width: 10px;
+}
+
+.items-panel::-webkit-scrollbar-track {
+  background: rgba(1, 5, 20, 0.9);
+  border-radius: 999px;
+}
+
+.items-panel::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(32, 120, 200, 0.95),
+    rgba(0, 180, 216, 0.95)
+  );
+  border-radius: 999px;
+  border: 2px solid rgba(1, 10, 30, 0.95);
+  box-shadow: 0 0 6px rgba(0, 180, 255, 0.45);
+}
+
+.items-panel::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(64, 200, 255, 1),
+    rgba(0, 119, 182, 1)
+  );
+}
 /* LoginForm input and button alignment */
 .login-panel input[type="text"],
 .login-panel input[type="password"] {
