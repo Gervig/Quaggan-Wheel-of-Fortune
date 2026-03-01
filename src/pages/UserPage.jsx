@@ -296,7 +296,7 @@ function UserPage() {
                       color: "#fff",
                     }}
                   >
-                    {apiKeySaved ? "KEY ACTIVE" : "NO KEY"}
+                    {apiKeySaved ? "SAVED" : "NO KEY"}
                   </span>
                   {apiKeySaved
                     ? "A GW2 API key is currently configured for your account."
