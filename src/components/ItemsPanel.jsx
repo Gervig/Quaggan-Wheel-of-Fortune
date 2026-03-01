@@ -197,6 +197,8 @@ function ItemsPanel() {
   // Fetch GW2 wiki thumbnail for hovered item (client-side only)
   useEffect(() => {
     if (!hoveredItem || !hoveredItem.name) return;
+    // If backend already provided a wiki image URL, no need to fetch
+    if (hoveredItem.image_url) return;
     if (wikiThumbs[hoveredItem.id]) return;
 
     let cancelled = false;
@@ -365,40 +367,45 @@ function ItemsPanel() {
         {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
         {hoveredItem && hoveredRect &&
           createPortal(
-            <div
-              style={{
-                position: "fixed",
-                left: hoveredRect.right + 8,
-                top: hoveredRect.top,
-                zIndex: 1100,
-                background: "rgba(20, 30, 50, 0.98)",
-                border: "2px solid #234",
-                borderRadius: 10,
-                boxShadow: "0 4px 16px #001a",
-                padding: 14,
-                minWidth: hoveredItem.image_url ? 120 : "auto",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: hoveredItem.image_url ? 8 : 0,
-                pointerEvents: "none",
-              }}
-            >
+            (() => {
+              const wikiSrc = wikiThumbs[hoveredItem.id];
+              const imageSrc = hoveredItem.image_url || wikiSrc || null;
+
+              return (
+                <div
+                  style={{
+                    position: "fixed",
+                    left: hoveredRect.right + 8,
+                    top: hoveredRect.top,
+                    zIndex: 1100,
+                    background: "rgba(20, 30, 50, 0.98)",
+                    border: "2px solid #234",
+                    borderRadius: 10,
+                    boxShadow: "0 4px 16px #001a",
+                    padding: 14,
+                    minWidth: imageSrc ? 120 : "auto",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: imageSrc ? 8 : 0,
+                    pointerEvents: "none",
+                  }}
+                >
               <div
                 style={{
                   fontWeight: "bold",
                   fontSize: 16,
-                  marginBottom: hoveredItem.image_url ? 4 : 0,
+                  marginBottom: imageSrc ? 4 : 0,
                   color: "#cbe8ff",
                   textShadow: "0 1px 4px #001a",
                 }}
               >
                 {hoveredItem.name}
               </div>
-              {/* Show GW2 wiki thumbnail scraped client-side when available */}
-              {wikiThumbs[hoveredItem.id] && (
+              {/* Prefer DTO image_url; fall back to client-side wiki thumbnail */}
+              {imageSrc && (
                 <img
-                  src={wikiThumbs[hoveredItem.id]}
+                  src={imageSrc}
                   alt={hoveredItem.name}
                   style={{
                     width: 140,
@@ -410,7 +417,9 @@ function ItemsPanel() {
                   }}
                 />
               )}
-            </div>,
+            </div>
+              );
+            })(),
             document.body
           )}
 
