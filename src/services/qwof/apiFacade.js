@@ -163,6 +163,10 @@ const getGuildStash = (id) => {
   const options = makeOptions("GET", true);
   return fetch(BASE_URL + `qwof/guild/${id}/stash`, options).then(handleHttpErrors);
 };
+const getGuildStashTab = (id, tabId) => {
+  const options = makeOptions("GET", true);
+  return fetch(BASE_URL + `qwof/guild/${id}/stash/${tabId}`, options).then(handleHttpErrors);
+};
 const setNickname = (username, nickname) => {
   const options = makeOptions("POST", true, { nickname });
   return fetch(BASE_URL + `qwof/user/${username}/nickname`, options).then(handleHttpErrors);
@@ -219,6 +223,7 @@ const facade = {
   getGuild,
   getGuildMembers,
   getGuildStash,
+  getGuildStashTab,
   setNickname,
   syncGuild,
   syncGuildMembers,
