@@ -198,7 +198,13 @@ function Wheel({
         src={require("../sounds/coo.ogg")}
         preload="auto"
       />
-      <svg width="600" height="600" viewBox="0 0 600 600">
+      <svg
+        width="100%"
+        height="100%"
+        viewBox="0 0 600 600"
+        preserveAspectRatio="xMidYMid meet"
+        style={{ maxWidth: 600, maxHeight: 600 }}
+      >
         <defs>
           <radialGradient id="wheelBg" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stopColor="rgba(20, 70, 120, 0.6)" />
