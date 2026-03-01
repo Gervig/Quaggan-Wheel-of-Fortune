@@ -34,10 +34,17 @@ function getBestItemLink(item) {
 const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
 const DEFAULT_STASH_TAB_ID = 0;
 
+// MediaWiki API base (CORS-enabled). We'll add action/props per request.
 const WIKI_API_BASE =
-  "https://wiki.guildwars2.com/api.php?action=query&prop=pageimages&format=json&pithumbsize=500&origin=*";
+  "https://wiki.guildwars2.com/api.php?format=json&origin=*";
 
-const COMMON_WEAPON_NAMES = ["Rage", "Venom", "Spark", "Dragon's Claw"];
+// List of common weapon names that need disambiguation on the wiki
+const COMMON_WEAPON_NAMES = [
+  "Rage",
+  "Venom",
+  "Spark",
+  "Dragon's Claw",
+];
 
 function ItemsPanel() {
   const { isLoggedIn } = useAuth();
@@ -194,7 +201,7 @@ function ItemsPanel() {
 
   const hoveredItem = filteredItems.find((i) => i.id === hovered) || null;
 
-  // Fetch GW2 wiki thumbnail for hovered item (client-side only)
+  // Fetch GW2 wiki image for hovered item (client-side only, via MediaWiki JSON API)
   useEffect(() => {
     if (!hoveredItem || !hoveredItem.name) return;
     // If backend already provided a wiki image URL, no need to fetch
@@ -202,44 +209,116 @@ function ItemsPanel() {
     if (wikiThumbs[hoveredItem.id]) return;
 
     let cancelled = false;
+    
+    const normalizeBaseName = (name) => name.replace(/ Skin$/i, "").trim();
 
-    const fetchThumbnail = async (title) => {
-      const encoded = encodeURIComponent(title).replace(/%20/g, "_");
-      const url = `${WIKI_API_BASE}&titles=${encoded}`;
+    const pickBestImageFromList = (images, baseName) => {
+      if (!images || images.length === 0) return null;
+      const normalizedBase = baseName ? baseName.replace(/\s+/g, "_").toLowerCase() : "";
+
+      const score = (title) => {
+        let s = 0;
+        const lower = title.toLowerCase();
+        if (/\.jpe?g$/.test(lower)) s += 3; // prefer renders
+        if (normalizedBase && lower.includes(normalizedBase)) s += 4; // prefer matching weapon name
+        return s;
+      };
+
+      const sorted = [...images].sort((a, b) => score(b.title) - score(a.title));
+      return sorted[0] || null;
+    };
+
+    const fetchImageForTitle = async (pageTitle, baseNameForScoring) => {
+      const encodedTitle = encodeURIComponent(pageTitle);
+      const imagesUrl = `${WIKI_API_BASE}&action=query&prop=images&imlimit=max&titles=${encodedTitle}`;
 
       try {
-        const res = await fetch(url);
-        if (!res.ok) return null;
+        const res = await fetch(imagesUrl);
+        if (!res.ok) {
+          console.error("Wiki images request failed:", res.status, pageTitle);
+          return null;
+        }
+
         const data = await res.json();
         const pages = data?.query?.pages;
         if (!pages) return null;
+
+        let allImages = [];
         for (const key in pages) {
           if (!Object.prototype.hasOwnProperty.call(pages, key)) continue;
-          const thumb = pages[key]?.thumbnail;
-          if (thumb && thumb.source) {
-            return thumb.source;
+          const imgs = pages[key]?.images;
+          if (Array.isArray(imgs)) allImages = allImages.concat(imgs);
+        }
+
+        if (!allImages.length) return null;
+
+        const best = pickBestImageFromList(allImages, baseNameForScoring);
+        if (!best || !best.title) return null;
+
+        const encodedFileTitle = encodeURIComponent(best.title);
+        const infoUrl = `${WIKI_API_BASE}&action=query&prop=imageinfo&iiprop=url&iiurlwidth=300&titles=${encodedFileTitle}`;
+
+        const infoRes = await fetch(infoUrl);
+        if (!infoRes.ok) {
+          console.error("Wiki imageinfo request failed:", infoRes.status, best.title);
+          return null;
+        }
+
+        const infoData = await infoRes.json();
+        const infoPages = infoData?.query?.pages;
+        if (!infoPages) return null;
+
+        for (const k in infoPages) {
+          if (!Object.prototype.hasOwnProperty.call(infoPages, k)) continue;
+          const ii = infoPages[k]?.imageinfo;
+          if (Array.isArray(ii) && ii[0]) {
+            // Prefer thumbnail url when available; fall back to full url
+            return ii[0].thumburl || ii[0].url || null;
           }
         }
+
         return null;
       } catch (err) {
-        console.error("Wiki API failed for", title, err);
+        console.error("Wiki API fetch failed:", pageTitle, err.message || err);
         return null;
       }
     };
 
     (async () => {
-      const namesToTry = [hoveredItem.name];
-      if (COMMON_WEAPON_NAMES.includes(hoveredItem.name)) {
-        namesToTry.push(`${hoveredItem.name} (weapon)`);
+      const rawName = hoveredItem.name;
+      const baseName = normalizeBaseName(rawName);
+
+      const candidateTitles = [];
+
+      // For short, ambiguous weapon names like "Rage", prefer the explicit weapon page
+      const weaponBase = baseName || rawName;
+      if (COMMON_WEAPON_NAMES.includes(weaponBase)) {
+        candidateTitles.push(`${weaponBase} (weapon)`);
       }
 
-      for (const name of namesToTry) {
-        const src = await fetchThumbnail(name);
-        if (cancelled) return;
-        if (src) {
-          setWikiThumbs((prev) => ({ ...prev, [hoveredItem.id]: src }));
-          return;
-        }
+      candidateTitles.push(rawName);
+      if (baseName && baseName !== rawName) {
+        candidateTitles.push(baseName);
+      }
+
+      const seen = new Set();
+      const uniqueTitles = candidateTitles.filter((t) => {
+        if (!t) return false;
+        const key = t.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
+      let src = null;
+      for (const title of uniqueTitles) {
+        src = await fetchImageForTitle(title, baseName || rawName);
+        if (src) break;
+      }
+
+      if (cancelled) return;
+      if (src) {
+        setWikiThumbs((prev) => ({ ...prev, [hoveredItem.id]: src }));
       }
     })();
 
@@ -369,7 +448,10 @@ function ItemsPanel() {
           createPortal(
             (() => {
               const wikiSrc = wikiThumbs[hoveredItem.id];
-              const imageSrc = hoveredItem.image_url || wikiSrc || null;
+              const imageSrc =
+                (hoveredItem.image_url && String(hoveredItem.image_url).trim()) ||
+                (wikiSrc && String(wikiSrc).trim()) ||
+                null;
 
               return (
                 <div
@@ -402,7 +484,7 @@ function ItemsPanel() {
               >
                 {hoveredItem.name}
               </div>
-              {/* Prefer DTO image_url; fall back to client-side wiki thumbnail */}
+              {/* Prefer DTO image_url; fall back to wiki render only (no icon fallback here) */}
               {imageSrc && (
                 <img
                   src={imageSrc}
