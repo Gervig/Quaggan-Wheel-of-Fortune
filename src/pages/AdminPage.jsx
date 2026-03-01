@@ -9,7 +9,7 @@ function AdminPage() {
   const { isLoggedIn, username } = useAuth();
   const navigate = useNavigate();
   const [hasAccess, setHasAccess] = useState(false);
-  const [guildId, setGuildId] = useState("");
+  const [guildId, setGuildId] = useState("DA835590-BFBA-4D4C-BF10-014905F32E00");
   const [busyAction, setBusyAction] = useState(null); // "guild" | "members" | "stash" | null
   const [result, setResult] = useState("");
   const [error, setError] = useState("");

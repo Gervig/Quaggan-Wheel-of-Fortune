@@ -90,7 +90,7 @@ function App() {
               <>
                 <div className="main-layout">
                   <div className="side-panel left-panel">
-                    <ItemsPanel dataUrl="/data/qwof/items/all_item_dtos.json" />
+                    <ItemsPanel />
                   </div>
                   <div className="center-panel">
                     <h1 className="wheel-title">Giveaway Wheel</h1>

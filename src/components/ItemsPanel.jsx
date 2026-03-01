@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import ItemDTO from "../dtos/ItemDTO";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
+import Spinner from "./Spinner.jsx";
 
 const rarityColors = {
   Basic: "#fff",
@@ -33,6 +34,18 @@ function getBestItemLink(item) {
 const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
 const DEFAULT_STASH_TAB_ID = 0;
 
+// MediaWiki API base (CORS-enabled). We'll add action/props per request.
+const WIKI_API_BASE =
+  "https://wiki.guildwars2.com/api.php?format=json&origin=*";
+
+// List of common weapon names that need disambiguation on the wiki
+const COMMON_WEAPON_NAMES = [
+  "Rage",
+  "Venom",
+  "Spark",
+  "Dragon's Claw",
+];
+
 function ItemsPanel() {
   const { isLoggedIn } = useAuth();
   const [baseItems, setBaseItems] = useState([]);
@@ -42,6 +55,7 @@ function ItemsPanel() {
   const [popup, setPopup] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
   const [labelFilters, setLabelFilters] = useState({
     Skins: 1,
     Tonics: 1,
@@ -60,6 +74,7 @@ function ItemsPanel() {
     }
 
     setLoading(true);
+    const loadStart = Date.now();
     setLoadError("");
     try {
       const res = await facade.getGuildStashTab(
@@ -81,8 +96,13 @@ function ItemsPanel() {
           vendor_value:
             apiItem.vendorValue ?? apiItem.vendor_value ?? 0,
           chat_link: apiItem.chatLink ?? apiItem.chat_link,
-          icon: apiItem.icon,
-          image_url: apiItem.imageUrl ?? apiItem.image_url ?? null,
+          icon: apiItem.icon ?? stack.icon ?? null,
+          image_url:
+            apiItem.imageUrl ??
+            apiItem.image_url ??
+            stack.imageUrl ??
+            stack.image_url ??
+            null,
           details: apiItem.details ?? null,
         });
       });
@@ -96,7 +116,13 @@ function ItemsPanel() {
         setLoadError(msg);
       }
     } finally {
-      setLoading(false);
+      const elapsed = Date.now() - loadStart;
+      const minDuration = 1000; // ms
+      if (elapsed < minDuration) {
+        setTimeout(() => setLoading(false), minDuration - elapsed);
+      } else {
+        setLoading(false);
+      }
     }
   }, [isLoggedIn]);
 
@@ -175,18 +201,137 @@ function ItemsPanel() {
 
   const hoveredItem = filteredItems.find((i) => i.id === hovered) || null;
 
-  // Store refs for each item
-  const itemRefs = {};
-  filteredItems.forEach(item => {
-    itemRefs[item.id] = React.createRef();
-  });
+  // Fetch GW2 wiki image for hovered item (client-side only, via MediaWiki JSON API)
+  useEffect(() => {
+    if (!hoveredItem || !hoveredItem.name) return;
+    // If backend already provided a wiki image URL, no need to fetch
+    if (hoveredItem.image_url) return;
+    if (wikiThumbs[hoveredItem.id]) return;
+
+    let cancelled = false;
+    
+    const normalizeBaseName = (name) => name.replace(/ Skin$/i, "").trim();
+
+    const pickBestImageFromList = (images, baseName) => {
+      if (!images || images.length === 0) return null;
+      const normalizedBase = baseName ? baseName.replace(/\s+/g, "_").toLowerCase() : "";
+
+      const score = (title) => {
+        let s = 0;
+        const lower = title.toLowerCase();
+        if (/\.jpe?g$/.test(lower)) s += 3; // prefer renders
+        if (normalizedBase && lower.includes(normalizedBase)) s += 4; // prefer matching weapon name
+        return s;
+      };
+
+      const sorted = [...images].sort((a, b) => score(b.title) - score(a.title));
+      return sorted[0] || null;
+    };
+
+    const fetchImageForTitle = async (pageTitle, baseNameForScoring) => {
+      const encodedTitle = encodeURIComponent(pageTitle);
+      const imagesUrl = `${WIKI_API_BASE}&action=query&prop=images&imlimit=max&titles=${encodedTitle}`;
+
+      try {
+        const res = await fetch(imagesUrl);
+        if (!res.ok) {
+          console.error("Wiki images request failed:", res.status, pageTitle);
+          return null;
+        }
+
+        const data = await res.json();
+        const pages = data?.query?.pages;
+        if (!pages) return null;
+
+        let allImages = [];
+        for (const key in pages) {
+          if (!Object.prototype.hasOwnProperty.call(pages, key)) continue;
+          const imgs = pages[key]?.images;
+          if (Array.isArray(imgs)) allImages = allImages.concat(imgs);
+        }
+
+        if (!allImages.length) return null;
+
+        const best = pickBestImageFromList(allImages, baseNameForScoring);
+        if (!best || !best.title) return null;
+
+        const encodedFileTitle = encodeURIComponent(best.title);
+        const infoUrl = `${WIKI_API_BASE}&action=query&prop=imageinfo&iiprop=url&iiurlwidth=300&titles=${encodedFileTitle}`;
+
+        const infoRes = await fetch(infoUrl);
+        if (!infoRes.ok) {
+          console.error("Wiki imageinfo request failed:", infoRes.status, best.title);
+          return null;
+        }
+
+        const infoData = await infoRes.json();
+        const infoPages = infoData?.query?.pages;
+        if (!infoPages) return null;
+
+        for (const k in infoPages) {
+          if (!Object.prototype.hasOwnProperty.call(infoPages, k)) continue;
+          const ii = infoPages[k]?.imageinfo;
+          if (Array.isArray(ii) && ii[0]) {
+            // Prefer thumbnail url when available; fall back to full url
+            return ii[0].thumburl || ii[0].url || null;
+          }
+        }
+
+        return null;
+      } catch (err) {
+        console.error("Wiki API fetch failed:", pageTitle, err.message || err);
+        return null;
+      }
+    };
+
+    (async () => {
+      const rawName = hoveredItem.name;
+      const baseName = normalizeBaseName(rawName);
+
+      const candidateTitles = [];
+
+      // For short, ambiguous weapon names like "Rage", prefer the explicit weapon page
+      const weaponBase = baseName || rawName;
+      if (COMMON_WEAPON_NAMES.includes(weaponBase)) {
+        candidateTitles.push(`${weaponBase} (weapon)`);
+      }
+
+      candidateTitles.push(rawName);
+      if (baseName && baseName !== rawName) {
+        candidateTitles.push(baseName);
+      }
+
+      const seen = new Set();
+      const uniqueTitles = candidateTitles.filter((t) => {
+        if (!t) return false;
+        const key = t.toLowerCase();
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+
+      let src = null;
+      for (const title of uniqueTitles) {
+        src = await fetchImageForTitle(title, baseName || rawName);
+        if (src) break;
+      }
+
+      if (cancelled) return;
+      if (src) {
+        setWikiThumbs((prev) => ({ ...prev, [hoveredItem.id]: src }));
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hoveredItem, wikiThumbs]);
 
   // Handler for mouse enter to set hovered and rect
-  const handleItemMouseEnter = (id) => {
+  const handleItemMouseEnter = (id, event) => {
     setHovered(id);
-    const ref = itemRefs[id];
-    if (ref && ref.current) {
-      const rect = ref.current.getBoundingClientRect();
+    if (event?.currentTarget) {
+      const rect = event.currentTarget.getBoundingClientRect();
       setHoveredRect(rect);
     }
   };
@@ -245,92 +390,104 @@ function ItemsPanel() {
         )}
 
         {loading && (
-          <p className="login-help-text" style={{ marginTop: 8 }}>
-            Loading items from guild stash...
-          </p>
+          <>
+            <Spinner />
+            <p className="login-help-text" style={{ marginTop: 8, textAlign: "center" }}>
+              Loading items from stash
+            </p>
+          </>
         )}
 
-        {/* Items grid */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
-          {filteredItems.map((item, idx) => {
-            const isHovered = hovered === item.id;
-            return (
-              <div
-                key={`${item.id}-${idx}`}
-                ref={itemRefs[item.id]}
-                style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
-                onMouseEnter={() => handleItemMouseEnter(item.id)}
-                onMouseLeave={handleItemMouseLeave}
-                onClick={(e) => {
-                  if (e.target.tagName === "IMG") {
-                    navigator.clipboard.writeText(getBestItemLink(item));
-                    setPopup("Chat link copied to clipboard!");
-                    setTimeout(() => setPopup(""), 1200);
-                  }
-                }}
-              >
-                <img
-                  src={item.icon}
-                  alt={item.name}
-                  style={{ width: "100%", height: "100%", objectFit: "contain", opacity: item.count === 0 ? 0.3 : 1, pointerEvents: "auto" }}
-                />
+        {/* Items grid (hidden while loading) */}
+        {!loading && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
+            {filteredItems.map((item, idx) => {
+              const isHovered = hovered === item.id;
+              return (
+                <div
+                  key={`${item.id}-${idx}`}
+                  style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
+                  onMouseEnter={(e) => handleItemMouseEnter(item.id, e)}
+                  onMouseLeave={handleItemMouseLeave}
+                  onClick={(e) => {
+                    if (e.target.tagName === "IMG") {
+                      navigator.clipboard.writeText(getBestItemLink(item));
+                      setPopup("Chat link copied to clipboard!");
+                      setTimeout(() => setPopup(""), 1200);
+                    }
+                  }}
+                >
+                  <img
+                    src={item.icon}
+                    alt={item.name}
+                    style={{ width: "100%", height: "100%", objectFit: "contain", opacity: item.count === 0 ? 0.3 : 1, pointerEvents: "auto" }}
+                  />
 
-                {isHovered && (
-                  <>
-                    <button title="Decrement" onClick={(e) => { e.stopPropagation(); handleDecrement(item.id); }}
-                      style={{ position: "absolute", top: 3, left: 3, width: 18, height: 18, background: "#fbc02d", color: "#222", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>–</button>
-                    <button title="Increment" onClick={(e) => { e.stopPropagation(); handleIncrement(item.id); }}
-                      style={{ position: "absolute", top: 3, right: 3, width: 18, height: 18, background: "#43a047", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>+</button>
-                    <button title="Remove" onClick={(e) => { e.stopPropagation(); handleRemove(item.id); }}
-                      style={{ position: "absolute", bottom: 3, left: 3, width: 18, height: 18, background: "#e74c3c", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>×</button>
-                  </>
-                )}
+                  {isHovered && (
+                    <>
+                      <button title="Decrement" onClick={(e) => { e.stopPropagation(); handleDecrement(item.id); }}
+                        style={{ position: "absolute", top: 3, left: 3, width: 18, height: 18, background: "#fbc02d", color: "#222", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>–</button>
+                      <button title="Increment" onClick={(e) => { e.stopPropagation(); handleIncrement(item.id); }}
+                        style={{ position: "absolute", top: 3, right: 3, width: 18, height: 18, background: "#43a047", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>+</button>
+                      <button title="Remove" onClick={(e) => { e.stopPropagation(); handleRemove(item.id); }}
+                        style={{ position: "absolute", bottom: 3, left: 3, width: 18, height: 18, background: "#e74c3c", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>×</button>
+                    </>
+                  )}
 
-                <span style={{ position: "absolute", right: 4, bottom: 2, background: "rgba(0,0,0,0.7)", color: "#fff", fontWeight: "bold", fontSize: 16, padding: "0 6px", borderRadius: 6, pointerEvents: "none" }}>
-                  {item.count}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+                  <span style={{ position: "absolute", right: 4, bottom: 2, background: "rgba(0,0,0,0.7)", color: "#fff", fontWeight: "bold", fontSize: 16, padding: "0 6px", borderRadius: 6, pointerEvents: "none" }}>
+                    {item.count}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
         {hoveredItem && hoveredRect &&
           createPortal(
-            <div
-              style={{
-                position: "fixed",
-                left: hoveredRect.right + 8,
-                top: hoveredRect.top,
-                zIndex: 1100,
-                background: "rgba(20, 30, 50, 0.98)",
-                border: "2px solid #234",
-                borderRadius: 10,
-                boxShadow: "0 4px 16px #001a",
-                padding: 14,
-                minWidth: hoveredItem.image_url ? 120 : "auto",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: hoveredItem.image_url ? 8 : 0,
-                pointerEvents: "none",
-              }}
-            >
+            (() => {
+              const wikiSrc = wikiThumbs[hoveredItem.id];
+              const imageSrc =
+                (hoveredItem.image_url && String(hoveredItem.image_url).trim()) ||
+                (wikiSrc && String(wikiSrc).trim()) ||
+                null;
+
+              return (
+                <div
+                  style={{
+                    position: "fixed",
+                    left: hoveredRect.right + 8,
+                    top: hoveredRect.top,
+                    zIndex: 1100,
+                    background: "rgba(20, 30, 50, 0.98)",
+                    border: "2px solid #234",
+                    borderRadius: 10,
+                    boxShadow: "0 4px 16px #001a",
+                    padding: 14,
+                    minWidth: imageSrc ? 120 : "auto",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: imageSrc ? 8 : 0,
+                    pointerEvents: "none",
+                  }}
+                >
               <div
                 style={{
                   fontWeight: "bold",
                   fontSize: 16,
-                  marginBottom: hoveredItem.image_url ? 4 : 0,
+                  marginBottom: imageSrc ? 4 : 0,
                   color: "#cbe8ff",
                   textShadow: "0 1px 4px #001a",
                 }}
               >
                 {hoveredItem.name}
               </div>
-              {/* TODO: add colour displays for dyes, gallery images for tonics/infusions */}
-              {hoveredItem.image_url && (
+              {/* Prefer DTO image_url; fall back to wiki render only (no icon fallback here) */}
+              {imageSrc && (
                 <img
-                  src={hoveredItem.image_url}
+                  src={imageSrc}
                   alt={hoveredItem.name}
                   style={{
                     width: 140,
@@ -342,7 +499,9 @@ function ItemsPanel() {
                   }}
                 />
               )}
-            </div>,
+            </div>
+              );
+            })(),
             document.body
           )}
 
