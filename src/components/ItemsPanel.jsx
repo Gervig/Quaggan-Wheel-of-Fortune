@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import ItemDTO from "../dtos/ItemDTO";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
+import Spinner from "./Spinner.jsx";
 
 const rarityColors = {
   Basic: "#fff",
@@ -60,6 +61,7 @@ function ItemsPanel() {
     }
 
     setLoading(true);
+    const loadStart = Date.now();
     setLoadError("");
     try {
       const res = await facade.getGuildStashTab(
@@ -101,7 +103,13 @@ function ItemsPanel() {
         setLoadError(msg);
       }
     } finally {
-      setLoading(false);
+      const elapsed = Date.now() - loadStart;
+      const minDuration = 1000; // ms
+      if (elapsed < minDuration) {
+        setTimeout(() => setLoading(false), minDuration - elapsed);
+      } else {
+        setLoading(false);
+      }
     }
   }, [isLoggedIn]);
 
@@ -243,53 +251,58 @@ function ItemsPanel() {
         )}
 
         {loading && (
-          <p className="login-help-text" style={{ marginTop: 8 }}>
-            Loading items from guild stash...
-          </p>
+          <>
+            <Spinner />
+            <p className="login-help-text" style={{ marginTop: 8, textAlign: "center" }}>
+              Loading items from stash
+            </p>
+          </>
         )}
 
-        {/* Items grid */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
-          {filteredItems.map((item, idx) => {
-            const isHovered = hovered === item.id;
-            return (
-              <div
-                key={`${item.id}-${idx}`}
-                style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
-                onMouseEnter={(e) => handleItemMouseEnter(item.id, e)}
-                onMouseLeave={handleItemMouseLeave}
-                onClick={(e) => {
-                  if (e.target.tagName === "IMG") {
-                    navigator.clipboard.writeText(getBestItemLink(item));
-                    setPopup("Chat link copied to clipboard!");
-                    setTimeout(() => setPopup(""), 1200);
-                  }
-                }}
-              >
-                <img
-                  src={item.icon}
-                  alt={item.name}
-                  style={{ width: "100%", height: "100%", objectFit: "contain", opacity: item.count === 0 ? 0.3 : 1, pointerEvents: "auto" }}
-                />
+        {/* Items grid (hidden while loading) */}
+        {!loading && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
+            {filteredItems.map((item, idx) => {
+              const isHovered = hovered === item.id;
+              return (
+                <div
+                  key={`${item.id}-${idx}`}
+                  style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
+                  onMouseEnter={(e) => handleItemMouseEnter(item.id, e)}
+                  onMouseLeave={handleItemMouseLeave}
+                  onClick={(e) => {
+                    if (e.target.tagName === "IMG") {
+                      navigator.clipboard.writeText(getBestItemLink(item));
+                      setPopup("Chat link copied to clipboard!");
+                      setTimeout(() => setPopup(""), 1200);
+                    }
+                  }}
+                >
+                  <img
+                    src={item.icon}
+                    alt={item.name}
+                    style={{ width: "100%", height: "100%", objectFit: "contain", opacity: item.count === 0 ? 0.3 : 1, pointerEvents: "auto" }}
+                  />
 
-                {isHovered && (
-                  <>
-                    <button title="Decrement" onClick={(e) => { e.stopPropagation(); handleDecrement(item.id); }}
-                      style={{ position: "absolute", top: 3, left: 3, width: 18, height: 18, background: "#fbc02d", color: "#222", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>–</button>
-                    <button title="Increment" onClick={(e) => { e.stopPropagation(); handleIncrement(item.id); }}
-                      style={{ position: "absolute", top: 3, right: 3, width: 18, height: 18, background: "#43a047", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>+</button>
-                    <button title="Remove" onClick={(e) => { e.stopPropagation(); handleRemove(item.id); }}
-                      style={{ position: "absolute", bottom: 3, left: 3, width: 18, height: 18, background: "#e74c3c", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>×</button>
-                  </>
-                )}
+                  {isHovered && (
+                    <>
+                      <button title="Decrement" onClick={(e) => { e.stopPropagation(); handleDecrement(item.id); }}
+                        style={{ position: "absolute", top: 3, left: 3, width: 18, height: 18, background: "#fbc02d", color: "#222", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>–</button>
+                      <button title="Increment" onClick={(e) => { e.stopPropagation(); handleIncrement(item.id); }}
+                        style={{ position: "absolute", top: 3, right: 3, width: 18, height: 18, background: "#43a047", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>+</button>
+                      <button title="Remove" onClick={(e) => { e.stopPropagation(); handleRemove(item.id); }}
+                        style={{ position: "absolute", bottom: 3, left: 3, width: 18, height: 18, background: "#e74c3c", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>×</button>
+                    </>
+                  )}
 
-                <span style={{ position: "absolute", right: 4, bottom: 2, background: "rgba(0,0,0,0.7)", color: "#fff", fontWeight: "bold", fontSize: 16, padding: "0 6px", borderRadius: 6, pointerEvents: "none" }}>
-                  {item.count}
-                </span>
-              </div>
-            );
-          })}
-        </div>
+                  <span style={{ position: "absolute", right: 4, bottom: 2, background: "rgba(0,0,0,0.7)", color: "#fff", fontWeight: "bold", fontSize: 16, padding: "0 6px", borderRadius: 6, pointerEvents: "none" }}>
+                    {item.count}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
 
         {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
         {hoveredItem && hoveredRect &&
