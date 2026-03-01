@@ -35,8 +35,7 @@ jobs:
           # Define SSH connection info
           SSH_USER="casper"
           DO_DROPLET_IP=${{ secrets.DO_DROPLET_IP }}
-          APP_NAME="reeltrouble"
           REMOTE_PATH="/home/casper/deployment/site/qwof"
 
           # Sync build output to the Droplet using rsync
-          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" ./dist/ $SSH_USER@$DO_DROPLET_IP:$REMOTE_PATH
+          rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" ./build/ $SSH_USER@$DO_DROPLET_IP:$REMOTE_PATH
