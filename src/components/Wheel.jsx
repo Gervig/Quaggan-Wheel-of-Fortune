@@ -16,12 +16,29 @@ function Wheel({
   const rotationRef = useRef(0);
   const animationRef = useRef();
   const pointerAudioRef = useRef(null);
+  const mutedRef = useRef(muted);
   const lastEdgeIndexRef = useRef(null);
+  const onSpinEndRef = useRef(onSpinEnd);
 
   // Keep ref in sync with state
   useEffect(() => {
     rotationRef.current = rotation;
   }, [rotation]);
+
+  // Keep latest onSpinEnd handler in a ref so that
+  // changes in the parent don't restart the spin effect
+  useEffect(() => {
+    onSpinEndRef.current = onSpinEnd;
+  }, [onSpinEnd]);
+
+  // Keep muted ref and underlying audio element in sync without
+  // tying the spin animation logic to React re-renders
+  useEffect(() => {
+    mutedRef.current = muted;
+    if (pointerAudioRef.current) {
+      pointerAudioRef.current.muted = muted;
+    }
+  }, [muted]);
 
   const getWinningIndex = useCallback((rot) => {
     if (names.length === 0) return -1;
@@ -77,7 +94,8 @@ function Wheel({
       if (
         lastEdgeIndexRef.current !== null &&
         currentIndex !== lastEdgeIndexRef.current &&
-        pointerAudioRef.current
+        pointerAudioRef.current &&
+        !mutedRef.current
       ) {
         try {
           pointerAudioRef.current.currentTime = 0;
@@ -92,7 +110,7 @@ function Wheel({
         const final = targetRotation % 360;
         setRotation(final);
         rotationRef.current = final;
-        if (onSpinEnd) onSpinEnd(winner);
+        if (onSpinEndRef.current) onSpinEndRef.current(winner);
       }
     }
 
@@ -101,7 +119,8 @@ function Wheel({
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
     };
   // rotation intentionally NOT in deps — we use rotationRef instead
-  }, [spinning, getWinningIndex, names.length, onSpinEnd, setWinnerIndex, winnerIndex]);
+  // Avoid depending directly on onSpinEnd to prevent restarts on parent re-renders
+  }, [spinning, getWinningIndex, names.length, setWinnerIndex, winnerIndex]);
 
   useEffect(() => {
     setRotation(0);
@@ -178,7 +197,6 @@ function Wheel({
         ref={pointerAudioRef}
         src={require("../sounds/coo.ogg")}
         preload="auto"
-        muted={muted}
       />
       <svg width="600" height="600" viewBox="0 0 600 600">
         <defs>
