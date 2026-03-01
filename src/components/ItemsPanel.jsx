@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import allItems from "../mockdata/all_item_dtos.json";
 import ItemDTO from "../dtos/ItemDTO";
 
@@ -218,34 +219,57 @@ function ItemsPanel() {
           })}
         </div>
 
-        {/* Hover tooltip — rendered at top right of hovered item */}
-        {hoveredItem && hoveredRect && (
-          <div
-            style={{
-              position: "fixed",
-              left: hoveredRect.right + 8,
-              top: hoveredRect.top,
-              zIndex: 9999,
-              background: "rgba(20, 30, 50, 0.98)",
-              border: "2px solid #234",
-              borderRadius: 10,
-              boxShadow: "0 4px 16px #001a",
-              padding: 14,
-              minWidth: hoveredItem.image_url ? 120 : "auto",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: hoveredItem.image_url ? 8 : 0,
-              pointerEvents: "none",
-            }}
-          >
-            <div style={{ fontWeight: "bold", fontSize: 16, marginBottom: hoveredItem.image_url ? 4 : 0, color: "#cbe8ff", textShadow: "0 1px 4px #001a" }}>{hoveredItem.name}</div>
-            {/* TODO: add colour displays for dyes, gallery images for tonics/infusions */}
-            {hoveredItem.image_url && (
-              <img src={hoveredItem.image_url} alt={hoveredItem.name} style={{ width: 140, height: 140, objectFit: "contain", borderRadius: 8, border: `2px solid ${rarityColors[hoveredItem.rarity] || "#234"}`, background: "#182040" }} />
-            )}
-          </div>
-        )}
+        {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
+        {hoveredItem && hoveredRect &&
+          createPortal(
+            <div
+              style={{
+                position: "fixed",
+                left: hoveredRect.right + 8,
+                top: hoveredRect.top,
+                zIndex: 1100,
+                background: "rgba(20, 30, 50, 0.98)",
+                border: "2px solid #234",
+                borderRadius: 10,
+                boxShadow: "0 4px 16px #001a",
+                padding: 14,
+                minWidth: hoveredItem.image_url ? 120 : "auto",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: hoveredItem.image_url ? 8 : 0,
+                pointerEvents: "none",
+              }}
+            >
+              <div
+                style={{
+                  fontWeight: "bold",
+                  fontSize: 16,
+                  marginBottom: hoveredItem.image_url ? 4 : 0,
+                  color: "#cbe8ff",
+                  textShadow: "0 1px 4px #001a",
+                }}
+              >
+                {hoveredItem.name}
+              </div>
+              {/* TODO: add colour displays for dyes, gallery images for tonics/infusions */}
+              {hoveredItem.image_url && (
+                <img
+                  src={hoveredItem.image_url}
+                  alt={hoveredItem.name}
+                  style={{
+                    width: 140,
+                    height: 140,
+                    objectFit: "contain",
+                    borderRadius: 8,
+                    border: `2px solid ${rarityColors[hoveredItem.rarity] || "#234"}`,
+                    background: "#182040",
+                  }}
+                />
+              )}
+            </div>,
+            document.body
+          )}
 
         {/* Popup toast */}
         {popup && (
