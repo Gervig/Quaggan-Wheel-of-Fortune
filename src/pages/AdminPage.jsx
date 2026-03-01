@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "../components/Spinner.jsx";
+import NavigationRow from "../components/NavigationRow.jsx";
 
 function AdminPage() {
   const { isLoggedIn, username } = useAuth();
@@ -32,6 +33,7 @@ function AdminPage() {
 
   return (
     <div className="register-route">
+      <NavigationRow />
       <div className="register-route-inner">
         <div className="register-panel">
           <h2 className="register-title">Admin Page</h2>
