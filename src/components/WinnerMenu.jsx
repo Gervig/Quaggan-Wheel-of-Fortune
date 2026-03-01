@@ -1,6 +1,7 @@
 import { fitText } from "../utils/textFitUtils";
 import Confetti from "react-confetti";
 import { useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import makinItRain from "../images/makin_it_rain.png";
 
 // TODO: add toggle for confetti in settings or temp. hide button
@@ -77,8 +78,8 @@ function WinnerMenu({
     e.currentTarget.style.transform = "translateY(0)";
   };
 
-  return (
-    <div className="panel winner-menu">
+    return createPortal(
+      <div className="panel winner-menu">
       {/* Winner sound */}
       <audio
         ref={audioRef}
@@ -86,7 +87,7 @@ function WinnerMenu({
         muted={muted}
       />
 
-      {/* Full-screen overlay */}
+      {/* Full-screen dim background behind items & winner menu */}
       <div
         style={{
           position: "fixed",
@@ -129,7 +130,7 @@ function WinnerMenu({
         />
       </div>
 
-      {/* Modal */}
+      {/* Modal container: let clicks pass through outside card */}
       <div
         style={{
           position: "fixed",
@@ -142,8 +143,8 @@ function WinnerMenu({
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
+          pointerEvents: "none",
         }}
-        onClick={onClose}
       >
         <div
           style={{
@@ -166,6 +167,7 @@ function WinnerMenu({
             background:
               "linear-gradient(160deg, rgba(10, 35, 70, 0.97) 0%, rgba(5, 20, 50, 0.98) 100%)",
             backdropFilter: "blur(16px)",
+            pointerEvents: "auto",
           }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -329,7 +331,8 @@ function WinnerMenu({
           ]}
         />
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 

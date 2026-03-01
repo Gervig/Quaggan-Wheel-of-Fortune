@@ -255,8 +255,19 @@ function ItemsPanel() {
         )}
       </div>
 
-      {/* Actions - now outside items-panel */}
-      <div style={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 32, marginTop: 28, width: 440 }}>
+      {/* Actions - now outside items-panel, keep above overlay */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          gap: 32,
+          marginTop: 28,
+          width: 440,
+          position: "relative",
+          zIndex: 1002,
+        }}
+      >
         <button
           onClick={handleCopyLinks}
           className="names-btn primary"
