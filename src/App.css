@@ -191,6 +191,11 @@
   text-decoration: underline;
 }
 
+.login-logged-row a,
+.login-logged-row a:visited {
+  color: #90e0ef;
+}
+
 /* Logged-in row: text + logout on one line */
 .login-logged-row {
   display: flex;
