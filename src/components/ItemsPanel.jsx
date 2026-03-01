@@ -34,6 +34,11 @@ function getBestItemLink(item) {
 const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
 const DEFAULT_STASH_TAB_ID = 0;
 
+const WIKI_API_BASE =
+  "https://wiki.guildwars2.com/api.php?action=query&prop=pageimages&format=json&pithumbsize=500&origin=*";
+
+const COMMON_WEAPON_NAMES = ["Rage", "Venom", "Spark", "Dragon's Claw"];
+
 function ItemsPanel() {
   const { isLoggedIn } = useAuth();
   const [baseItems, setBaseItems] = useState([]);
@@ -43,6 +48,7 @@ function ItemsPanel() {
   const [popup, setPopup] = useState("");
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
+  const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
   const [labelFilters, setLabelFilters] = useState({
     Skins: 1,
     Tonics: 1,
@@ -187,6 +193,58 @@ function ItemsPanel() {
   };
 
   const hoveredItem = filteredItems.find((i) => i.id === hovered) || null;
+
+  // Fetch GW2 wiki thumbnail for hovered item (client-side only)
+  useEffect(() => {
+    if (!hoveredItem || !hoveredItem.name) return;
+    if (wikiThumbs[hoveredItem.id]) return;
+
+    let cancelled = false;
+
+    const fetchThumbnail = async (title) => {
+      const encoded = encodeURIComponent(title).replace(/%20/g, "_");
+      const url = `${WIKI_API_BASE}&titles=${encoded}`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        const pages = data?.query?.pages;
+        if (!pages) return null;
+        for (const key in pages) {
+          if (!Object.prototype.hasOwnProperty.call(pages, key)) continue;
+          const thumb = pages[key]?.thumbnail;
+          if (thumb && thumb.source) {
+            return thumb.source;
+          }
+        }
+        return null;
+      } catch (err) {
+        console.error("Wiki API failed for", title, err);
+        return null;
+      }
+    };
+
+    (async () => {
+      const namesToTry = [hoveredItem.name];
+      if (COMMON_WEAPON_NAMES.includes(hoveredItem.name)) {
+        namesToTry.push(`${hoveredItem.name} (weapon)`);
+      }
+
+      for (const name of namesToTry) {
+        const src = await fetchThumbnail(name);
+        if (cancelled) return;
+        if (src) {
+          setWikiThumbs((prev) => ({ ...prev, [hoveredItem.id]: src }));
+          return;
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [hoveredItem, wikiThumbs]);
 
   // Handler for mouse enter to set hovered and rect
   const handleItemMouseEnter = (id, event) => {
@@ -337,10 +395,10 @@ function ItemsPanel() {
               >
                 {hoveredItem.name}
               </div>
-              {/* Show only GW2 wiki image_url when available */}
-              {hoveredItem.image_url && (
+              {/* Show GW2 wiki thumbnail scraped client-side when available */}
+              {wikiThumbs[hoveredItem.id] && (
                 <img
-                  src={hoveredItem.image_url}
+                  src={wikiThumbs[hoveredItem.id]}
                   alt={hoveredItem.name}
                   style={{
                     width: 140,
