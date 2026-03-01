@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import facade from "../services/qwof/apiFacade";
 import NavigationRow from "../components/NavigationRow.jsx";
+import Spinner from "../components/Spinner.jsx";
 
 function EyeIcon({ crossed = false }) {
   return (
@@ -103,6 +104,7 @@ function UserPage() {
       setLoading(true);
       setError("");
       setMessage("");
+      const start = Date.now();
       try {
         const data = await facade.getUser(loggedInUsername);
         if (data && data.nickname) {
@@ -112,7 +114,15 @@ function UserPage() {
         console.error("Failed to load user", err);
         setError("Failed to load user profile.");
       } finally {
-        setLoading(false);
+        const elapsed = Date.now() - start;
+        const remaining = 500 - elapsed;
+        if (remaining > 0) {
+          setTimeout(() => {
+            setLoading(false);
+          }, remaining);
+        } else {
+          setLoading(false);
+        }
       }
     };
 
@@ -186,7 +196,14 @@ function UserPage() {
         <div className="register-panel">
           <h2 className="register-title">User: {loggedInUsername}</h2>
 
-          {loading && <p className="login-help-text">Loading profile...</p>}
+          {loading && (
+            <>
+              <Spinner />
+              <p className="login-help-text" style={{ textAlign: "center" }}>
+                Loading user profile
+              </p>
+            </>
+          )}
           {error && <p className="register-error">{error}</p>}
           {message && !error && <p className="login-help-text">{message}</p>}
 
