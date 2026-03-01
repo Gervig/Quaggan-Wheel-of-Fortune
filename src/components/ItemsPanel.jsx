@@ -2,13 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import ItemDTO from "../dtos/ItemDTO";
 import facade from "../services/qwof/apiFacade";
-
-// TODO: add frontend functionality to report broken items or fixed chat links
-// Map of problematic chat links to alternative links (or undefined for fallback to name)
-const brokenChatLinks = {
-  "[&AgHpowAA]": "[&AgHLowAA]", // Super Staff Skin
-  "[&BrxhAAA=]": undefined,     // Don't know what this is
-};
+import { useAuth } from "../context/AuthContext";
 
 const rarityColors = {
   Basic: "#fff",
@@ -28,11 +22,8 @@ const labelDefs = [
 ];
 
 function getBestItemLink(item) {
-  let link = item.chat_link;
-  if (Object.prototype.hasOwnProperty.call(brokenChatLinks, item.chat_link)) {
-    link = brokenChatLinks[item.chat_link] || item.name;
-  }
-  if (item.count > 1) {
+  const link = item.chat_link || item.name || "";
+  if (item.count > 1 && link) {
     return `${link}(${item.count})`;
   }
   return link;
@@ -42,6 +33,7 @@ const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
 const DEFAULT_STASH_TAB_ID = 0;
 
 function ItemsPanel() {
+  const { isLoggedIn } = useAuth();
   const [baseItems, setBaseItems] = useState([]);
   const [items, setItems] = useState([]);
   const [hovered, setHovered] = useState(null);
@@ -65,8 +57,8 @@ function ItemsPanel() {
         DEFAULT_STASH_TAB_ID
       );
 
-      // Backend returns a stash tab with `stacks`, each containing an `item` and `count`.
-      const stacks = Array.isArray(res?.stacks) ? res.stacks : [];
+      // Backend now returns an array of stacks at the top level.
+      const stacks = Array.isArray(res) ? res : Array.isArray(res?.stacks) ? res.stacks : [];
 
       const dtos = stacks.map((stack) => {
         const apiItem = stack.item || {};
@@ -87,8 +79,12 @@ function ItemsPanel() {
       setBaseItems(dtos);
       setItems(dtos);
     } catch (err) {
-      const msg = err?.fullError || err?.message || "Failed to load items";
-      setLoadError(msg);
+      if (err && err.status === 401) {
+        setLoadError("Login to see Guild stash.");
+      } else {
+        const msg = err?.fullError || err?.message || "Failed to load items";
+        setLoadError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -195,19 +191,6 @@ function ItemsPanel() {
     <>
       <div className="items-panel" style={{ width: 440, position: "relative" }}>
         <h2>Items</h2>
-
-        {loading && (
-          <p className="login-help-text" style={{ marginTop: 0 }}>
-            Loading items from guild stash...
-          </p>
-        )}
-
-        {loadError && (
-          <p className="register-error" style={{ marginTop: 8 }}>
-            {loadError}
-          </p>
-        )}
-
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
           {labelDefs.map(({ key }) => {
@@ -236,6 +219,26 @@ function ItemsPanel() {
             </button>
           )}
         </div>
+
+        {loadError && (
+          <div
+            style={{
+              marginTop: 4,
+              marginBottom: 4,
+              textAlign: "center",
+              fontSize: 20,
+              color: "rgba(180, 220, 255, 0.8)",
+            }}
+          >
+            {loadError}
+          </div>
+        )}
+
+        {loading && (
+          <p className="login-help-text" style={{ marginTop: 8 }}>
+            Loading items from guild stash...
+          </p>
+        )}
 
         {/* Items grid */}
         <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
@@ -368,13 +371,15 @@ function ItemsPanel() {
         >
           Reset
         </button>
-        <button
-          onClick={handleUpdate}
-          className="names-btn primary"
-          style={{ fontSize: 16, padding: "10px 28px" }}
-        >
-          Update
-        </button>
+        {isLoggedIn && (
+          <button
+            onClick={handleUpdate}
+            className="names-btn primary"
+            style={{ fontSize: 16, padding: "10px 28px" }}
+          >
+            Update
+          </button>
+        )}
       </div>
     </>
   );
