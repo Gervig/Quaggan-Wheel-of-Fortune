@@ -112,13 +112,32 @@ function ItemsPanel() {
       setItems(dtos);
     } catch (err) {
       if (err && err.status === 401) {
-        setLoadError("Login to see Guild stash.");
+        // Token expired / unauthorized -> logging in again will fix it
+        setLoadError("Login to see Guild stash");
       } else if (err && err.status === 403) {
         // Use a special key so we can render a link in the UI
         setLoadError("missing_api_key");
       } else {
-        const msg = err?.fullError || err?.message || "Failed to load items";
-        setLoadError(msg);
+        let msg = err?.fullError ?? err?.message ?? "";
+
+        // If backend sent a structured object, prefer its msg field
+        if (msg && typeof msg === "object") {
+          if (typeof msg.msg === "string") {
+            msg = msg.msg;
+          } else {
+            msg = JSON.stringify(msg);
+          }
+        }
+
+        // Map token verification errors to a friendly login prompt
+        if (
+          typeof msg === "string" &&
+          msg.includes("Unauthorized. Could not verify token")
+        ) {
+          setLoadError("Login to see Guild stash");
+        } else {
+          setLoadError(msg || "Failed to load items");
+        }
       }
     } finally {
       const elapsed = Date.now() - loadStart;
