@@ -344,7 +344,7 @@ function ItemsPanel() {
 
   return (
     <>
-      <div className="items-panel" style={{ width: 440, position: "relative" }}>
+      <div className="items-panel" style={{ position: "relative" }}>
         <h2>Items</h2>
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
@@ -521,7 +521,7 @@ function ItemsPanel() {
           alignItems: "center",
           gap: 16,
           marginTop: 28,
-          width: 440,
+          width: 880,
           position: "relative",
           zIndex: 1002,
         }}

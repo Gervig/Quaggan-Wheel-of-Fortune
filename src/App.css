@@ -348,6 +348,10 @@
 .left-panel {
   margin-right: 0;
   align-items: flex-start;
+  /* Moderately wider items side */
+  width: 28vw;
+  min-width: 320px;
+  max-width: 480px;
 }
 
 
