@@ -5,6 +5,28 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
   const [undoList, setUndoList] = useState(null);
   const [undoVisible, setUndoVisible] = useState(false);
 
+  const handlePaste = (e) => {
+    const text = e.clipboardData?.getData('text');
+    if (!text) return;
+
+    const lines = text
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+
+    // If there's only a single non-empty line, fall back to normal paste behavior
+    if (lines.length <= 1) {
+      return;
+    }
+
+    // Prevent the raw text from being inserted into the input
+    e.preventDefault();
+
+    // Append all pasted names as separate entries
+    setNames([...names, ...lines]);
+    setInput("");
+  };
+
   const handleClearOrUndo = () => {
     if (undoVisible && undoList) {
       setNames(undoList);
@@ -39,6 +61,7 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
           type="text"
           value={input}
           onChange={e => setInput(e.target.value)}
+          onPaste={handlePaste}
           placeholder="Enter a name"
           className="login-input"
           style={{ flex: 1 }}
