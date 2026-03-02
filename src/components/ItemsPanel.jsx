@@ -517,11 +517,12 @@ function ItemsPanel() {
       <div
         style={{
           display: "flex",
-          justifyContent: "center",
+          justifyContent: "flex-start",
           alignItems: "center",
           gap: 16,
           marginTop: 28,
-          width: 880,
+          marginLeft: 32,
+          width: "100%",
           position: "relative",
           zIndex: 1002,
         }}
