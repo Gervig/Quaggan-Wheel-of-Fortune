@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
+import { Link } from "react-router-dom";
 import ItemDTO from "../dtos/ItemDTO";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
@@ -47,13 +48,14 @@ const COMMON_WEAPON_NAMES = [
 ];
 
 function ItemsPanel() {
-  const { isLoggedIn } = useAuth();
+  const { isLoggedIn, username } = useAuth();
   const [baseItems, setBaseItems] = useState([]);
   const [items, setItems] = useState([]);
   const [hovered, setHovered] = useState(null);
   const [hoveredRect, setHoveredRect] = useState(null);
   const [popup, setPopup] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showSpinner, setShowSpinner] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
   const [labelFilters, setLabelFilters] = useState({
@@ -111,6 +113,9 @@ function ItemsPanel() {
     } catch (err) {
       if (err && err.status === 401) {
         setLoadError("Login to see Guild stash.");
+      } else if (err && err.status === 403) {
+        // Use a special key so we can render a link in the UI
+        setLoadError("missing_api_key");
       } else {
         const msg = err?.fullError || err?.message || "Failed to load items";
         setLoadError(msg);
@@ -129,6 +134,19 @@ function ItemsPanel() {
   useEffect(() => {
     loadItems();
   }, [loadItems]);
+
+  // Avoid flashing spinner on very fast loads or immediate errors
+  useEffect(() => {
+    let timerId;
+    if (loading && loadError !== "missing_api_key") {
+      timerId = setTimeout(() => setShowSpinner(true), 250);
+    } else {
+      setShowSpinner(false);
+    }
+    return () => {
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [loading, loadError]);
 
   const handleLabelClick = (key) => {
     setLabelFilters((prev) => {
@@ -344,7 +362,7 @@ function ItemsPanel() {
 
   return (
     <>
-      <div className="items-panel" style={{ width: 440, position: "relative" }}>
+      <div className="items-panel" style={{ position: "relative" }}>
         <h2>Items</h2>
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
@@ -385,11 +403,24 @@ function ItemsPanel() {
               color: "rgba(180, 220, 255, 0.8)",
             }}
           >
-            {loadError}
+            {loadError === "missing_api_key" ? (
+              <>
+                Set an API key on your{" "}
+                <Link
+                  to={username ? `/users/${username}` : "/"}
+                  style={{ color: "#90e0ef" }}
+                >
+                  user page
+                </Link>{" "}
+                to see Guild stash
+              </>
+            ) : (
+              loadError
+            )}
           </div>
         )}
 
-        {loading && (
+        {loading && loadError !== "missing_api_key" && showSpinner && (
           <>
             <Spinner />
             <p className="login-help-text" style={{ marginTop: 8, textAlign: "center" }}>
@@ -517,11 +548,12 @@ function ItemsPanel() {
       <div
         style={{
           display: "flex",
-          justifyContent: "center",
+          justifyContent: "flex-start",
           alignItems: "center",
           gap: 16,
           marginTop: 28,
-          width: 440,
+          marginLeft: 32,
+          width: "100%",
           position: "relative",
           zIndex: 1002,
         }}
