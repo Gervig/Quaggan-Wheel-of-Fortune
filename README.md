@@ -4,6 +4,10 @@
 
 Spin a luminous underwater wheel, loaded with names and in-game items, to pick winners for your giveaways. Built as a small GW2 companion app with a cozy quaggan vibe.
 
+## Demo
+
+![Quaggan Wheel of Fortune demo](docs/qwof_demo2.gif)
+
 ## Features
 
 - Animated “Wheel of Fortune” with smooth spin and winner reveal
