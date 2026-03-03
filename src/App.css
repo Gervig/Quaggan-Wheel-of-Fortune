@@ -325,7 +325,7 @@
   display: flex;
   flex-direction: row;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: stretch;
   min-height: 100vh;
   width: 100vw;
   background: transparent;
@@ -348,10 +348,10 @@
 .left-panel {
   margin-right: 0;
   align-items: flex-start;
-  /* Moderately wider items side */
-  width: 28vw;
-  min-width: 320px;
-  max-width: 480px;
+  /* Match right panel width so center column is truly centered */
+  width: 20vw;
+  min-width: 240px;
+  max-width: 320px;
 }
 
 
@@ -369,6 +369,9 @@
   align-items: center;
   justify-content: flex-start;
   background: transparent;
+  /* Ensure the wheel + title block is centered vertically */
+  min-height: 100vh;
+  padding-top: 8vh;
 }
 
 .wheel-wrapper {
@@ -389,8 +392,8 @@
 
 .wheel-title {
   text-align: center;
-  margin-top: 32px;
-  margin-bottom: 16px;
+  margin-top: -8px;
+  margin-bottom: 8px;
   color: #e0f7fa;
   font-size: 2.2rem;
   font-weight: 700;
