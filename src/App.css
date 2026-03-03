@@ -348,10 +348,10 @@
 .left-panel {
   margin-right: 0;
   align-items: flex-start;
-  /* Match right panel width so center column is truly centered */
-  width: 20vw;
-  min-width: 240px;
-  max-width: 320px;
+  /* Slightly wider items side while keeping wheel centered via center-panel offset */
+  width: 32vw;
+  min-width: 320px;
+  max-width: 520px;
 }
 
 
@@ -367,11 +367,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: center;
   background: transparent;
-  /* Ensure the wheel + title block is centered vertically */
   min-height: 100vh;
-  padding-top: 8vh;
+  /* Counterbalance wider left panel to keep wheel centered */
+  margin-left: -6vw;
+  /* Lift the whole banner+wheel+button stack a bit */
+  transform: translateY(-8vh);
 }
 
 .wheel-wrapper {
@@ -381,6 +383,9 @@
   max-width: 90vw;
   height: auto;
   box-sizing: border-box;
+  /* Nudge wheel upward a bit relative to banner so its center
+     sits closer to the viewport center despite the tall title */
+  margin-top: -32px;
 }
 
 .wheel-mute {
@@ -610,6 +615,8 @@ body {
   .center-panel {
     width: 100%;
     max-width: 480px;
+    margin-left: 0;
+    transform: none;
   }
 
    /* Show wheel section first, then names/login, then items */
@@ -728,4 +735,398 @@ body {
 .main-content {
   background: transparent !important;
   box-shadow: none !important;
+}
+
+/* =====================
+   Quaggan title banner
+   ===================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@800&display=swap");
+
+.qw-banner {
+  position: relative;
+  width: 640px;
+  max-width: 90vw;
+  height: 190px;
+  border-radius: 32px;
+  background: linear-gradient(135deg, #0f2027 0%, #1a3a5c 50%, #0f2027 100%);
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid rgba(120, 200, 255, 0.3);
+  box-shadow:
+    0 0 40px rgba(80, 160, 255, 0.18),
+    0 0 80px rgba(80, 160, 255, 0.1),
+    inset 0 0 60px rgba(0, 80, 160, 0.25);
+  margin-bottom: 16px;
+}
+
+.qw-banner-inner {
+  border-radius: 32px;
+  overflow: hidden;
+  position: absolute;
+  inset: 0;
+}
+
+.qw-banner-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 30% 60%, rgba(80, 180, 255, 0.1) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 40%, rgba(120, 220, 255, 0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 100%, rgba(40, 120, 200, 0.15) 0%, transparent 40%);
+  animation: qw-uwShimmer 6s ease-in-out infinite alternate;
+}
+
+@keyframes qw-uwShimmer {
+  0% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.qw-sparkle {
+  position: absolute;
+  color: rgba(255, 220, 80, 0.8);
+  font-size: 14px;
+  animation: qw-twinkle ease-in-out infinite;
+  user-select: none;
+  z-index: 2;
+}
+
+.qw-s1 {
+  top: 15%;
+  left: 28%;
+  font-size: 16px;
+  animation-duration: 2.1s;
+}
+
+.qw-s2 {
+  top: 10%;
+  left: 42%;
+  font-size: 10px;
+  animation-duration: 1.8s;
+  animation-delay: 0.4s;
+}
+
+.qw-s3 {
+  top: 20%;
+  left: 58%;
+  font-size: 14px;
+  animation-duration: 2.4s;
+  animation-delay: 0.8s;
+}
+
+.qw-s4 {
+  top: 70%;
+  left: 35%;
+  font-size: 11px;
+  animation-duration: 1.6s;
+  animation-delay: 1.2s;
+}
+
+.qw-s5 {
+  top: 75%;
+  left: 62%;
+  font-size: 13px;
+  animation-duration: 2s;
+  animation-delay: 0.6s;
+}
+
+.qw-s6 {
+  top: 12%;
+  left: 72%;
+  font-size: 9px;
+  animation-duration: 1.9s;
+  animation-delay: 0.2s;
+}
+
+@keyframes qw-twinkle {
+  0%,
+  100% {
+    opacity: 0.2;
+    transform: scale(0.8) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.4) rotate(20deg);
+  }
+}
+
+.qw-bubble {
+  position: absolute;
+  border-radius: 50%;
+  border: 1.5px solid rgba(150, 220, 255, 0.4);
+  background: radial-gradient(circle at 35% 35%, rgba(200, 240, 255, 0.15), transparent 60%);
+  animation: qw-riseUp linear infinite;
+  z-index: 1;
+}
+
+.qw-b1 {
+  width: 10px;
+  height: 10px;
+  left: 30%;
+  bottom: -20px;
+  animation-duration: 7s;
+}
+
+.qw-b2 {
+  width: 7px;
+  height: 7px;
+  left: 45%;
+  bottom: -20px;
+  animation-duration: 5s;
+  animation-delay: 1.5s;
+}
+
+.qw-b3 {
+  width: 14px;
+  height: 14px;
+  left: 55%;
+  bottom: -20px;
+  animation-duration: 9s;
+  animation-delay: 3s;
+}
+
+.qw-b4 {
+  width: 8px;
+  height: 8px;
+  left: 68%;
+  bottom: -20px;
+  animation-duration: 6s;
+  animation-delay: 0.8s;
+}
+
+@keyframes qw-riseUp {
+  0% {
+    transform: translateY(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.7;
+  }
+  90% {
+    opacity: 0.2;
+  }
+  100% {
+    transform: translateY(-220px);
+    opacity: 0;
+  }
+}
+
+.qw-ql,
+.qw-qr {
+  position: absolute;
+  bottom: -10px;
+  z-index: 3;
+}
+
+.qw-ql {
+  left: -10px;
+  filter: drop-shadow(0 6px 18px rgba(140, 60, 255, 0.5));
+  animation: qw-floatA 3.8s ease-in-out infinite;
+}
+
+.qw-qr {
+  right: -10px;
+  filter: drop-shadow(0 6px 18px rgba(60, 160, 255, 0.5));
+  animation: qw-floatB 4.2s ease-in-out infinite;
+}
+
+@keyframes qw-floatA {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-12px);
+  }
+}
+
+@keyframes qw-floatB {
+  0%,
+  100% {
+    transform: translateY(-6px);
+  }
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+.qw-sway-l {
+  animation: qw-swayL 3.8s ease-in-out infinite;
+  transform-origin: 80px 120px;
+}
+
+.qw-sway-r {
+  animation: qw-swayR 4.2s ease-in-out infinite;
+  transform-origin: 80px 120px;
+}
+
+@keyframes qw-swayL {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+@keyframes qw-swayR {
+  0%,
+  100% {
+    transform: rotate(2deg);
+  }
+  50% {
+    transform: rotate(-2deg);
+  }
+}
+
+.qw-wag-l {
+  animation: qw-wagL 1.6s ease-in-out infinite;
+}
+
+.qw-wag-r {
+  animation: qw-wagR 1.6s ease-in-out infinite;
+}
+
+@keyframes qw-wagL {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes qw-wagR {
+  0%,
+  100% {
+    transform: rotate(8deg);
+  }
+  50% {
+    transform: rotate(-14deg);
+  }
+}
+
+.qw-fla {
+  animation: qw-flaKf 1.6s ease-in-out infinite;
+}
+
+.qw-flb {
+  animation: qw-flbKf 1.6s ease-in-out infinite;
+}
+
+@keyframes qw-flaKf {
+  0%,
+  100% {
+    transform: rotate(-15deg);
+  }
+  50% {
+    transform: rotate(10deg);
+  }
+}
+
+@keyframes qw-flbKf {
+  0%,
+  100% {
+    transform: rotate(15deg);
+  }
+  50% {
+    transform: rotate(-10deg);
+  }
+}
+
+.qw-blnk {
+  animation: qw-blnkKf 4.5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes qw-blnkKf {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+.qw-text-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  z-index: 5;
+  position: relative;
+}
+
+.qw-tilde-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.qw-tilde {
+  font-family: "Fredoka One", cursive;
+  font-size: 22px;
+  color: rgba(100, 200, 255, 0.5);
+  animation: qw-floatTxt 3s ease-in-out infinite;
+}
+
+.qw-line-wheel {
+  font-family: "Fredoka One", cursive;
+  font-size: 40px;
+  letter-spacing: 0.04em;
+  color: transparent;
+  background: linear-gradient(180deg, #ffffff 0%, #b8e8ff 30%, #60c8ff 65%, #2090e0 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter:
+    drop-shadow(0 0 20px rgba(100, 200, 255, 0.7))
+    drop-shadow(0 3px 0 rgba(0, 60, 120, 0.9));
+  animation: qw-floatTxt 4s ease-in-out infinite;
+  line-height: 1.05;
+}
+
+.qw-line-of {
+  font-family: "Nunito", sans-serif;
+  font-weight: 800;
+  font-size: 13px;
+  letter-spacing: 0.5em;
+  color: rgba(255, 210, 80, 0.8);
+  padding: 1px 0;
+}
+
+.qw-line-fortune {
+  font-family: "Fredoka One", cursive;
+  font-size: 32px;
+  letter-spacing: 0.06em;
+  color: transparent;
+  background: linear-gradient(180deg, #fffde0 0%, #ffe880 30%, #ffb820 65%, #e07800 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter:
+    drop-shadow(0 0 20px rgba(255, 180, 30, 0.7))
+    drop-shadow(0 3px 0 rgba(120, 40, 0, 0.8));
+  animation: qw-floatTxt 4s ease-in-out infinite 0.3s;
+  line-height: 1.05;
+}
+
+@keyframes qw-floatTxt {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
 }

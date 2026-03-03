@@ -94,7 +94,7 @@ function App() {
                     <ItemsPanel />
                   </div>
                   <div className="center-panel">
-                    <TitleBanner title="Giveaway Wheel" />
+                    <TitleBanner title="Quaggan Wheel" subtitle="Fortune" />
                     <div className="wheel-wrapper">
                       <Wheel
                         names={names}
