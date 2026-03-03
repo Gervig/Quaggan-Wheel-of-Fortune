@@ -6,6 +6,7 @@ import SpinButton from "./components/SpinButton.jsx";
 import WinnerMenu from "./components/WinnerMenu.jsx";
 import ItemsPanel from "./components/ItemsPanel.jsx";
 import MuteButton from "./components/MuteButton.jsx";
+import TitleBanner from "./components/TitleBanner.jsx";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import LoginForm from "./components/LoginForm.jsx";
 import { AuthProvider } from "./context/AuthContext";
@@ -93,7 +94,7 @@ function App() {
                     <ItemsPanel />
                   </div>
                   <div className="center-panel">
-                    <h1 className="wheel-title">Giveaway Wheel</h1>
+                    <TitleBanner title="Quaggan Wheel" subtitle="Fortune" />
                     <div className="wheel-wrapper">
                       <Wheel
                         names={names}
