@@ -34,6 +34,47 @@ function getBestItemLink(item) {
 
 const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
 const DEFAULT_STASH_TAB_ID = 0;
+const MESSAGE_CHAR_LIMIT = 199;
+
+function buildChatLinkBatches(links) {
+  const batches = [];
+  let currentBatch = [];
+  let currentLength = 0;
+
+  links.forEach((link) => {
+    if (!link) return;
+
+    // If a single link is longer than the limit, it must live alone in its own batch.
+    if (link.length > MESSAGE_CHAR_LIMIT) {
+      if (currentBatch.length) {
+        batches.push(currentBatch);
+        currentBatch = [];
+        currentLength = 0;
+      }
+      batches.push([link]);
+      return;
+    }
+
+    const separatorLength = currentBatch.length > 0 ? 1 : 0; // "\n" between links
+
+    if (currentLength + separatorLength + link.length <= MESSAGE_CHAR_LIMIT) {
+      currentBatch.push(link);
+      currentLength += separatorLength + link.length;
+    } else {
+      if (currentBatch.length) {
+        batches.push(currentBatch);
+      }
+      currentBatch = [link];
+      currentLength = link.length;
+    }
+  });
+
+  if (currentBatch.length) {
+    batches.push(currentBatch);
+  }
+
+  return batches;
+}
 
 // MediaWiki API base (CORS-enabled). We'll add action/props per request.
 const WIKI_API_BASE =
@@ -54,6 +95,9 @@ function ItemsPanel() {
   const [hovered, setHovered] = useState(null);
   const [hoveredRect, setHoveredRect] = useState(null);
   const [popup, setPopup] = useState("");
+  const [chatLinkBatches, setChatLinkBatches] = useState(null);
+  const [showBatchPopup, setShowBatchPopup] = useState(false);
+  const [copyButtonRect, setCopyButtonRect] = useState(null);
   const [loading, setLoading] = useState(false);
   const [showSpinner, setShowSpinner] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -217,11 +261,52 @@ function ItemsPanel() {
 
   const hasActiveFilters = Object.values(labelFilters).some((v) => v !== 0);
 
-  const handleCopyLinks = () => {
-    const links = filteredItems.map(getBestItemLink).join("\n");
-    navigator.clipboard.writeText(links);
-    setPopup("All chat links copied!");
+  const handleCopyLinks = (event) => {
+    const links = filteredItems.map(getBestItemLink).filter(Boolean);
+
+    if (!links.length) {
+      setPopup("No chat links to copy!");
+      setTimeout(() => setPopup(""), 1200);
+      return;
+    }
+
+    const fullMessage = links.join("\n");
+
+    if (fullMessage.length <= MESSAGE_CHAR_LIMIT) {
+      navigator.clipboard.writeText(fullMessage);
+      setPopup("All chat links copied!");
+      setTimeout(() => setPopup(""), 1200);
+      return;
+    }
+
+    const batches = buildChatLinkBatches(links);
+
+    if (batches.length === 1) {
+      navigator.clipboard.writeText(batches[0].join("\n"));
+      setPopup("Chat links copied (single long batch)!");
+      setTimeout(() => setPopup(""), 1200);
+      return;
+    }
+
+    const rect = event?.currentTarget?.getBoundingClientRect() || null;
+    setCopyButtonRect(rect);
+    setChatLinkBatches(batches);
+    setShowBatchPopup(true);
+  };
+
+  const handleCopyBatch = (index) => {
+    if (!chatLinkBatches || !chatLinkBatches[index]) return;
+    const text = chatLinkBatches[index].join("\n");
+    navigator.clipboard.writeText(text);
+    setPopup(`Batch ${index + 1} copied!`);
+    setShowBatchPopup(false);
+    setChatLinkBatches(null);
     setTimeout(() => setPopup(""), 1200);
+  };
+
+  const handleCloseBatchPopup = () => {
+    setShowBatchPopup(false);
+    setChatLinkBatches(null);
   };
 
   const handleReset = () => {
@@ -552,6 +637,51 @@ function ItemsPanel() {
             </div>
               );
             })(),
+            document.body
+          )}
+
+        {showBatchPopup && chatLinkBatches && copyButtonRect &&
+          createPortal(
+            <div
+              style={{
+                position: "fixed",
+                left: copyButtonRect.left + copyButtonRect.width / 2 + 80,
+                top: copyButtonRect.top,
+                transform: "translate(-50%, -110%)",
+                background: "#222",
+                color: "#fff",
+                padding: "12px 16px",
+                borderRadius: 8,
+                boxShadow: "0 2px 8px #0008",
+                zIndex: 10001,
+                minWidth: 260,
+              }}
+            >
+              <div style={{ marginBottom: 8, fontWeight: "bold", fontSize: 14 }}>
+                Chat link message too long, breaking it up into batches
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+                {chatLinkBatches.map((batch, idx) => (
+                  <button
+                    key={idx}
+                    onClick={() => handleCopyBatch(idx)}
+                    className="names-btn primary"
+                    style={{ fontSize: 14, padding: "6px 10px" }}
+                  >
+                    Copy batch {idx + 1}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <button
+                  onClick={handleCloseBatchPopup}
+                  className="names-btn secondary"
+                  style={{ fontSize: 12, padding: "4px 8px" }}
+                >
+                  Close
+                </button>
+              </div>
+            </div>,
             document.body
           )}
 
