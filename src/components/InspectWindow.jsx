@@ -66,8 +66,9 @@ function InspectWindow({
             boxShadow:
               "0 0 40px rgba(0, 150, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.7)",
             padding: "24px 28px 24px 28px",
-            maxWidth: "90vw",
-            width: 420,
+            maxWidth: "96vw",
+            maxHeight: "96vh",
+            width: "auto",
             boxSizing: "border-box",
             textAlign: "center",
             background:
@@ -130,10 +131,10 @@ function InspectWindow({
               src={imageSrc}
               alt={typeof title === "string" ? title : "Inspect preview"}
               style={{
-                width: 260,
-                height: 260,
-                maxWidth: "70vw",
-                maxHeight: "60vh",
+                maxWidth: "92vw",
+                maxHeight: "92vh",
+                width: "auto",
+                height: "auto",
                 objectFit: "contain",
                 borderRadius: 14,
                 border: `2px solid ${borderColor}`,
