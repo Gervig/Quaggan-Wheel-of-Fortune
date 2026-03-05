@@ -102,6 +102,7 @@ function ItemsPanel() {
   const [showSpinner, setShowSpinner] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
+  const [inspectedItem, setInspectedItem] = useState(null);
   const [labelFilters, setLabelFilters] = useState({
     Skins: 1,
     Tonics: 1,
@@ -466,7 +467,7 @@ function ItemsPanel() {
 
   return (
     <>
-      <div className="items-panel" style={{ position: "relative" }}>
+      <div className="items-panel" style={{ position: "relative", zIndex: 1002 }}>
         <h2>Items</h2>
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
@@ -544,12 +545,8 @@ function ItemsPanel() {
                   style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
                   onMouseEnter={(e) => handleItemMouseEnter(item.id, e)}
                   onMouseLeave={handleItemMouseLeave}
-                  onClick={(e) => {
-                    if (e.target.tagName === "IMG") {
-                      navigator.clipboard.writeText(getBestItemLink(item));
-                      setPopup("Chat link copied to clipboard!");
-                      setTimeout(() => setPopup(""), 1200);
-                    }
+                  onClick={() => {
+                    setInspectedItem(item);
                   }}
                 >
                   <img
@@ -577,6 +574,154 @@ function ItemsPanel() {
             })}
           </div>
         )}
+
+        {/* Inspect modal for a single item (uses DTO image_url or wiki image) */}
+        {inspectedItem &&
+          createPortal(
+            (() => {
+              const wikiSrc = wikiThumbs[inspectedItem.id];
+              const imageSrc =
+                (inspectedItem.image_url && String(inspectedItem.image_url).trim()) ||
+                (wikiSrc && String(wikiSrc).trim()) ||
+                (inspectedItem.icon && String(inspectedItem.icon).trim()) ||
+                null;
+
+              const handleCloseInspect = () => setInspectedItem(null);
+
+              return (
+                <div>
+                  {/* Dim background behind everything except items panel (via z-index) */}
+                  <div
+                    style={{
+                      position: "fixed",
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      background: "rgba(2, 10, 30, 0.75)",
+                      backdropFilter: "blur(4px)",
+                      zIndex: 1001,
+                    }}
+                    onClick={handleCloseInspect}
+                  />
+
+                  {/* Modal container above overlay & items panel */}
+                  <div
+                    style={{
+                      position: "fixed",
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      zIndex: 1003,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      overflow: "hidden",
+                      pointerEvents: "none",
+                    }}
+                  >
+                    <div
+                      style={{
+                        position: "relative",
+                        border: "1px solid rgba(80, 180, 255, 0.4)",
+                        borderRadius: 20,
+                        boxShadow:
+                          "0 0 40px rgba(0, 150, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.7)",
+                        padding: "24px 28px 24px 28px",
+                        maxWidth: "90vw",
+                        width: 420,
+                        boxSizing: "border-box",
+                        textAlign: "center",
+                        background:
+                          "linear-gradient(160deg, rgba(10, 35, 70, 0.97) 0%, rgba(5, 20, 50, 0.98) 100%)",
+                        backdropFilter: "blur(16px)",
+                        pointerEvents: "auto",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 16,
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {/* Close button */}
+                      <button
+                        onClick={handleCloseInspect}
+                        style={{
+                          position: "absolute",
+                          top: 10,
+                          right: 12,
+                          width: 28,
+                          height: 28,
+                          borderRadius: "50%",
+                          border: "1px solid rgba(144, 224, 239, 0.6)",
+                          background:
+                            "radial-gradient(circle at 30% 0%, #012a4a, #001219)",
+                          color: "#e0f7fa",
+                          fontWeight: "bold",
+                          fontSize: 16,
+                          cursor: "pointer",
+                          boxShadow: "0 3px 9px rgba(0, 0, 0, 0.7)",
+                        }}
+                        aria-label="Close item preview"
+                      >
+                        ×
+                      </button>
+
+                      {/* Item name */}
+                      <div
+                        style={{
+                          fontWeight: "800",
+                          fontSize: 20,
+                          marginBottom: 4,
+                          color: "#40e8ff",
+                          textShadow: "0 0 14px rgba(60, 200, 255, 0.8)",
+                        }}
+                      >
+                        {inspectedItem.name}
+                      </div>
+
+                      {/* Image preview */}
+                      {imageSrc && (
+                        <img
+                          src={imageSrc}
+                          alt={inspectedItem.name}
+                          style={{
+                            width: 260,
+                            height: 260,
+                            maxWidth: "70vw",
+                            maxHeight: "60vh",
+                            objectFit: "contain",
+                            borderRadius: 14,
+                            border:
+                              "2px solid " +
+                              (rarityColors[inspectedItem.rarity] || "#234"),
+                            background: "#182040",
+                            boxShadow:
+                              "0 0 24px rgba(0, 180, 255, 0.35), 0 6px 18px rgba(0, 0, 0, 0.85)",
+                          }}
+                        />
+                      )}
+
+                      {!imageSrc && (
+                        <div
+                          style={{
+                            padding: "18px 12px",
+                            color: "#cbe8ff",
+                            fontSize: 14,
+                          }}
+                        >
+                          No preview image available for this item.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })(),
+            document.body
+          )}
 
         {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
         {hoveredItem && hoveredRect &&
