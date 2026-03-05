@@ -360,6 +360,13 @@
   align-items: flex-end;
 }
 
+.login-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
 .center-panel {
   flex: 1;
   min-width: 320px;
@@ -386,13 +393,6 @@
   /* Nudge wheel upward a bit relative to banner so its center
      sits closer to the viewport center despite the tall title */
   margin-top: -32px;
-}
-
-.wheel-mute {
-  position: fixed;
-  top: 16px;
-  right: 360px;
-  z-index: 1000;
 }
 
 .wheel-title {
@@ -654,12 +654,6 @@ body {
     max-width: 100vw;
     aspect-ratio: 1 / 1;
     max-height: 50vh;
-  }
-
-  .wheel-mute {
-    position: absolute;
-    top: 8px;
-    right: 8px;
   }
 
   .spin-btn-row {
