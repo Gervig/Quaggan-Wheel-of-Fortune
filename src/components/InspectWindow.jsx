@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 
 /**
@@ -18,8 +18,6 @@ function InspectWindow({
   onNext,
   children,
 }) {
-  if (!visible) return null;
-
   const borderColor = accentColor || "#234";
 
   const handleClose = () => {
@@ -27,6 +25,32 @@ function InspectWindow({
       onClose();
     }
   };
+
+  // Keyboard navigation: left/right arrows for prev/next while visible
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!visible) return;
+      if (e.key === "ArrowLeft" && onPrev) {
+        e.preventDefault();
+        onPrev();
+      } else if (e.key === "ArrowRight" && onNext) {
+        e.preventDefault();
+        onNext();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        if (typeof onClose === "function") {
+          onClose();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [visible, onPrev, onNext, onClose]);
+
+  if (!visible) return null;
 
   return createPortal(
     <div>
@@ -81,7 +105,7 @@ function InspectWindow({
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            justifyContent: "center",
+            justifyContent: "flex-start",
             gap: 16,
           }}
           onClick={(e) => e.stopPropagation()}
@@ -194,7 +218,8 @@ function InspectWindow({
               alt={typeof title === "string" ? title : "Inspect preview"}
               style={{
                 maxWidth: "92vw",
-                maxHeight: "60vh",
+                // Leave room for title, close button and copy button
+                maxHeight: "calc(90vh - 150px)",
                 width: "auto",
                 height: "auto",
                 objectFit: "contain",
