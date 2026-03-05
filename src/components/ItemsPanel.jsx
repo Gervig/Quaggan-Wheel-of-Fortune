@@ -5,6 +5,7 @@ import ItemDTO from "../dtos/ItemDTO";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "./Spinner.jsx";
+import InspectWindow from "./InspectWindow.jsx";
 
 const rarityColors = {
   Basic: "#fff",
@@ -323,6 +324,13 @@ function ItemsPanel() {
   };
 
   const hoveredItem = filteredItems.find((i) => i.id === hovered) || null;
+  const inspectedWikiSrc = inspectedItem ? wikiThumbs[inspectedItem.id] : null;
+  const inspectedImageSrc = inspectedItem
+    ? (inspectedItem.image_url && String(inspectedItem.image_url).trim()) ||
+      (inspectedWikiSrc && String(inspectedWikiSrc).trim()) ||
+      (inspectedItem.icon && String(inspectedItem.icon).trim()) ||
+      null
+    : null;
 
   // Fetch GW2 wiki image for hovered item (client-side only, via MediaWiki JSON API)
   useEffect(() => {
@@ -574,154 +582,17 @@ function ItemsPanel() {
             })}
           </div>
         )}
-
-        {/* Inspect modal for a single item (uses DTO image_url or wiki image) */}
-        {inspectedItem &&
-          createPortal(
-            (() => {
-              const wikiSrc = wikiThumbs[inspectedItem.id];
-              const imageSrc =
-                (inspectedItem.image_url && String(inspectedItem.image_url).trim()) ||
-                (wikiSrc && String(wikiSrc).trim()) ||
-                (inspectedItem.icon && String(inspectedItem.icon).trim()) ||
-                null;
-
-              const handleCloseInspect = () => setInspectedItem(null);
-
-              return (
-                <div>
-                  {/* Dim background behind everything except items panel (via z-index) */}
-                  <div
-                    style={{
-                      position: "fixed",
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      background: "rgba(2, 10, 30, 0.75)",
-                      backdropFilter: "blur(4px)",
-                      zIndex: 1001,
-                    }}
-                    onClick={handleCloseInspect}
-                  />
-
-                  {/* Modal container above overlay & items panel */}
-                  <div
-                    style={{
-                      position: "fixed",
-                      top: 0,
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      zIndex: 1003,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      overflow: "hidden",
-                      pointerEvents: "none",
-                    }}
-                  >
-                    <div
-                      style={{
-                        position: "relative",
-                        border: "1px solid rgba(80, 180, 255, 0.4)",
-                        borderRadius: 20,
-                        boxShadow:
-                          "0 0 40px rgba(0, 150, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.7)",
-                        padding: "24px 28px 24px 28px",
-                        maxWidth: "90vw",
-                        width: 420,
-                        boxSizing: "border-box",
-                        textAlign: "center",
-                        background:
-                          "linear-gradient(160deg, rgba(10, 35, 70, 0.97) 0%, rgba(5, 20, 50, 0.98) 100%)",
-                        backdropFilter: "blur(16px)",
-                        pointerEvents: "auto",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 16,
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {/* Close button */}
-                      <button
-                        onClick={handleCloseInspect}
-                        style={{
-                          position: "absolute",
-                          top: 10,
-                          right: 12,
-                          width: 28,
-                          height: 28,
-                          borderRadius: "50%",
-                          border: "1px solid rgba(144, 224, 239, 0.6)",
-                          background:
-                            "radial-gradient(circle at 30% 0%, #012a4a, #001219)",
-                          color: "#e0f7fa",
-                          fontWeight: "bold",
-                          fontSize: 16,
-                          cursor: "pointer",
-                          boxShadow: "0 3px 9px rgba(0, 0, 0, 0.7)",
-                        }}
-                        aria-label="Close item preview"
-                      >
-                        ×
-                      </button>
-
-                      {/* Item name */}
-                      <div
-                        style={{
-                          fontWeight: "800",
-                          fontSize: 20,
-                          marginBottom: 4,
-                          color: "#40e8ff",
-                          textShadow: "0 0 14px rgba(60, 200, 255, 0.8)",
-                        }}
-                      >
-                        {inspectedItem.name}
-                      </div>
-
-                      {/* Image preview */}
-                      {imageSrc && (
-                        <img
-                          src={imageSrc}
-                          alt={inspectedItem.name}
-                          style={{
-                            width: 260,
-                            height: 260,
-                            maxWidth: "70vw",
-                            maxHeight: "60vh",
-                            objectFit: "contain",
-                            borderRadius: 14,
-                            border:
-                              "2px solid " +
-                              (rarityColors[inspectedItem.rarity] || "#234"),
-                            background: "#182040",
-                            boxShadow:
-                              "0 0 24px rgba(0, 180, 255, 0.35), 0 6px 18px rgba(0, 0, 0, 0.85)",
-                          }}
-                        />
-                      )}
-
-                      {!imageSrc && (
-                        <div
-                          style={{
-                            padding: "18px 12px",
-                            color: "#cbe8ff",
-                            fontSize: 14,
-                          }}
-                        >
-                          No preview image available for this item.
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              );
-            })(),
-            document.body
-          )}
+        {/* Inspect modal for a single item (uses DTO image_url, wiki image, or icon) */}
+        <InspectWindow
+          visible={!!inspectedItem}
+          title={inspectedItem ? inspectedItem.name : ""}
+          imageSrc={inspectedImageSrc}
+          accentColor={
+            inspectedItem ? rarityColors[inspectedItem.rarity] || "#234" : "#234"
+          }
+          fallbackText="No preview image available for this item."
+          onClose={() => setInspectedItem(null)}
+        />
 
         {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
         {hoveredItem && hoveredRect &&
