@@ -332,6 +332,45 @@ function ItemsPanel() {
       null
     : null;
 
+  const inspectedIndex =
+    inspectedItem && filteredItems.length
+      ? filteredItems.findIndex((i) => i.id === inspectedItem.id)
+      : -1;
+
+  const hasPrevInspected = inspectedItem && inspectedIndex > 0;
+  const hasNextInspected =
+    inspectedItem &&
+    inspectedIndex >= 0 &&
+    inspectedIndex < filteredItems.length - 1;
+
+  const handleInspectPrev = () => {
+    if (!inspectedItem) return;
+    const idx = filteredItems.findIndex((i) => i.id === inspectedItem.id);
+    if (idx > 0) {
+      setInspectedItem(filteredItems[idx - 1]);
+    }
+  };
+
+  const handleInspectNext = () => {
+    if (!inspectedItem) return;
+    const idx = filteredItems.findIndex((i) => i.id === inspectedItem.id);
+    if (idx >= 0 && idx < filteredItems.length - 1) {
+      setInspectedItem(filteredItems[idx + 1]);
+    }
+  };
+
+  const handleInspectCopyLink = () => {
+    if (!inspectedItem) return;
+    const link = getBestItemLink(inspectedItem);
+    if (!link) {
+      setPopup("No chat link to copy for this item!");
+    } else {
+      navigator.clipboard.writeText(link);
+      setPopup("Chat link copied to clipboard!");
+    }
+    setTimeout(() => setPopup(""), 1200);
+  };
+
   // Fetch GW2 wiki image for hovered item (client-side only, via MediaWiki JSON API)
   useEffect(() => {
     if (!hoveredItem || !hoveredItem.name) return;
@@ -592,6 +631,9 @@ function ItemsPanel() {
           }
           fallbackText="No preview image available for this item."
           onClose={() => setInspectedItem(null)}
+          onCopy={inspectedItem ? handleInspectCopyLink : undefined}
+          onPrev={hasPrevInspected ? handleInspectPrev : undefined}
+          onNext={hasNextInspected ? handleInspectNext : undefined}
         />
 
         {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
