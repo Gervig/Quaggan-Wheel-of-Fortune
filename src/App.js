@@ -132,6 +132,7 @@ function App() {
                       input={input}
                       setInput={setInput}
                       handleAddName={handleAddName}
+                      disabled={!!spinning}
                     />
                   </div>
                 </div>

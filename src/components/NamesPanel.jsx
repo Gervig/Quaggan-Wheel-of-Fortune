@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
+function NamesPanel({ names, setNames, input, setInput, handleAddName, disabled }) {
   const [editingIdx, setEditingIdx] = useState(null);
   const [undoList, setUndoList] = useState(null);
   const [undoVisible, setUndoVisible] = useState(false);
@@ -60,13 +60,14 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
         <input
           type="text"
           value={input}
-          onChange={e => setInput(e.target.value)}
-          onPaste={handlePaste}
+          onChange={e => !disabled && setInput(e.target.value)}
+          onPaste={disabled ? undefined : handlePaste}
           placeholder="Enter a name"
           className="login-input"
           style={{ flex: 1 }}
+          disabled={disabled}
         />
-        <button type="submit" className="names-btn primary">Add</button>
+        <button type="submit" className="names-btn primary" disabled={disabled}>Add</button>
       </form>
       <div className="names-scroll-area">
         <ul style={{ listStyle: 'none', padding: 0 }}>
@@ -74,6 +75,7 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
             <NameItem
               key={idx}
               name={name}
+              disabled={disabled}
               isEditing={editingIdx === idx}
               onEdit={newName => {
                 const updated = [...names];
@@ -91,8 +93,8 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
       <div className="names-panel-actions" style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 24 }}>
         <button
           onClick={handleClearOrUndo}
-          disabled={(!undoVisible && names.length === 0) || (undoVisible && !undoList)}
-          className={`names-btn secondary ${(!undoVisible && names.length === 0) || (undoVisible && !undoList) ? 'disabled' : ''}`}
+          disabled={disabled || (!undoVisible && names.length === 0) || (undoVisible && !undoList)}
+          className={`names-btn secondary ${disabled || (!undoVisible && names.length === 0) || (undoVisible && !undoList) ? 'disabled' : ''}`}
           style={{ display: (!undoVisible && names.length === 0 && !undoList) ? 'none' : 'inline-block' }}
         >
           {undoVisible ? 'Undo' : 'Clear All'}
@@ -102,7 +104,7 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName }) {
   );
 }
 
-function NameItem({ name, isEditing, onEdit, onRemove, onStartEdit, onCancel }) {
+function NameItem({ name, isEditing, onEdit, onRemove, onStartEdit, onCancel, disabled }) {
   const [editValue, setEditValue] = useState(name);
   const inputRef = React.useRef(null);
   const rowRef = React.useRef(null);
@@ -143,20 +145,21 @@ function NameItem({ name, isEditing, onEdit, onRemove, onStartEdit, onCancel }) 
                 }
               }
             }}
+            disabled={disabled}
           />
-          <button className="names-btn primary" onClick={() => {
+          <button className="names-btn primary" disabled={disabled} onClick={() => {
             if (editValue.trim()) {
               onEdit(editValue.trim());
             }
           }}>Save</button>
-          <button className="names-btn secondary" onClick={onCancel} style={{ marginLeft: 4 }}>Cancel</button>
+          <button className="names-btn secondary" disabled={disabled} onClick={onCancel} style={{ marginLeft: 4 }}>Cancel</button>
         </>
       ) : (
         <>
           <span className="name-item-text">{name}</span>
           <div className="name-item-actions">
-            <button className="names-btn secondary" onClick={onStartEdit}>Edit</button>
-            <button className="names-btn secondary" onClick={onRemove}>Remove</button>
+            <button className="names-btn secondary" onClick={onStartEdit} disabled={disabled}>Edit</button>
+            <button className="names-btn secondary" onClick={onRemove} disabled={disabled}>Remove</button>
           </div>
         </>
       )}
