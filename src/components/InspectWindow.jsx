@@ -1,0 +1,167 @@
+import React from "react";
+import { createPortal } from "react-dom";
+
+/**
+ * Generic inspect window / modal.
+ *
+ * Intended for re-use (items, user profiles, etc.).
+ */
+function InspectWindow({
+  visible,
+  title,
+  imageSrc,
+  onClose,
+  accentColor,
+  fallbackText,
+  children,
+}) {
+  if (!visible) return null;
+
+  const borderColor = accentColor || "#234";
+
+  const handleClose = () => {
+    if (typeof onClose === "function") {
+      onClose();
+    }
+  };
+
+  return createPortal(
+    <div>
+      {/* Dim background behind everything unless a caller places content above this z-index */}
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: "rgba(2, 10, 30, 0.75)",
+          backdropFilter: "blur(4px)",
+          zIndex: 1001,
+        }}
+        onClick={handleClose}
+      />
+
+      {/* Modal container above overlay */}
+      <div
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          zIndex: 1003,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+          pointerEvents: "none",
+        }}
+      >
+        <div
+          style={{
+            position: "relative",
+            border: "1px solid rgba(80, 180, 255, 0.4)",
+            borderRadius: 20,
+            boxShadow:
+              "0 0 40px rgba(0, 150, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.7)",
+            padding: "24px 28px 24px 28px",
+            maxWidth: "90vw",
+            width: 420,
+            boxSizing: "border-box",
+            textAlign: "center",
+            background:
+              "linear-gradient(160deg, rgba(10, 35, 70, 0.97) 0%, rgba(5, 20, 50, 0.98) 100%)",
+            backdropFilter: "blur(16px)",
+            pointerEvents: "auto",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            gap: 16,
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* Close button */}
+          <button
+            onClick={handleClose}
+            style={{
+              position: "absolute",
+              top: 10,
+              right: 12,
+              width: 28,
+              height: 28,
+              borderRadius: "50%",
+              border: "1px solid rgba(144, 224, 239, 0.6)",
+              background:
+                "radial-gradient(circle at 30% 0%, #012a4a, #001219)",
+              color: "#e0f7fa",
+              fontWeight: "bold",
+              fontSize: 16,
+              cursor: "pointer",
+              boxShadow: "0 3px 9px rgba(0, 0, 0, 0.7)",
+            }}
+            aria-label="Close inspect window"
+          >
+            
+            
+            
+            ×
+          </button>
+
+          {/* Title */}
+          {title && (
+            <div
+              style={{
+                fontWeight: "800",
+                fontSize: 20,
+                marginBottom: 4,
+                color: "#40e8ff",
+                textShadow: "0 0 14px rgba(60, 200, 255, 0.8)",
+              }}
+            >
+              {title}
+            </div>
+          )}
+
+          {/* Image preview, if provided */}
+          {imageSrc && (
+            <img
+              src={imageSrc}
+              alt={typeof title === "string" ? title : "Inspect preview"}
+              style={{
+                width: 260,
+                height: 260,
+                maxWidth: "70vw",
+                maxHeight: "60vh",
+                objectFit: "contain",
+                borderRadius: 14,
+                border: `2px solid ${borderColor}`,
+                background: "#182040",
+                boxShadow:
+                  "0 0 24px rgba(0, 180, 255, 0.35), 0 6px 18px rgba(0, 0, 0, 0.85)",
+              }}
+            />
+          )}
+
+          {!imageSrc && fallbackText && (
+            <div
+              style={{
+                padding: "18px 12px",
+                color: "#cbe8ff",
+                fontSize: 14,
+              }}
+            >
+              {fallbackText}
+            </div>
+          )}
+
+          {children}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
+
+export default InspectWindow;
