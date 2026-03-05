@@ -105,9 +105,6 @@ function App() {
                         showWinnerMenu={showWinnerMenu}
                         muted={muted}
                       />
-                      <div className="wheel-mute">
-                        <MuteButton muted={muted} setMuted={setMuted} />
-                      </div>
                     </div>
                     <div className="spin-btn-row">
                       <SpinButton
@@ -125,13 +122,17 @@ function App() {
                     />
                   </div>
                   <div className="side-panel right-panel">
-                    <LoginForm />
+                    <div className="login-header-row">
+                      <MuteButton muted={muted} setMuted={setMuted} />
+                      <LoginForm />
+                    </div>
                     <NamesPanel
                       names={names}
                       setNames={setNames}
                       input={input}
                       setInput={setInput}
                       handleAddName={handleAddName}
+                      disabled={!!spinning}
                     />
                   </div>
                 </div>
