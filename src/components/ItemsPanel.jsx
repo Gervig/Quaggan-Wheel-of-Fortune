@@ -337,11 +337,11 @@ function ItemsPanel() {
       ? filteredItems.findIndex((i) => i.id === inspectedItem.id)
       : -1;
 
-  const hasPrevInspected = inspectedItem && inspectedIndex > 0;
-  const hasNextInspected =
-    inspectedItem &&
-    inspectedIndex >= 0 &&
-    inspectedIndex < filteredItems.length - 1;
+  // With circular navigation, prev/next are available whenever we
+  // have an inspected item and more than one item in the filtered list
+  const hasPrevInspected =
+    inspectedItem && filteredItems.length > 1 && inspectedIndex !== -1;
+  const hasNextInspected = hasPrevInspected;
 
   const handleInspectPrev = () => {
     if (!inspectedItem) return;
