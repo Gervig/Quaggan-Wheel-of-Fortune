@@ -5,6 +5,7 @@ import ItemDTO from "../dtos/ItemDTO";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "./Spinner.jsx";
+import InspectWindow from "./InspectWindow.jsx";
 
 const rarityColors = {
   Basic: "#fff",
@@ -102,6 +103,7 @@ function ItemsPanel() {
   const [showSpinner, setShowSpinner] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
+  const [inspectedItem, setInspectedItem] = useState(null);
   const [labelFilters, setLabelFilters] = useState({
     Skins: 1,
     Tonics: 1,
@@ -322,6 +324,13 @@ function ItemsPanel() {
   };
 
   const hoveredItem = filteredItems.find((i) => i.id === hovered) || null;
+  const inspectedWikiSrc = inspectedItem ? wikiThumbs[inspectedItem.id] : null;
+  const inspectedImageSrc = inspectedItem
+    ? (inspectedItem.image_url && String(inspectedItem.image_url).trim()) ||
+      (inspectedWikiSrc && String(inspectedWikiSrc).trim()) ||
+      (inspectedItem.icon && String(inspectedItem.icon).trim()) ||
+      null
+    : null;
 
   // Fetch GW2 wiki image for hovered item (client-side only, via MediaWiki JSON API)
   useEffect(() => {
@@ -466,7 +475,7 @@ function ItemsPanel() {
 
   return (
     <>
-      <div className="items-panel" style={{ position: "relative" }}>
+      <div className="items-panel" style={{ position: "relative", zIndex: 1002 }}>
         <h2>Items</h2>
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
@@ -544,12 +553,8 @@ function ItemsPanel() {
                   style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
                   onMouseEnter={(e) => handleItemMouseEnter(item.id, e)}
                   onMouseLeave={handleItemMouseLeave}
-                  onClick={(e) => {
-                    if (e.target.tagName === "IMG") {
-                      navigator.clipboard.writeText(getBestItemLink(item));
-                      setPopup("Chat link copied to clipboard!");
-                      setTimeout(() => setPopup(""), 1200);
-                    }
+                  onClick={() => {
+                    setInspectedItem(item);
                   }}
                 >
                   <img
@@ -577,6 +582,17 @@ function ItemsPanel() {
             })}
           </div>
         )}
+        {/* Inspect modal for a single item (uses DTO image_url, wiki image, or icon) */}
+        <InspectWindow
+          visible={!!inspectedItem}
+          title={inspectedItem ? inspectedItem.name : ""}
+          imageSrc={inspectedImageSrc}
+          accentColor={
+            inspectedItem ? rarityColors[inspectedItem.rarity] || "#234" : "#234"
+          }
+          fallbackText="No preview image available for this item."
+          onClose={() => setInspectedItem(null)}
+        />
 
         {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
         {hoveredItem && hoveredRect &&
