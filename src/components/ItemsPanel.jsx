@@ -332,12 +332,52 @@ function ItemsPanel() {
       null
     : null;
 
-  // Fetch GW2 wiki image for hovered item (client-side only, via MediaWiki JSON API)
+  const inspectedIndex =
+    inspectedItem && filteredItems.length
+      ? filteredItems.findIndex((i) => i.id === inspectedItem.id)
+      : -1;
+
+  const hasPrevInspected = inspectedItem && inspectedIndex > 0;
+  const hasNextInspected =
+    inspectedItem &&
+    inspectedIndex >= 0 &&
+    inspectedIndex < filteredItems.length - 1;
+
+  const handleInspectPrev = () => {
+    if (!inspectedItem) return;
+    const idx = filteredItems.findIndex((i) => i.id === inspectedItem.id);
+    if (idx === -1 || filteredItems.length === 0) return;
+    const prevIndex = idx === 0 ? filteredItems.length - 1 : idx - 1;
+    setInspectedItem(filteredItems[prevIndex]);
+  };
+
+  const handleInspectNext = () => {
+    if (!inspectedItem) return;
+    const idx = filteredItems.findIndex((i) => i.id === inspectedItem.id);
+    if (idx === -1 || filteredItems.length === 0) return;
+    const nextIndex = idx === filteredItems.length - 1 ? 0 : idx + 1;
+    setInspectedItem(filteredItems[nextIndex]);
+  };
+
+  const handleInspectCopyLink = () => {
+    if (!inspectedItem) return;
+    const link = getBestItemLink(inspectedItem);
+    if (!link) {
+      setPopup("No chat link to copy for this item!");
+    } else {
+      navigator.clipboard.writeText(link);
+      setPopup("Chat link copied to clipboard!");
+    }
+    setTimeout(() => setPopup(""), 1200);
+  };
+
+  // Fetch GW2 wiki image for hovered or inspected item (client-side only, via MediaWiki JSON API)
   useEffect(() => {
-    if (!hoveredItem || !hoveredItem.name) return;
+    const wikiTarget = hoveredItem || inspectedItem;
+    if (!wikiTarget || !wikiTarget.name) return;
     // If backend already provided a wiki image URL, no need to fetch
-    if (hoveredItem.image_url) return;
-    if (wikiThumbs[hoveredItem.id]) return;
+    if (wikiTarget.image_url) return;
+    if (wikiThumbs[wikiTarget.id]) return;
 
     let cancelled = false;
     
@@ -416,7 +456,7 @@ function ItemsPanel() {
     };
 
     (async () => {
-      const rawName = hoveredItem.name;
+      const rawName = wikiTarget.name;
       const baseName = normalizeBaseName(rawName);
 
       const candidateTitles = [];
@@ -449,14 +489,14 @@ function ItemsPanel() {
 
       if (cancelled) return;
       if (src) {
-        setWikiThumbs((prev) => ({ ...prev, [hoveredItem.id]: src }));
+        setWikiThumbs((prev) => ({ ...prev, [wikiTarget.id]: src }));
       }
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [hoveredItem, wikiThumbs]);
+  }, [hoveredItem, inspectedItem, wikiThumbs]);
 
   // Handler for mouse enter to set hovered and rect
   const handleItemMouseEnter = (id, event) => {
@@ -547,10 +587,19 @@ function ItemsPanel() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
             {filteredItems.map((item, idx) => {
               const isHovered = hovered === item.id;
+              const isInspected = inspectedItem && inspectedItem.id === item.id;
+              const baseBorderColor = rarityColors[item.rarity] || "#bbb";
+              const borderWidth = isInspected ? 4 : 3;
+              const borderColor = isInspected ? "#90e0ef" : baseBorderColor;
+              const boxShadow = isInspected
+                ? "0 0 22px rgba(144, 224, 239, 0.95), 0 0 10px rgba(144, 224, 239, 0.9)"
+                : isHovered
+                ? "0 0 8px #888"
+                : undefined;
               return (
                 <div
                   key={`${item.id}-${idx}`}
-                  style={{ position: "relative", width: 56, height: 56, border: `3px solid ${rarityColors[item.rarity] || "#bbb"}`, borderRadius: 8, overflow: "visible", background: "#222", cursor: "pointer", boxShadow: isHovered ? "0 0 8px #888" : undefined, transition: "box-shadow 0.2s", zIndex: isHovered ? 20 : 1 }}
+                  style={{ position: "relative", width: 56, height: 56, border: `${borderWidth}px solid ${borderColor}`, borderRadius: 8, overflow: "visible", background: isInspected ? "#111827" : "#222", cursor: "pointer", boxShadow, transition: "box-shadow 0.2s, border-color 0.2s, background-color 0.2s", zIndex: isHovered || isInspected ? 20 : 1 }}
                   onMouseEnter={(e) => handleItemMouseEnter(item.id, e)}
                   onMouseLeave={handleItemMouseLeave}
                   onClick={() => {
@@ -592,6 +641,9 @@ function ItemsPanel() {
           }
           fallbackText="No preview image available for this item."
           onClose={() => setInspectedItem(null)}
+          onCopy={inspectedItem ? handleInspectCopyLink : undefined}
+          onPrev={hasPrevInspected ? handleInspectPrev : undefined}
+          onNext={hasNextInspected ? handleInspectNext : undefined}
         />
 
         {/* Hover tooltip — rendered at top right of hovered item, above all UI */}

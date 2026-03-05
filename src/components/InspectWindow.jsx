@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 
 /**
@@ -13,10 +13,11 @@ function InspectWindow({
   onClose,
   accentColor,
   fallbackText,
+  onCopy,
+  onPrev,
+  onNext,
   children,
 }) {
-  if (!visible) return null;
-
   const borderColor = accentColor || "#234";
 
   const handleClose = () => {
@@ -24,6 +25,32 @@ function InspectWindow({
       onClose();
     }
   };
+
+  // Keyboard navigation: left/right arrows for prev/next while visible
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (!visible) return;
+      if (e.key === "ArrowLeft" && onPrev) {
+        e.preventDefault();
+        onPrev();
+      } else if (e.key === "ArrowRight" && onNext) {
+        e.preventDefault();
+        onNext();
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        if (typeof onClose === "function") {
+          onClose();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [visible, onPrev, onNext, onClose]);
+
+  if (!visible) return null;
 
   return createPortal(
     <div>
@@ -67,7 +94,7 @@ function InspectWindow({
               "0 0 40px rgba(0, 150, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.7)",
             padding: "24px 28px 24px 28px",
             maxWidth: "96vw",
-            maxHeight: "96vh",
+            maxHeight: "90vh",
             width: "auto",
             boxSizing: "border-box",
             textAlign: "center",
@@ -78,11 +105,73 @@ function InspectWindow({
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
-            justifyContent: "center",
+            justifyContent: "flex-start",
             gap: 16,
           }}
           onClick={(e) => e.stopPropagation()}
         >
+          {/* Previous arrow */}
+          {onPrev && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onPrev();
+              }}
+              style={{
+                position: "absolute",
+                left: -40,
+                top: "50%",
+                transform: "translateY(-50%)",
+                width: 32,
+                height: 32,
+                borderRadius: "50%",
+                border: "1px solid rgba(144, 224, 239, 0.6)",
+                background:
+                  "radial-gradient(circle at 30% 0%, #012a4a, #001219)",
+                color: "#e0f7fa",
+                fontWeight: "bold",
+                fontSize: 18,
+                cursor: "pointer",
+                boxShadow: "0 3px 9px rgba(0, 0, 0, 0.7)",
+              }}
+              aria-label="Previous item"
+            >
+              
+              ‹
+            </button>
+          )}
+
+          {/* Next arrow */}
+          {onNext && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onNext();
+              }}
+              style={{
+                position: "absolute",
+                right: -40,
+                top: "50%",
+                transform: "translateY(-50%)",
+                width: 32,
+                height: 32,
+                borderRadius: "50%",
+                border: "1px solid rgba(144, 224, 239, 0.6)",
+                background:
+                  "radial-gradient(circle at 30% 0%, #012a4a, #001219)",
+                color: "#e0f7fa",
+                fontWeight: "bold",
+                fontSize: 18,
+                cursor: "pointer",
+                boxShadow: "0 3px 9px rgba(0, 0, 0, 0.7)",
+              }}
+              aria-label="Next item"
+            >
+              
+              ›
+            </button>
+          )}
+
           {/* Close button */}
           <button
             onClick={handleClose}
@@ -104,9 +193,6 @@ function InspectWindow({
             }}
             aria-label="Close inspect window"
           >
-            
-            
-            
             ×
           </button>
 
@@ -132,7 +218,8 @@ function InspectWindow({
               alt={typeof title === "string" ? title : "Inspect preview"}
               style={{
                 maxWidth: "92vw",
-                maxHeight: "92vh",
+                // Leave room for title, close button and copy button
+                maxHeight: "calc(90vh - 150px)",
                 width: "auto",
                 height: "auto",
                 objectFit: "contain",
@@ -155,6 +242,30 @@ function InspectWindow({
             >
               {fallbackText}
             </div>
+          )}
+
+          {onCopy && (
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onCopy();
+              }}
+              style={{
+                marginTop: 8,
+                padding: "8px 18px",
+                borderRadius: 999,
+                border: "1px solid rgba(0, 180, 216, 0.7)",
+                background:
+                  "radial-gradient(circle at 30% 0%, #023e8a, #03045e)",
+                color: "#e0f7fa",
+                fontWeight: 600,
+                fontSize: 14,
+                cursor: "pointer",
+                boxShadow: "0 3px 9px rgba(0, 0, 0, 0.7)",
+              }}
+            >
+              Copy chat link
+            </button>
           )}
 
           {children}
