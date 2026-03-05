@@ -346,17 +346,17 @@ function ItemsPanel() {
   const handleInspectPrev = () => {
     if (!inspectedItem) return;
     const idx = filteredItems.findIndex((i) => i.id === inspectedItem.id);
-    if (idx > 0) {
-      setInspectedItem(filteredItems[idx - 1]);
-    }
+    if (idx === -1 || filteredItems.length === 0) return;
+    const prevIndex = idx === 0 ? filteredItems.length - 1 : idx - 1;
+    setInspectedItem(filteredItems[prevIndex]);
   };
 
   const handleInspectNext = () => {
     if (!inspectedItem) return;
     const idx = filteredItems.findIndex((i) => i.id === inspectedItem.id);
-    if (idx >= 0 && idx < filteredItems.length - 1) {
-      setInspectedItem(filteredItems[idx + 1]);
-    }
+    if (idx === -1 || filteredItems.length === 0) return;
+    const nextIndex = idx === filteredItems.length - 1 ? 0 : idx + 1;
+    setInspectedItem(filteredItems[nextIndex]);
   };
 
   const handleInspectCopyLink = () => {
