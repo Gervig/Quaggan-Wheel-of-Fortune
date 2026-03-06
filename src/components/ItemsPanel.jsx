@@ -6,6 +6,7 @@ import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "./Spinner.jsx";
 import InspectWindow from "./InspectWindow.jsx";
+import iqLogo from "../images/iq_logo.png";
 
 const rarityColors = {
   Basic: "#fff",
@@ -104,6 +105,7 @@ function ItemsPanel() {
   const [loadError, setLoadError] = useState("");
   const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
   const [inspectedItem, setInspectedItem] = useState(null);
+  const [isIqMember, setIsIqMember] = useState(false);
   const [labelFilters, setLabelFilters] = useState({
     Skins: 1,
     Tonics: 1,
@@ -195,6 +197,25 @@ function ItemsPanel() {
       }
     }
   }, [isLoggedIn]);
+
+  // Check if logged-in user is a member of IQ guild
+  useEffect(() => {
+    const GUILD_IQ_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
+
+    if (!isLoggedIn || !username) {
+      setIsIqMember(false);
+      return;
+    }
+
+    facade
+      .isMemberOfGuild(GUILD_IQ_ID, username)
+      .then((res) => {
+        setIsIqMember(!!res);
+      })
+      .catch(() => {
+        setIsIqMember(false);
+      });
+  }, [isLoggedIn, username]);
 
   useEffect(() => {
     loadItems();
@@ -516,7 +537,21 @@ function ItemsPanel() {
   return (
     <>
       <div className="items-panel" style={{ position: "relative", zIndex: 1002 }}>
-        <h2>Items</h2>
+        <h2>
+          {isIqMember && (
+            <img
+              src={iqLogo}
+              alt="IQ guild logo"
+              style={{
+                height: 26,
+                width: "auto",
+                marginRight: 8,
+                verticalAlign: "middle",
+              }}
+            />
+          )}
+          Items
+        </h2>
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
           {labelDefs.map(({ key }) => {
