@@ -159,6 +159,10 @@ const getGuildMembers = (id) => {
   const options = makeOptions("GET", true);
   return fetch(BASE_URL + `qwof/guild/${id}/members`, options).then(handleHttpErrors);
 };
+const isMemberOfGuild = (id, username) => {
+  const options = makeOptions("GET", true);
+  return fetch(BASE_URL + `qwof/guild/${id}/ismember/${username}`, options).then(handleHttpErrors);
+};
 const getGuildStash = (id) => {
   const options = makeOptions("GET", true);
   return fetch(BASE_URL + `qwof/guild/${id}/stash`, options).then(handleHttpErrors);
@@ -222,6 +226,7 @@ const facade = {
   getUser,
   getGuild,
   getGuildMembers,
+  isMemberOfGuild,
   getGuildStash,
   getGuildStashTab,
   setNickname,

@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import ErrorBubble from "./ErrorBubble";
 import facade from "../services/qwof/apiFacade";
+import iqLogo from "../images/iq_logo.png";
 
 function LoginForm({ onSuccess, onSwitchToRegister, title }) {
   const { isLoggedIn, username, login, logout } = useAuth();
@@ -12,6 +13,7 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [hasAdminAccess, setHasAdminAccess] = useState(false);
+  const [isIqMember, setIsIqMember] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -31,10 +33,25 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
     if (isLoggedIn) {
       const allowed = facade.hasAnyRole(["ADMIN", "LEADER", "OFFICER"]);
       setHasAdminAccess(allowed);
+      const GUILD_IQ_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
+      if (username) {
+        facade
+          .isMemberOfGuild(GUILD_IQ_ID, username)
+          .then((res) => {
+            // Endpoint returns a boolean; treat truthy as member
+            setIsIqMember(!!res);
+          })
+          .catch(() => {
+            setIsIqMember(false);
+          });
+      } else {
+        setIsIqMember(false);
+      }
     } else {
       setHasAdminAccess(false);
+      setIsIqMember(false);
     }
-  }, [isLoggedIn]);
+  }, [isLoggedIn, username]);
 
   return (
     <div className="login-panel">
@@ -108,10 +125,22 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
           <div>
             <div className="login-logged-row">
               <span>
-                Logged in as{" "}
+                Logged in:{" "}
                 <Link to={`/users/${username}`}>
                   <strong>{username}</strong>
                 </Link>
+                {isIqMember && (
+                  <img
+                    src={iqLogo}
+                    alt="IQ guild logo"
+                    style={{
+                      height: 24,
+                      width: "auto",
+                      marginLeft: 8,
+                      verticalAlign: "middle",
+                    }}
+                  />
+                )}
               </span>
               <button onClick={logout} className="login-btn">
                 Logout
