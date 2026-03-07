@@ -93,6 +93,7 @@ function ItemsPanel() {
   const [showSpinner, setShowSpinner] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
+  const [wikiLoading, setWikiLoading] = useState({}); // itemId -> boolean loading state for wiki image
   const [inspectedItem, setInspectedItem] = useState(null);
   const [isIqMember, setIsIqMember] = useState(false);
   const [labelFilters, setLabelFilters] = useState({
@@ -338,7 +339,6 @@ function ItemsPanel() {
   const inspectedImageSrc = inspectedItem
     ? (inspectedItem.image_url && String(inspectedItem.image_url).trim()) ||
       (inspectedWikiSrc && String(inspectedWikiSrc).trim()) ||
-      (inspectedItem.icon && String(inspectedItem.icon).trim()) ||
       null
     : null;
 
@@ -391,16 +391,23 @@ function ItemsPanel() {
 
     let cancelled = false;
 
+    const targetId = wikiTarget.id;
+
+    // Mark this item as loading from the wiki while we fetch
+    setWikiLoading((prev) => ({ ...prev, [targetId]: true }));
+
     (async () => {
       const src = await fetchWikiImageForItem(wikiTarget);
       if (cancelled) return;
       if (src) {
         setWikiThumbs((prev) => ({ ...prev, [wikiTarget.id]: src }));
       }
+      setWikiLoading((prev) => ({ ...prev, [targetId]: false }));
     })();
 
     return () => {
       cancelled = true;
+      setWikiLoading((prev) => ({ ...prev, [targetId]: false }));
     };
   }, [hoveredItem, inspectedItem, wikiThumbs]);
 
@@ -556,6 +563,13 @@ function ItemsPanel() {
           visible={!!inspectedItem}
           title={inspectedItem ? inspectedItem.name : ""}
           imageSrc={inspectedImageSrc}
+          isImageLoading={
+            !!(
+              inspectedItem &&
+              wikiLoading[inspectedItem.id] &&
+              !inspectedImageSrc
+            )
+          }
           accentColor={
             inspectedItem ? rarityColors[inspectedItem.rarity] || "#234" : "#234"
           }
@@ -575,6 +589,8 @@ function ItemsPanel() {
                 (hoveredItem.image_url && String(hoveredItem.image_url).trim()) ||
                 (wikiSrc && String(wikiSrc).trim()) ||
                 null;
+
+              const isWikiLoading = !!wikiLoading[hoveredItem.id];
 
               return (
                 <div
@@ -621,6 +637,23 @@ function ItemsPanel() {
                     background: "#182040",
                   }}
                 />
+              )}
+              {!imageSrc && isWikiLoading && (
+                <div
+                  style={{
+                    marginTop: 8,
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    color: "#cbe8ff",
+                    fontSize: 13,
+                  }}
+                >
+                  <Spinner />
+                  <div style={{ marginTop: 4, opacity: 0.9 }}>
+                    Loading image
+                  </div>
+                </div>
               )}
             </div>
               );
