@@ -1,5 +1,6 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
+import Spinner from "./Spinner.jsx";
 
 /**
  * Generic inspect window / modal.
@@ -13,6 +14,7 @@ function InspectWindow({
   onClose,
   accentColor,
   fallbackText,
+   isImageLoading,
   onCopy,
   onPrev,
   onNext,
@@ -232,7 +234,31 @@ function InspectWindow({
             />
           )}
 
-          {!imageSrc && fallbackText && (
+          {!imageSrc && isImageLoading && (
+            <div
+              style={{
+                padding: "18px 12px",
+                color: "#cbe8ff",
+                fontSize: 14,
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+              }}
+            >
+              <Spinner />
+              <div
+                style={{
+                  marginTop: 6,
+                  fontSize: 13,
+                  opacity: 0.9,
+                }}
+              >
+                Loading image
+              </div>
+            </div>
+          )}
+
+          {!imageSrc && !isImageLoading && fallbackText && (
             <div
               style={{
                 padding: "18px 12px",
