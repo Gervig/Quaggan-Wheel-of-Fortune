@@ -137,7 +137,9 @@ export const fetchWikiImageForItem = async (item) => {
 	return src || null;
 };
 
-export default {
+const gw2WikiService = {
 	fetchWikiImageForItem,
 };
+
+export default gw2WikiService;
 
