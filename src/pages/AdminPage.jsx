@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "../components/Spinner.jsx";
@@ -445,9 +445,9 @@ function SyncTab({
 
 function AdminPage() {
   const { isLoggedIn, username } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [hasAccess, setHasAccess] = useState(false);
-  const [activeTab, setActiveTab] = useState("history");
   const [guildId, setGuildId] = useState("DA835590-BFBA-4D4C-BF10-014905F32E00");
   const [busyAction, setBusyAction] = useState(null); // "guild" | "members" | "stash" | null
   const [result, setResult] = useState("");
@@ -455,6 +455,7 @@ function AdminPage() {
   const [historyGames, setHistoryGames] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const activeTab = location.pathname.endsWith("/sync") ? "sync" : "history";
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -468,6 +469,21 @@ function AdminPage() {
       setHasAccess(true);
     }
   }, [isLoggedIn, navigate]);
+
+  useEffect(() => {
+    if (!hasAccess) return;
+
+    const normalizedPath = location.pathname.replace(/\/+$/, "");
+
+    if (normalizedPath === "/admin" || normalizedPath === "/admin/") {
+      navigate("/admin/history", { replace: true });
+      return;
+    }
+
+    if (normalizedPath !== "/admin/history" && normalizedPath !== "/admin/sync") {
+      navigate("/admin/history", { replace: true });
+    }
+  }, [hasAccess, location.pathname, navigate]);
 
   const loadHistory = async () => {
     setHistoryLoading(true);
@@ -493,10 +509,10 @@ function AdminPage() {
   }
 
   return (
-    <div className="register-route">
-      <NavigationRow />
-      <div className="register-route-inner">
-        <div className="register-panel">
+    <div className="admin-route">
+      <NavigationRow className="admin-nav-row" />
+      <div className="admin-route-inner">
+        <div className="admin-panel">
           <h2 className="register-title">Admin Page</h2>
           <p className="login-help-text">
             Welcome {username}, you have admin access.
@@ -505,10 +521,13 @@ function AdminPage() {
           <hr style={{ margin: "16px 0", borderColor: "rgba(144,224,239,0.3)" }} />
 
           <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
-            <TabButton active={activeTab === "history"} onClick={() => setActiveTab("history")}>
+            <TabButton
+              active={activeTab === "history"}
+              onClick={() => navigate("/admin/history")}
+            >
               History
             </TabButton>
-            <TabButton active={activeTab === "sync"} onClick={() => setActiveTab("sync")}>
+            <TabButton active={activeTab === "sync"} onClick={() => navigate("/admin/sync")}>
               Sync
             </TabButton>
           </div>

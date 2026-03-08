@@ -526,7 +526,7 @@ function AppContent() {
               </div>
             }
           />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin/*" element={<AdminPage />} />
           <Route path="/users/:username" element={<UserPage />} />
           {/* Future routes for account, etc. */}
         </Routes>
