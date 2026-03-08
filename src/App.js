@@ -6,6 +6,7 @@ import SpinButton from "./components/SpinButton.jsx";
 import WinnerMenu from "./components/WinnerMenu.jsx";
 import ItemsPanel from "./components/ItemsPanel.jsx";
 import WinnersPanel from "./components/WinnersPanel.jsx";
+import PostGiveaway from "./components/PostGiveaway.jsx";
 import MuteButton from "./components/MuteButton.jsx";
 import TitleBanner from "./components/TitleBanner.jsx";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
@@ -21,6 +22,7 @@ import SettingsModal from "./components/SettingsModal.jsx";
 import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
+import facade from "./services/qwof/apiFacade";
 
 const cloneItems = (items) => items.map((item) => ({ ...item }));
 
@@ -42,6 +44,20 @@ const buildAvailableItems = (stashItems, assignedItemCounts) => {
   }));
 };
 
+const getUniqueParticipantNames = (names, winners) => {
+  const seen = new Set();
+
+  return [...names, ...winners.map((winner) => winner.name)]
+    .map((name) => name.trim())
+    .filter(Boolean)
+    .filter((name) => {
+      const key = name.toLowerCase();
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+};
+
 function AppContent() {
   const { isLoggedIn, username } = useAuth();
   const [names, setNames] = useState([]);
@@ -56,6 +72,8 @@ function AppContent() {
   const [winners, setWinners] = useState([]);
   const [assigningWinnerId, setAssigningWinnerId] = useState(null);
   const [pendingCraftingAssignment, setPendingCraftingAssignment] = useState(null);
+  const [isSubmittingGiveaway, setIsSubmittingGiveaway] = useState(false);
+  const [giveawayStatus, setGiveawayStatus] = useState({ message: "", tone: "neutral" });
   const [itemLabelFilters, setItemLabelFilters] = useState({
     Skins: 1,
     Tonics: 1,
@@ -81,6 +99,7 @@ function AppContent() {
   const availableItems = buildAvailableItems(stashItems, assignedItemCounts);
   const currentWinnerName = winnerNameSnapshot;
   const assigningWinner = winners.find((winner) => winner.id === assigningWinnerId) || null;
+  const canSubmitGiveaway = isLoggedIn && facade.hasAnyRole(["ADMIN", "LEADER"]);
 
   // When navigating to /register, default to showing the register form
   useEffect(() => {
@@ -202,6 +221,7 @@ function AppContent() {
     setWinners((prev) => prev.map((winner) => ({ ...winner, item: null })));
     setAssigningWinnerId(null);
     setPendingCraftingAssignment(null);
+    setGiveawayStatus({ message: "", tone: "neutral" });
   };
 
   const handleRemoveItem = (itemId) => {
@@ -268,6 +288,71 @@ function AppContent() {
       setTimeout(() => {
         handleSpin({});
       }, 200);
+    }
+  };
+
+  const handleSubmitGiveaway = async () => {
+    if (!canSubmitGiveaway || !username || isSubmittingGiveaway) return;
+
+    const results = winners
+      .filter((winner) => winner.item?.id)
+      .map((winner) => ({
+        participantName: winner.name,
+        itemId: winner.item.id,
+        quantity: winner.item.count || 1,
+      }));
+
+    if (results.length === 0) {
+      setGiveawayStatus({
+        message: "Assign at least one prize first.",
+        tone: "error",
+      });
+      return;
+    }
+
+    const defaultTitle = `Giveaway ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+    })}`;
+    const requestedTitle = window.prompt("Giveaway title", defaultTitle);
+
+    if (requestedTitle === null) return;
+
+    const title = requestedTitle.trim();
+    if (!title) {
+      setGiveawayStatus({
+        message: "A giveaway title is required.",
+        tone: "error",
+      });
+      return;
+    }
+
+    setIsSubmittingGiveaway(true);
+    setGiveawayStatus({ message: "Submitting...", tone: "neutral" });
+
+    try {
+      const participantNames = getUniqueParticipantNames(names, winners);
+      const participants = participantNames.map((displayName) => ({ displayName }));
+
+      await facade.postGame({
+        createdByUsername: username,
+        title,
+        participants,
+        results,
+      });
+
+      setGiveawayStatus({
+        message: "Giveaway submitted.",
+        tone: "success",
+      });
+    } catch (error) {
+      const message = error?.fullError || error?.message || "Failed to submit giveaway.";
+      setGiveawayStatus({
+        message,
+        tone: "error",
+      });
+    } finally {
+      setIsSubmittingGiveaway(false);
     }
   };
 
@@ -345,17 +430,28 @@ function AppContent() {
                         disabled={!!spinning || showWinnerMenu || names.length === 0}
                       />
                     </div>
-                    <WinnersPanel
-                      winners={winners}
-                      nameSuggestions={names}
-                      assigningWinnerId={assigningWinnerId}
-                      onAddWinner={addWinnerEntry}
-                      onStartAssignItem={handleStartAssignWinnerItem}
-                      onCancelAssignItem={handleCancelAssignWinnerItem}
-                      onRemoveWinner={handleRemoveWinnerEntry}
-                      onRemoveWinnerItem={handleRemoveWinnerItem}
-                      disabled={loading}
-                    />
+                    <div className="giveaway-submit-row">
+                      <WinnersPanel
+                        winners={winners}
+                        nameSuggestions={names}
+                        assigningWinnerId={assigningWinnerId}
+                        onAddWinner={addWinnerEntry}
+                        onStartAssignItem={handleStartAssignWinnerItem}
+                        onCancelAssignItem={handleCancelAssignWinnerItem}
+                        onRemoveWinner={handleRemoveWinnerEntry}
+                        onRemoveWinnerItem={handleRemoveWinnerItem}
+                        disabled={loading}
+                      />
+                      {canSubmitGiveaway && (
+                        <PostGiveaway
+                          disabled={loading || winners.length === 0}
+                          isBusy={isSubmittingGiveaway}
+                          onSubmit={handleSubmitGiveaway}
+                          statusMessage={giveawayStatus.message}
+                          statusTone={giveawayStatus.tone}
+                        />
+                      )}
+                    </div>
                     <WinnerMenu
                       winner={currentWinnerName}
                       onClose={handleCloseWinnerMenu}
