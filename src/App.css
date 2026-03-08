@@ -1144,7 +1144,7 @@ body {
 .admin-route {
   position: relative;
   min-height: 100vh;
-  padding: 24px clamp(16px, 3vw, 40px) 40px;
+  padding: 14px clamp(16px, 3vw, 40px) 32px;
   color: #e0f7fa;
 }
 
@@ -1168,6 +1168,7 @@ body {
 }
 
 .admin-history-list {
+  padding-bottom: 12px;
   scrollbar-width: thin;
   scrollbar-color: rgba(64, 200, 255, 0.82) rgba(2, 10, 26, 0.92);
 }
@@ -1227,16 +1228,16 @@ body {
   transform: none;
   width: min(1480px, 100%);
   max-width: none;
-  margin: 0 auto 18px;
+  margin: 0 auto 10px;
 }
 
 @media (max-width: 768px) {
   .admin-route {
-    padding: 16px 10px 28px;
+    padding: 10px 10px 24px;
   }
 
   .admin-nav-row {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
   }
 
   .admin-panel {
