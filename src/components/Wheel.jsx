@@ -1,10 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { fitText } from "../utils/textFitUtils";
-import {
-  WHEEL_DEFAULT_SPINS,
-  WHEEL_DEFAULT_DURATION_MS,
-  wheelEase,
-} from "../config/wheelConfig";
+import { useWheelSettings } from "../context/WheelSettingsContext";
+import { makeWheelEase } from "../config/wheelConfig";
 
 // TODO: make pointer its own component with extra logic such as animations, sounds, etc.
 
@@ -20,6 +17,7 @@ function Wheel({
   const [rotation, setRotation] = useState(0);
   const rotationRef = useRef(0);
   const animationRef = useRef();
+  const winnerTimeoutRef = useRef();
   const pointerAudioRef = useRef(null);
   const mutedRef = useRef(muted);
   const lastEdgeIndexRef = useRef(null);
@@ -60,20 +58,22 @@ function Wheel({
   }, [spinning, names.length, showWinnerMenu]);
 
   // Spinning animation logic
+  const { settings } = useWheelSettings();
+
   useEffect(() => {
     if (!spinning || names.length === 0) return;
 
     const spins =
       spinning && typeof spinning.spins === "number"
         ? spinning.spins
-        : WHEEL_DEFAULT_SPINS;
+        : settings.minSpins;
 
     let winner = Math.floor(Math.random() * names.length);
     if (typeof winnerIndex === "number" && winnerIndex >= 0) winner = winnerIndex;
     else if (setWinnerIndex) setWinnerIndex(winner);
 
     const sliceAngle = 360 / names.length;
-    const startRotation = rotationRef.current; // use ref, not state
+    const startRotation = rotationRef.current;
     const startNorm = ((startRotation % 360) + 360) % 360;
     const sliceStart = 360 - (winner * sliceAngle - 90);
 
@@ -89,8 +89,9 @@ function Wheel({
     const duration =
       spinning && typeof spinning.duration === "number"
         ? spinning.duration
-        : WHEEL_DEFAULT_DURATION_MS;
+        : settings.minDurationMs;
     const startTime = performance.now();
+    const wheelEase = makeWheelEase(settings.deceleration);
 
     lastEdgeIndexRef.current = getWinningIndex(startRotation);
 
@@ -123,16 +124,22 @@ function Wheel({
         const final = targetRotation % 360;
         setRotation(final);
         rotationRef.current = final;
-        if (onSpinEndRef.current) onSpinEndRef.current(winner);
+        // Pause so the user can see the winner before the menu pops up
+        winnerTimeoutRef.current = setTimeout(() => {
+          if (onSpinEndRef.current) onSpinEndRef.current(winner);
+        }, settings.winnerDelayMs);
       }
     }
 
     animationRef.current = requestAnimationFrame(animate);
     return () => {
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
+      clearTimeout(winnerTimeoutRef.current);
     };
   // rotation intentionally NOT in deps — we use rotationRef instead
   // Avoid depending directly on onSpinEnd to prevent restarts on parent re-renders
+  // Settings are read at spin start; changes mid-spin should not restart the animation
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spinning, getWinningIndex, names.length, setWinnerIndex, winnerIndex]);
 
   useEffect(() => {

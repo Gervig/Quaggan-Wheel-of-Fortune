@@ -15,6 +15,9 @@ import UnderwaterBackground from "./components/UnderwaterBackground";
 import NavigationRow from "./components/NavigationRow.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import UserPage from "./pages/UserPage.jsx";
+import SettingsButton from "./components/SettingsButton.jsx";
+import SettingsModal from "./components/SettingsModal.jsx";
+import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 
 function App() {
   const [names, setNames] = useState([]);
@@ -24,6 +27,7 @@ function App() {
   const [showWinnerMenu, setShowWinnerMenu] = useState(false);
   const [muted, setMuted] = useState(false);
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -43,8 +47,8 @@ function App() {
   };
 
   // Accepts spin options from SpinButton
-  const handleSpin = ({ spins, direction }) => {
-    setSpinning({ spins, direction });
+  const handleSpin = ({ spins, duration }) => {
+    setSpinning({ spins, duration });
     setWinnerIndex(null);
     setShowWinnerMenu(false);
   };
@@ -64,7 +68,8 @@ function App() {
   const handleSpinAgain = () => {
     setShowWinnerMenu(false);
     setTimeout(() => {
-      handleSpin({ spins: Math.floor(Math.random() * 4) + 5 });
+      // Pass empty object — Wheel will use settings context for defaults
+      handleSpin({});
     }, 200);
   };
 
@@ -75,13 +80,14 @@ function App() {
       setNames(newNames);
       setShowWinnerMenu(false);
       setTimeout(() => {
-        handleSpin({ spins: Math.floor(Math.random() * 4) + 5 });
+        handleSpin({});
       }, 200);
     }
   };
 
   return (
     <AuthProvider>
+      <WheelSettingsProvider>
       <div className="app-container">
         <UnderwaterBackground />
         <Routes>
@@ -123,6 +129,7 @@ function App() {
                   </div>
                   <div className="side-panel right-panel">
                     <div className="login-header-row">
+                      <SettingsButton onClick={() => setShowSettings(true)} />
                       <MuteButton muted={muted} setMuted={setMuted} />
                       <LoginForm />
                     </div>
@@ -162,7 +169,9 @@ function App() {
           <Route path="/users/:username" element={<UserPage />} />
           {/* Future routes for account, etc. */}
         </Routes>
+        <SettingsModal visible={showSettings} onClose={() => setShowSettings(false)} />
       </div>
+      </WheelSettingsProvider>
     </AuthProvider>
   );
 }

@@ -1,8 +1,11 @@
 import { createRandomSpinParams } from "../config/wheelConfig";
+import { useWheelSettings } from "../context/WheelSettingsContext";
 
 function SpinButton({ onSpin, disabled }) {
+  const { settings } = useWheelSettings();
+
   const handleSpin = () => {
-    const params = createRandomSpinParams();
+    const params = createRandomSpinParams(settings);
     onSpin(params);
   };
 
