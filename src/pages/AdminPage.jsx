@@ -1,18 +1,462 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "../components/Spinner.jsx";
 import NavigationRow from "../components/NavigationRow.jsx";
 
+const rarityColors = {
+  Basic: "#dce7ef",
+  Fine: "#62d0ff",
+  Masterwork: "#62d98d",
+  Rare: "#ffd45b",
+  Exotic: "#ffb14f",
+  Ascended: "#ff7cf0",
+  Legendary: "#bb7dff",
+};
+
+function TabButton({ active, children, onClick }) {
+  return (
+    <button
+      className={`names-btn ${active ? "primary" : "secondary"}`}
+      onClick={onClick}
+      style={{ minWidth: 110 }}
+    >
+      {children}
+    </button>
+  );
+}
+
+function PrizeCard({ result, index }) {
+  const item = result.item;
+  const accent = rarityColors[item?.rarity] || "#90e0ef";
+
+  return (
+    <div
+      key={`${result.participantName}-${item?.id || "item"}-${index}`}
+      style={{
+        display: "grid",
+        gridTemplateColumns: "56px minmax(0, 1fr)",
+        gap: 12,
+        alignItems: "center",
+        padding: 10,
+        borderRadius: 14,
+        background: "rgba(8, 24, 50, 0.72)",
+        border: `1px solid ${accent}55`,
+        boxShadow: "inset 0 0 0 1px rgba(255,255,255,0.03)",
+      }}
+    >
+      <div
+        style={{
+          position: "relative",
+          width: 56,
+          height: 56,
+          borderRadius: 12,
+          border: `2px solid ${accent}`,
+          background: "rgba(10, 16, 30, 0.92)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          overflow: "hidden",
+        }}
+      >
+        {item?.icon ? (
+          <img
+            src={item.icon}
+            alt={item.name}
+            style={{ width: 42, height: 42, objectFit: "contain" }}
+          />
+        ) : null}
+        <span
+          style={{
+            position: "absolute",
+            right: 4,
+            bottom: 3,
+            background: "rgba(0, 0, 0, 0.74)",
+            color: "#fff",
+            fontWeight: 700,
+            fontSize: 12,
+            lineHeight: 1,
+            padding: "2px 5px",
+            borderRadius: 6,
+          }}
+        >
+          {result.quantity}
+        </span>
+      </div>
+
+      <div style={{ minWidth: 0 }}>
+        <div
+          style={{
+            fontWeight: 800,
+            color: accent,
+            fontSize: 14,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+          title={item?.name || "Unknown item"}
+        >
+          {item?.name || "Unknown item"}
+        </div>
+        <div style={{ color: "#e7f7ff", fontSize: 13, marginTop: 4 }}>
+          Won by <strong>{result.participantName}</strong>
+        </div>
+        <div style={{ color: "rgba(214,232,255,0.7)", fontSize: 12, marginTop: 2 }}>
+          {item?.type || "Unknown type"}
+          {item?.rarity ? ` · ${item.rarity}` : ""}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HistoryTab({
+  historyGames,
+  historyLoading,
+  historyError,
+  onRefresh,
+}) {
+  return (
+    <>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 14,
+          flexWrap: "wrap",
+        }}
+      >
+        <div>
+          <h3 style={{ margin: 0, color: "#40e8ff" }}>Giveaway History</h3>
+          <p className="login-help-text" style={{ margin: "6px 0 0" }}>
+            Review finished giveaway games and their winners.
+          </p>
+        </div>
+
+        <button className="names-btn primary" onClick={onRefresh} disabled={historyLoading}>
+          Refresh history
+        </button>
+      </div>
+
+      {historyLoading ? (
+        <>
+          <Spinner />
+          <p className="login-help-text" style={{ textAlign: "center", marginTop: -8 }}>
+            Loading giveaway history
+          </p>
+        </>
+      ) : null}
+
+      {historyError ? (
+        <pre
+          className="register-error"
+          style={{
+            whiteSpace: "pre-wrap",
+            marginTop: 8,
+            background: "rgba(120, 20, 20, 0.5)",
+            padding: 10,
+            borderRadius: 10,
+          }}
+        >
+          {historyError}
+        </pre>
+      ) : null}
+
+      {!historyLoading && !historyError && historyGames.length === 0 ? (
+        <div
+          style={{
+            borderRadius: 16,
+            border: "1px dashed rgba(144,224,239,0.35)",
+            background: "rgba(8, 24, 50, 0.55)",
+            padding: 22,
+            textAlign: "center",
+            color: "rgba(224,247,250,0.78)",
+          }}
+        >
+          No giveaway history yet.
+        </div>
+      ) : null}
+
+      {!historyLoading && !historyError && historyGames.length > 0 ? (
+        <div
+          className="admin-history-list"
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: 16,
+            maxHeight: "68vh",
+            overflowY: "auto",
+            paddingRight: 4,
+          }}
+        >
+          {historyGames.map((game, index) => (
+            <section
+              key={`${game.title}-${game.createdByUsername}-${index}`}
+              style={{
+                borderRadius: 18,
+                padding: 16,
+                background: "linear-gradient(180deg, rgba(8, 24, 50, 0.92), rgba(5, 16, 34, 0.88))",
+                border: "1px solid rgba(80, 180, 255, 0.24)",
+                boxShadow: "0 10px 24px rgba(0, 0, 0, 0.22)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  gap: 12,
+                  flexWrap: "wrap",
+                  marginBottom: 14,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 20, fontWeight: 800, color: "#b9f1ff" }}>
+                    {game.title}
+                  </div>
+                  <div style={{ marginTop: 6, color: "rgba(214,232,255,0.74)", fontSize: 13 }}>
+                    Created by <strong>{game.createdByUsername}</strong>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    gap: 8,
+                    flexWrap: "wrap",
+                    justifyContent: "flex-end",
+                  }}
+                >
+                  <span
+                    style={{
+                      padding: "6px 10px",
+                      borderRadius: 999,
+                      background: "rgba(15, 60, 110, 0.7)",
+                      color: "#dff8ff",
+                      fontSize: 12,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {game.participants?.length || 0} participants
+                  </span>
+                  <span
+                    style={{
+                      padding: "6px 10px",
+                      borderRadius: 999,
+                      background: "rgba(90, 70, 10, 0.55)",
+                      color: "#ffea9a",
+                      fontSize: 12,
+                      fontWeight: 700,
+                    }}
+                  >
+                    {game.results?.length || 0} prizes
+                  </span>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: 14 }}>
+                <div style={{ fontWeight: 700, color: "#90e0ef", marginBottom: 8 }}>
+                  Participants
+                </div>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {(game.participants || []).map((participant) => (
+                    <span
+                      key={`${game.title}-${participant.id}-${participant.displayName}`}
+                      style={{
+                        padding: "7px 10px",
+                        borderRadius: 999,
+                        background: "rgba(10, 28, 55, 0.78)",
+                        border: "1px solid rgba(144,224,239,0.16)",
+                        color: "#eefbff",
+                        fontSize: 13,
+                      }}
+                    >
+                      {participant.displayName}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <div style={{ fontWeight: 700, color: "#90e0ef", marginBottom: 10 }}>
+                  Results
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 10 }}>
+                  {(game.results || []).map((result, resultIndex) => (
+                    <PrizeCard
+                      key={`${game.title}-${result.participantName}-${result.item?.id || resultIndex}`}
+                      result={result}
+                      index={resultIndex}
+                    />
+                  ))}
+                </div>
+              </div>
+            </section>
+          ))}
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+function SyncTab({
+  guildId,
+  setGuildId,
+  busyAction,
+  setBusyAction,
+  result,
+  setResult,
+  error,
+  setError,
+}) {
+  return (
+    <>
+      <h3 style={{ marginTop: 0 }}>Guild sync tools</h3>
+      <p className="login-help-text">
+        Enter a Guild ID and choose what to sync from the GW2 API.
+      </p>
+
+      <div style={{ marginTop: 8, marginBottom: 12 }}>
+        <input
+          type="text"
+          className="login-input"
+          placeholder="Guild ID (e.g. 0560C98B-...)"
+          value={guildId}
+          onChange={(e) => setGuildId(e.target.value)}
+        />
+      </div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+        <button
+          className="names-btn primary"
+          disabled={!guildId || !!busyAction}
+          onClick={async () => {
+            if (!guildId) return;
+            setBusyAction("guild");
+            setResult("");
+            setError("");
+            try {
+              const res = await facade.syncGuild(guildId.trim());
+              setResult(typeof res === "string" ? res : JSON.stringify(res, null, 2));
+            } catch (err) {
+              const msg = err?.fullError || err?.message || "Unknown error";
+              setError(`Sync guild failed: ${msg}`);
+            } finally {
+              setBusyAction(null);
+            }
+          }}
+        >
+          Sync guild
+        </button>
+
+        <button
+          className="names-btn primary"
+          disabled={!guildId || !!busyAction}
+          onClick={async () => {
+            if (!guildId) return;
+            setBusyAction("members");
+            setResult("");
+            setError("");
+            try {
+              const res = await facade.syncGuildMembers(guildId.trim());
+              setResult(typeof res === "string" ? res : JSON.stringify(res, null, 2));
+            } catch (err) {
+              const msg = err?.fullError || err?.message || "Unknown error";
+              setError(`Sync members failed: ${msg}`);
+            } finally {
+              setBusyAction(null);
+            }
+          }}
+        >
+          Sync members
+        </button>
+
+        <button
+          className="names-btn primary"
+          disabled={!guildId || !!busyAction}
+          onClick={async () => {
+            if (!guildId) return;
+            setBusyAction("stash");
+            setResult("");
+            setError("");
+            try {
+              const res = await facade.syncGuildStash(guildId.trim());
+              setResult(typeof res === "string" ? res : JSON.stringify(res, null, 2));
+            } catch (err) {
+              const msg = err?.fullError || err?.message || "Unknown error";
+              setError(`Sync stash failed: ${msg}`);
+            } finally {
+              setBusyAction(null);
+            }
+          }}
+        >
+          Sync stash
+        </button>
+      </div>
+
+      {busyAction && (
+        <>
+          <Spinner />
+          <p className="login-help-text" style={{ textAlign: "center", marginTop: -8 }}>
+            {busyAction === "guild" && "Syncing guild..."}
+            {busyAction === "members" && "Syncing members..."}
+            {busyAction === "stash" && "Syncing stash..."}
+          </p>
+        </>
+      )}
+
+      {error && (
+        <pre
+          className="register-error"
+          style={{
+            whiteSpace: "pre-wrap",
+            marginTop: 8,
+            background: "rgba(120, 20, 20, 0.5)",
+            padding: 8,
+            borderRadius: 6,
+          }}
+        >
+          {error}
+        </pre>
+      )}
+
+      {result && !error && (
+        <pre
+          className="login-help-text"
+          style={{
+            whiteSpace: "pre-wrap",
+            marginTop: 8,
+            background: "rgba(0, 40, 80, 0.6)",
+            padding: 8,
+            borderRadius: 6,
+            maxHeight: 260,
+            overflowY: "auto",
+            fontSize: 13,
+          }}
+        >
+          {result}
+        </pre>
+      )}
+    </>
+  );
+}
+
 function AdminPage() {
   const { isLoggedIn, username } = useAuth();
+  const location = useLocation();
   const navigate = useNavigate();
   const [hasAccess, setHasAccess] = useState(false);
   const [guildId, setGuildId] = useState("DA835590-BFBA-4D4C-BF10-014905F32E00");
   const [busyAction, setBusyAction] = useState(null); // "guild" | "members" | "stash" | null
   const [result, setResult] = useState("");
   const [error, setError] = useState("");
+  const [historyGames, setHistoryGames] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
+  const [historyError, setHistoryError] = useState("");
+  const activeTab = location.pathname.endsWith("/sync") ? "sync" : "history";
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -27,15 +471,49 @@ function AdminPage() {
     }
   }, [isLoggedIn, navigate]);
 
+  useEffect(() => {
+    if (!hasAccess) return;
+
+    const normalizedPath = location.pathname.replace(/\/+$/, "");
+
+    if (normalizedPath === "/admin" || normalizedPath === "/admin/") {
+      navigate("/admin/history", { replace: true });
+      return;
+    }
+
+    if (normalizedPath !== "/admin/history" && normalizedPath !== "/admin/sync") {
+      navigate("/admin/history", { replace: true });
+    }
+  }, [hasAccess, location.pathname, navigate]);
+
+  const loadHistory = async () => {
+    setHistoryLoading(true);
+    setHistoryError("");
+    try {
+      const games = await facade.getGames();
+      setHistoryGames(Array.isArray(games) ? games : []);
+    } catch (err) {
+      const msg = err?.fullError || err?.message || "Unknown error";
+      setHistoryError(`Failed to load giveaway history: ${msg}`);
+    } finally {
+      setHistoryLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!hasAccess || activeTab !== "history") return;
+    loadHistory();
+  }, [hasAccess, activeTab]);
+
   if (!hasAccess) {
     return null;
   }
 
   return (
-    <div className="register-route">
-      <NavigationRow />
-      <div className="register-route-inner">
-        <div className="register-panel">
+    <div className="admin-route">
+      <NavigationRow className="admin-nav-row" />
+      <div className="admin-route-inner">
+        <div className="admin-panel">
           <h2 className="register-title">Admin Page</h2>
           <p className="login-help-text">
             Welcome {username}, you have admin access.
@@ -43,146 +521,36 @@ function AdminPage() {
 
           <hr style={{ margin: "16px 0", borderColor: "rgba(144,224,239,0.3)" }} />
 
-          <h3 style={{ marginTop: 0 }}>Guild sync tools</h3>
-          <p className="login-help-text">
-            Enter a Guild ID and choose what to sync from the GW2 API.
-          </p>
+          <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
+            <TabButton
+              active={activeTab === "history"}
+              onClick={() => navigate("/admin/history")}
+            >
+              History
+            </TabButton>
+            <TabButton active={activeTab === "sync"} onClick={() => navigate("/admin/sync")}>
+              Sync
+            </TabButton>
+          </div>
 
-          <div style={{ marginTop: 8, marginBottom: 12 }}>
-            <input
-              type="text"
-              className="login-input"
-              placeholder="Guild ID (e.g. 0560C98B-...)"
-              value={guildId}
-              onChange={(e) => setGuildId(e.target.value)}
+          {activeTab === "history" ? (
+            <HistoryTab
+              historyGames={historyGames}
+              historyLoading={historyLoading}
+              historyError={historyError}
+              onRefresh={loadHistory}
             />
-          </div>
-
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-            <button
-              className="names-btn primary"
-              disabled={!guildId || !!busyAction}
-              onClick={async () => {
-                if (!guildId) return;
-                setBusyAction("guild");
-                setResult("");
-                setError("");
-                try {
-                  const res = await facade.syncGuild(guildId.trim());
-                  setResult(
-                    typeof res === "string"
-                      ? res
-                      : JSON.stringify(res, null, 2)
-                  );
-                } catch (err) {
-                  const msg = err?.fullError || err?.message || "Unknown error";
-                  setError(`Sync guild failed: ${msg}`);
-                } finally {
-                  setBusyAction(null);
-                }
-              }}
-            >
-              Sync guild
-            </button>
-
-            <button
-              className="names-btn primary"
-              disabled={!guildId || !!busyAction}
-              onClick={async () => {
-                if (!guildId) return;
-                setBusyAction("members");
-                setResult("");
-                setError("");
-                try {
-                  const res = await facade.syncGuildMembers(guildId.trim());
-                  setResult(
-                    typeof res === "string"
-                      ? res
-                      : JSON.stringify(res, null, 2)
-                  );
-                } catch (err) {
-                  const msg = err?.fullError || err?.message || "Unknown error";
-                  setError(`Sync members failed: ${msg}`);
-                } finally {
-                  setBusyAction(null);
-                }
-              }}
-            >
-              Sync members
-            </button>
-
-            <button
-              className="names-btn primary"
-              disabled={!guildId || !!busyAction}
-              onClick={async () => {
-                if (!guildId) return;
-                setBusyAction("stash");
-                setResult("");
-                setError("");
-                try {
-                  const res = await facade.syncGuildStash(guildId.trim());
-                  setResult(
-                    typeof res === "string"
-                      ? res
-                      : JSON.stringify(res, null, 2)
-                  );
-                } catch (err) {
-                  const msg = err?.fullError || err?.message || "Unknown error";
-                  setError(`Sync stash failed: ${msg}`);
-                } finally {
-                  setBusyAction(null);
-                }
-              }}
-            >
-              Sync stash
-            </button>
-          </div>
-
-          {busyAction && (
-            <>
-              <Spinner />
-              <p
-                className="login-help-text"
-                style={{ textAlign: "center", marginTop: -8 }}
-              >
-                {busyAction === "guild" && "Syncing guild..."}
-                {busyAction === "members" && "Syncing members..."}
-                {busyAction === "stash" && "Syncing stash..."}
-              </p>
-            </>
-          )}
-
-          {error && (
-            <pre
-              className="register-error"
-              style={{
-                whiteSpace: "pre-wrap",
-                marginTop: 8,
-                background: "rgba(120, 20, 20, 0.5)",
-                padding: 8,
-                borderRadius: 6,
-              }}
-            >
-              {error}
-            </pre>
-          )}
-
-          {result && !error && (
-            <pre
-              className="login-help-text"
-              style={{
-                whiteSpace: "pre-wrap",
-                marginTop: 8,
-                background: "rgba(0, 40, 80, 0.6)",
-                padding: 8,
-                borderRadius: 6,
-                maxHeight: 260,
-                overflowY: "auto",
-                fontSize: 13,
-              }}
-            >
-              {result}
-            </pre>
+          ) : (
+            <SyncTab
+              guildId={guildId}
+              setGuildId={setGuildId}
+              busyAction={busyAction}
+              setBusyAction={setBusyAction}
+              result={result}
+              setResult={setResult}
+              error={error}
+              setError={setError}
+            />
           )}
         </div>
       </div>

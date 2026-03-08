@@ -34,6 +34,8 @@ A REST API for the **Quaggan Wheel of Fortune** guild application, built with Ja
 | `api/qwof/guild/{id}/stash/{tabId}`       | GET    | 🔒      | Get a specific stash tab by index                  |
 | `api/qwof/guild/{id}/members`             | GET    | 🔒      | Get all guild members from the database            |
 | `api/qwof/guild/{id}/ismember/{username}` | GET    | ✅      | Get a boolean for if a user is a member of a guild |
+| `api/qwof/game`                           | POST   | 🔒      | Save a finished game                               |
+| `api/qwof/game`                           | GET    | 🔒      | Get all finished games                             |
 
 ❌ = Not secured &nbsp;&nbsp; ✅ = User secured &nbsp;&nbsp; 🔒 = Leader / Admin secured
 
@@ -76,3 +78,17 @@ The `/sync` endpoints hit the GW2 API and persist enriched data locally. Subsequ
 | `GuildStash`         | A guild's stash, contains a set of item stacks              |
 | `GuildStashItemStack`| A stack of items in a specific stash tab                    |
 | `Item`               | GW2 item with enriched data (name, type, rarity, icon, wiki image) |
+
+---
+
+## Game Entities Relationship Diagram
+
+```text
+User
+ └── creates ──> Game
+                   │
+                   ├── has ──> GameParticipant ── optionally linked to ──> User / GuildMember
+                   │
+                   ├── has ──> GamePrize ──> Item
+                   │
+                   └── has ──> GameResult ── links ──> GameParticipant + Item + quantity + wonAt

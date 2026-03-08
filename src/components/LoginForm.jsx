@@ -147,7 +147,7 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
             </div>
             {hasAdminAccess && (
               <p className="login-help-text">
-                <Link to="/admin">Admin Page</Link>
+                <Link to="/admin/history">Admin Page</Link>
               </p>
             )}
           </div>

@@ -1,84 +1,54 @@
+.names-scroll-area {
+  max-height: 40vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin-bottom: 8px;
+}
+
+.names-scroll-area ul {
+  width: 100%;
+}
+
 .names-scroll-area li {
   position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
+
 .name-item-actions {
   position: absolute;
   right: 0;
   top: 50%;
   transform: translateY(-50%);
-  display: flex;
-  gap: 4px;
-}
-.name-item-text {
-  padding-right: 70px;
-}
-.name-item-text {
-  flex-grow: 1;
-  min-width: 0;
-  max-width: 140px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  display: block;
-}
-.name-item-actions {
   margin-left: auto;
   display: flex;
   gap: 4px;
 }
-.names-scroll-area li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 260px;
-  width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+
 .name-item-text {
   flex-grow: 1;
   min-width: 0;
   max-width: 180px;
+  padding-right: 70px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   display: block;
 }
-.names-panel {
-  width: 20vw;
-  min-width: 240px;
-  max-width: 320px;
-  word-break: break-all;
-}
-.names-scroll-area ul {
-  width: 100%;
-}
-.names-scroll-area li {
-  max-width: 260px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  display: block;
-}
+
 .items-scroll-area {
   max-height: 60vh;
   overflow-y: auto;
   overflow-x: hidden;
   margin-bottom: 8px;
 }
-.items-panel-actions {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 8px;
-}
-.items-scroll-area {
-  max-height: 60vh;
-  overflow-y: auto;
-  overflow-x: hidden;
-  margin-bottom: 8px;
-}
+
 .items-panel-actions {
   display: flex;
   justify-content: space-between;
@@ -86,12 +56,6 @@
   margin-top: 8px;
 }
 
-.names-scroll-area {
-  max-height: 40vh;
-  overflow-y: auto;
-  overflow-x: hidden;
-  margin-bottom: 8px;
-}
 .names-panel-actions {
   display: flex;
   justify-content: flex-end;
@@ -322,23 +286,24 @@
 /* Layout for main page symmetry */
 
 .main-layout {
-  display: flex;
-  flex-direction: row;
-  justify-content: space-between;
-  align-items: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 640px) minmax(0, 1fr);
+  column-gap: clamp(16px, 2.4vw, 32px);
+  align-items: start;
+  justify-content: center;
   min-height: 100vh;
   width: 100%;
+  padding: clamp(8px, 1.4vw, 18px);
+  box-sizing: border-box;
   background: transparent;
   position: relative;
 }
 
 .side-panel {
-  width: 20vw;
-  min-width: 240px;
-  max-width: 320px;
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 18px;
   align-items: stretch;
   justify-content: flex-start;
   background: transparent;
@@ -346,17 +311,15 @@
 
 
 .left-panel {
-  margin-right: 0;
+  width: clamp(320px, 32vw, 520px);
+  justify-self: start;
   align-items: flex-start;
-  /* Slightly wider items side while keeping wheel centered via center-panel offset */
-  width: 32vw;
-  min-width: 320px;
-  max-width: 520px;
 }
 
 
 .right-panel {
-  margin-left: 0;
+  width: clamp(240px, 20vw, 320px);
+  justify-self: end;
   align-items: flex-end;
 }
 
@@ -368,36 +331,32 @@
 }
 
 .center-panel {
-  flex: 1;
-  min-width: 320px;
-  max-width: 640px;
+  width: min(100%, 640px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   background: transparent;
   min-height: 100vh;
-  /* Counterbalance wider left panel to keep wheel centered */
-  margin-left: -8%;
-  /* Lift the whole banner+wheel+button stack a bit */
-  transform: translateY(-8%);
+  padding: 0 0 4px;
+  gap: clamp(0px, 0.3vh, 4px);
+  justify-self: center;
+  box-sizing: border-box;
 }
 
 .wheel-wrapper {
   position: relative;
   display: inline-block;
-  width: min(600px, 90vw);
+  width: min(590px, 88vw);
   height: auto;
   box-sizing: border-box;
-  /* Nudge wheel upward a bit relative to banner so its center
-     sits closer to the viewport center despite the tall title */
-  margin-top: -32px;
+  margin-top: clamp(-16px, -1.6vh, -8px);
 }
 
 .wheel-title {
   text-align: center;
-  margin-top: -8px;
-  margin-bottom: 8px;
+  margin-top: 0;
+  margin-bottom: 0;
   color: #e0f7fa;
   font-size: 2.2rem;
   font-weight: 700;
@@ -407,7 +366,432 @@
 .spin-btn-row {
   display: flex;
   justify-content: center;
-  margin-top: 24px;
+  margin-top: clamp(-14px, -1.2vh, -6px);
+  margin-bottom: 0;
+}
+
+.winner-assignment-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 10, 30, 0.68);
+  backdrop-filter: blur(3px);
+  z-index: 1001;
+}
+
+.winners-panel {
+  width: min(880px, calc(100vw - 48px));
+  margin-top: clamp(-16px, -1.6vh, -8px);
+  padding: 6px 12px;
+  border-radius: 18px;
+  background: rgba(15, 28, 58, 0.78);
+  border: 2px solid rgba(90, 170, 235, 0.22);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.34);
+  color: #e0f7fa;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1002;
+}
+
+.giveaway-submit-row {
+  width: min(
+    940px,
+    calc(
+      100vw - clamp(320px, 32vw, 520px) - clamp(240px, 20vw, 320px) - clamp(84px, 8.5vw, 160px)
+    )
+  );
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  gap: 12px;
+  align-self: center;
+  margin-top: clamp(6px, 1vh, 14px);
+  transform: translateX(
+    calc(
+      (clamp(320px, 32vw, 520px) - clamp(240px, 20vw, 320px)) / 2 + clamp(20px, 1.8vw, 36px)
+    )
+  );
+}
+
+.giveaway-submit-row .winners-panel {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.post-giveaway-panel {
+  flex: 0 0 118px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  margin-top: clamp(10px, -0.8vh, -2px);
+  gap: 0;
+}
+
+.post-giveaway-btn {
+  min-height: 76px;
+  padding: 10px 8px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  line-height: 1.05;
+  text-align: center;
+  font-weight: 700;
+}
+
+.post-giveaway-popup {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 10px);
+  transform: translateX(-50%);
+  width: min(220px, calc(100vw - 32px));
+  z-index: 4;
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: rgba(7, 22, 46, 0.9);
+  border: 1px solid rgba(80, 160, 220, 0.3);
+  color: rgba(214, 232, 255, 0.86);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.post-giveaway-popup-busy {
+  padding-top: 6px;
+  padding-bottom: 8px;
+}
+
+.post-giveaway-spinner-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin: 0 0 4px;
+}
+
+.post-giveaway-popup-text {
+  font-size: 11px;
+  font-weight: 700;
+  color: rgba(214, 232, 255, 0.92);
+}
+
+.post-giveaway-status-success {
+  color: #b9ffd9;
+  border-color: rgba(90, 210, 150, 0.3);
+}
+
+.post-giveaway-status-error {
+  color: #ffd6d6;
+  border-color: rgba(220, 90, 90, 0.34);
+}
+
+.winners-inline-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+}
+
+.winners-inline-title {
+  flex: 0 0 auto;
+  font-size: 17px;
+  font-weight: 800;
+  align-self: flex-start;
+  padding-top: 2px;
+}
+
+.winners-strip {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 1px 1px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(64, 200, 255, 0.8) rgba(3, 10, 30, 0.95);
+}
+
+.winners-strip::-webkit-scrollbar {
+  height: 10px;
+}
+
+.winners-strip::-webkit-scrollbar-track {
+  background: rgba(1, 5, 20, 0.9);
+  border-radius: 999px;
+}
+
+.winners-strip::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(32, 120, 200, 0.95), rgba(0, 180, 216, 0.95));
+  border-radius: 999px;
+  border: 2px solid rgba(1, 10, 30, 0.95);
+}
+
+.winners-empty-state {
+  min-height: 46px;
+  min-width: 220px;
+  border-radius: 14px;
+  border: 1px dashed rgba(128, 195, 255, 0.35);
+  background: rgba(10, 20, 44, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px 12px;
+  color: rgba(214, 232, 255, 0.74);
+  box-sizing: border-box;
+  font-size: 12px;
+}
+
+.winner-card {
+  position: relative;
+  width: 92px;
+  min-width: 92px;
+  border-radius: 14px;
+  padding: 6px 6px 6px;
+  background: linear-gradient(180deg, rgba(8, 24, 50, 0.95), rgba(5, 16, 34, 0.94));
+  border: 1px solid rgba(90, 170, 235, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 10px 24px rgba(0, 0, 0, 0.26);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.winner-remove-btn,
+.winner-item-clear-btn {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(156, 28, 47, 0.88);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+.winner-remove-btn {
+  top: 6px;
+  right: 6px;
+}
+
+.winner-item-clear-btn {
+  top: auto;
+  right: -8px;
+  bottom: -8px;
+  z-index: 2;
+}
+
+.winner-card:hover .winner-remove-btn,
+.winner-card:focus-within .winner-remove-btn,
+.winner-item-slot-shell:hover .winner-item-clear-btn,
+.winner-item-slot-shell:focus-within .winner-item-clear-btn {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.winner-card-name {
+  width: 100%;
+  padding-right: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f1fbff;
+}
+
+.winner-card-slot-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.winner-item-slot-shell {
+  position: relative;
+  display: inline-flex;
+}
+
+.winner-item-slot {
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  border: 2px solid rgba(90, 170, 235, 0.35);
+  background: rgba(12, 26, 48, 0.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #d8f4ff;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.winner-item-slot-active {
+  border-color: rgba(255, 214, 102, 0.85);
+  box-shadow: 0 0 0 2px rgba(255, 214, 102, 0.18), 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.winner-item-slot:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(144, 224, 239, 0.72);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+.winner-item-slot:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.winner-item-slot-empty {
+  font-size: 22px;
+  font-weight: 300;
+}
+
+.winner-item-slot-filled {
+  padding: 0;
+  position: relative;
+}
+
+.winner-item-image {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.winner-item-count {
+  position: absolute;
+  right: 3px;
+  bottom: 2px;
+  background: rgba(0, 0, 0, 0.76);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  line-height: 1;
+  min-width: 14px;
+  padding: 1px 4px;
+  border-radius: 6px;
+  pointer-events: none;
+}
+
+.winner-assign-inline-hint {
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffd666;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.winners-inline-add {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 0;
+}
+
+.winners-inline-add-input-wrap {
+  position: relative;
+  width: 180px;
+}
+
+.winners-add-input {
+  margin-bottom: 0;
+  min-height: 28px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.winners-add-btn {
+  white-space: nowrap;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.winners-suggestions-list {
+  position: absolute;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
+  z-index: 1200;
+  background: rgba(8, 22, 44, 0.98);
+  border: 1px solid rgba(96, 177, 240, 0.28);
+  border-radius: 12px;
+  box-shadow: 0 -16px 36px rgba(0, 0, 0, 0.4);
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+.winners-suggestion-btn {
+  width: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: #effbff;
+  padding: 8px 10px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.winners-suggestion-btn:hover {
+  background: rgba(20, 62, 112, 0.55);
+}
+
+.winner-hover-card {
+  position: fixed;
+  z-index: 1100;
+  background: rgba(20, 30, 50, 0.98);
+  border: 2px solid #234;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px #001a;
+  padding: 14px;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+
+.winner-hover-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: #cbe8ff;
+  text-align: center;
+}
+
+.winner-hover-image {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 2px solid #234;
+  background: #182040;
+}
+
+.winner-hover-loading {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #cbe8ff;
+  font-size: 13px;
 }
 /* ItemsPanel styles */
 body,
@@ -422,9 +806,9 @@ body,
   border-radius: 16px;
   box-shadow: 0 4px 24px rgba(0,0,0,0.4);
   padding: 24px 16px;
-  margin: 24px 24px 24px;
-   box-sizing: border-box;
-   max-width: 100%;
+  margin: 0;
+  box-sizing: border-box;
+  max-width: 100%;
   color: #e0f7fa;
   z-index: 1002;
   border: 2px solid rgba(0, 80, 160, 0.3);
@@ -477,14 +861,16 @@ body,
 
 /* NamesPanel styles */
 .names-panel {
+  width: clamp(240px, 20vw, 320px);
   background: rgba(20, 30, 60, 0.7);
   border-radius: 16px;
   box-shadow: 0 4px 24px rgba(0,0,0,0.4);
   padding: 28px 18px;
-  margin: 0 24px 24px;
+  margin: 0;
   color: #e0f7fa;
   z-index: 2;
   border: 2px solid rgba(0, 80, 160, 0.3);
+  box-sizing: border-box;
 }
 
 .names-panel h2 {
@@ -561,10 +947,8 @@ body,
 
 /* Match login panel width to names panel */
 .login-panel {
-  width: 20vw;
-  min-width: 240px;
-  max-width: 320px;
-  margin: 24px 24px 24px;
+  width: clamp(240px, 20vw, 320px);
+  margin: 0;
   box-sizing: border-box;
 }
 
@@ -601,7 +985,7 @@ body {
 /* Responsive layout for tablets and mobile */
 @media (max-width: 1024px) {
   .main-layout {
-    flex-direction: column;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
   }
 
@@ -614,8 +998,7 @@ body {
   .center-panel {
     width: 100%;
     max-width: 480px;
-    margin-left: 0;
-    transform: none;
+    min-height: auto;
   }
 
    /* Show wheel section first, then names/login, then items */
@@ -633,20 +1016,60 @@ body {
 
   .items-panel,
   .names-panel,
-  .login-panel {
+  .login-panel,
+  .winners-panel {
     width: 100%;
     max-width: 480px;
-    margin: 16px auto;
+    margin: 0 auto;
+  }
+
+  .winners-inline-row {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
+  }
+
+  .winners-inline-title {
+    align-self: flex-start;
+  }
+
+  .winners-inline-add {
+    width: 100%;
+  }
+
+  .winners-inline-add-input-wrap {
+    width: 100%;
   }
 
   .wheel-title {
     margin-top: 16px;
+  }
+
+  .giveaway-submit-row {
+    width: 100%;
+    max-width: 480px;
+    flex-direction: column;
+    align-items: stretch;
+    align-self: center;
+    margin-top: 10px;
+    transform: none;
+  }
+
+  .post-giveaway-panel {
+    margin-top: 0;
+    flex-basis: auto;
+    min-height: 76px;
+  }
+
+  .post-giveaway-popup {
+    width: min(240px, calc(100vw - 40px));
   }
 }
 
 @media (max-width: 768px) {
   .main-layout {
     padding: 8px 8px 32px;
+    row-gap: 12px;
   }
 
   .wheel-wrapper {
@@ -660,11 +1083,31 @@ body {
     margin-bottom: 8px;
   }
 
+  .winners-strip {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .winner-card {
+    width: 120px;
+    min-width: 120px;
+  }
+
   .items-panel,
   .names-panel,
-  .login-panel {
+  .login-panel,
+  .winners-panel {
     margin: 12px 8px;
     padding: 16px 12px;
+  }
+
+  .winners-strip {
+    gap: 10px;
+  }
+
+  .winner-card {
+    width: 112px;
+    min-width: 112px;
   }
 
   .items-scroll-area,
@@ -698,6 +1141,73 @@ body {
   margin: 0;
 }
 
+.admin-route {
+  position: relative;
+  min-height: 100vh;
+  padding: 14px clamp(16px, 3vw, 40px) 32px;
+  color: #e0f7fa;
+}
+
+.admin-route-inner {
+  width: min(1480px, 100%);
+  margin: 0 auto;
+  position: relative;
+  z-index: 2;
+}
+
+.admin-panel {
+  background: rgba(20, 30, 60, 0.76);
+  border-radius: 24px;
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.35);
+  padding: clamp(20px, 2.4vw, 34px);
+  color: #e0f7fa;
+  border: 2px solid rgba(0, 80, 160, 0.3);
+  z-index: 2;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-history-list {
+  padding-bottom: 12px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(64, 200, 255, 0.82) rgba(2, 10, 26, 0.92);
+}
+
+.admin-history-list::-webkit-scrollbar {
+  width: 12px;
+}
+
+.admin-history-list::-webkit-scrollbar-track {
+  background: linear-gradient(
+    180deg,
+    rgba(2, 10, 26, 0.98),
+    rgba(5, 22, 44, 0.96)
+  );
+  border-radius: 999px;
+  border: 1px solid rgba(84, 163, 214, 0.16);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.45);
+}
+
+.admin-history-list::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(41, 133, 214, 0.96),
+    rgba(0, 184, 212, 0.96)
+  );
+  border-radius: 999px;
+  border: 2px solid rgba(2, 12, 30, 0.96);
+  box-shadow: 0 0 10px rgba(64, 200, 255, 0.28);
+}
+
+.admin-history-list::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(92, 226, 255, 1),
+    rgba(0, 137, 196, 1)
+  );
+  box-shadow: 0 0 14px rgba(84, 223, 255, 0.42);
+}
+
 .nav-row {
   position: absolute;
   top: 16px;
@@ -709,6 +1219,31 @@ body {
   width: 100%;
   max-width: 420px;
   gap: 16px;
+}
+
+.admin-nav-row {
+  position: relative;
+  top: auto;
+  left: auto;
+  transform: none;
+  width: min(1480px, 100%);
+  max-width: none;
+  margin: 0 auto 10px;
+}
+
+@media (max-width: 768px) {
+  .admin-route {
+    padding: 10px 10px 24px;
+  }
+
+  .admin-nav-row {
+    margin-bottom: 8px;
+  }
+
+  .admin-panel {
+    border-radius: 18px;
+    padding: 16px 12px;
+  }
 }
 
 .nav-link {
@@ -738,9 +1273,9 @@ body {
 
 .qw-banner {
   position: relative;
-  width: 640px;
-  max-width: 90vw;
-  height: 190px;
+  width: min(620px, 88vw);
+  max-width: 88vw;
+  height: 152px;
   border-radius: 32px;
   background: linear-gradient(135deg, #0f2027 0%, #1a3a5c 50%, #0f2027 100%);
   overflow: visible;
@@ -753,7 +1288,7 @@ body {
     0 0 40px rgba(80, 160, 255, 0.18),
     0 0 80px rgba(80, 160, 255, 0.1),
     inset 0 0 60px rgba(0, 80, 160, 0.25);
-  margin-bottom: 16px;
+  margin-bottom: 0;
 }
 
 .qw-banner-inner {
@@ -915,20 +1450,24 @@ body {
 .qw-ql,
 .qw-qr {
   position: absolute;
-  bottom: -10px;
+  bottom: -6px;
   z-index: 3;
 }
 
 .qw-ql {
-  left: -10px;
+  left: -4px;
   filter: drop-shadow(0 6px 18px rgba(140, 60, 255, 0.5));
   animation: qw-floatA 3.8s ease-in-out infinite;
+  transform: scale(0.88);
+  transform-origin: bottom left;
 }
 
 .qw-qr {
-  right: -10px;
+  right: -4px;
   filter: drop-shadow(0 6px 18px rgba(60, 160, 255, 0.5));
   animation: qw-floatB 4.2s ease-in-out infinite;
+  transform: scale(0.86);
+  transform-origin: bottom right;
 }
 
 @keyframes qw-floatA {
@@ -1057,7 +1596,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   z-index: 5;
   position: relative;
 }
@@ -1070,14 +1609,14 @@ body {
 
 .qw-tilde {
   font-family: "Fredoka One", cursive;
-  font-size: 22px;
+  font-size: 18px;
   color: rgba(100, 200, 255, 0.5);
   animation: qw-floatTxt 3s ease-in-out infinite;
 }
 
 .qw-line-wheel {
   font-family: "Fredoka One", cursive;
-  font-size: 40px;
+  font-size: 34px;
   letter-spacing: 0.04em;
   color: transparent;
   background: linear-gradient(180deg, #ffffff 0%, #b8e8ff 30%, #60c8ff 65%, #2090e0 100%);
@@ -1093,7 +1632,7 @@ body {
 .qw-line-of {
   font-family: "Nunito", sans-serif;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 11px;
   letter-spacing: 0.5em;
   color: rgba(255, 210, 80, 0.8);
   padding: 1px 0;
@@ -1101,7 +1640,7 @@ body {
 
 .qw-line-fortune {
   font-family: "Fredoka One", cursive;
-  font-size: 32px;
+  font-size: 28px;
   letter-spacing: 0.06em;
   color: transparent;
   background: linear-gradient(180deg, #fffde0 0%, #ffe880 30%, #ffb820 65%, #e07800 100%);
