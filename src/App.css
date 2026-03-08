@@ -374,24 +374,22 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   background: transparent;
   min-height: 100vh;
+  padding: 8px 0 12px;
+  gap: 10px;
   /* Counterbalance wider left panel to keep wheel centered */
   margin-left: -8%;
-  /* Lift the whole banner+wheel+button stack a bit */
-  transform: translateY(-8%);
 }
 
 .wheel-wrapper {
   position: relative;
   display: inline-block;
-  width: min(600px, 90vw);
+  width: min(520px, 78vw);
   height: auto;
   box-sizing: border-box;
-  /* Nudge wheel upward a bit relative to banner so its center
-     sits closer to the viewport center despite the tall title */
-  margin-top: -32px;
+  margin-top: -18px;
 }
 
 .wheel-title {
@@ -407,7 +405,8 @@
 .spin-btn-row {
   display: flex;
   justify-content: center;
-  margin-top: 24px;
+  margin-top: -2px;
+  margin-bottom: 0;
 }
 
 .winner-assignment-overlay {
@@ -419,9 +418,9 @@
 }
 
 .winners-panel {
-  width: min(760px, calc(100vw - 80px));
-  margin-top: 16px;
-  padding: 10px 14px;
+  width: min(720px, calc(100vw - 80px));
+  margin-top: 4px;
+  padding: 8px 12px;
   border-radius: 18px;
   background: rgba(15, 28, 58, 0.78);
   border: 2px solid rgba(90, 170, 235, 0.22);
@@ -435,26 +434,26 @@
 .winners-inline-row {
   display: flex;
   align-items: center;
-  gap: 14px;
-  min-height: 92px;
+  gap: 12px;
+  min-height: 78px;
 }
 
 .winners-inline-title {
   flex: 0 0 auto;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 800;
   align-self: flex-start;
-  padding-top: 6px;
+  padding-top: 4px;
 }
 
 .winners-strip {
   flex: 1 1 auto;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   overflow-x: auto;
   overflow-y: visible;
-  padding: 2px 2px 6px;
+  padding: 1px 1px 4px;
   scrollbar-width: thin;
   scrollbar-color: rgba(64, 200, 255, 0.8) rgba(3, 10, 30, 0.95);
 }
@@ -475,7 +474,7 @@
 }
 
 .winners-empty-state {
-  min-height: 54px;
+  min-height: 46px;
   min-width: 220px;
   border-radius: 14px;
   border: 1px dashed rgba(128, 195, 255, 0.35);
@@ -484,25 +483,25 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 10px 14px;
+  padding: 8px 12px;
   color: rgba(214, 232, 255, 0.74);
   box-sizing: border-box;
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .winner-card {
   position: relative;
-  width: 108px;
-  min-width: 108px;
-  border-radius: 16px;
-  padding: 10px 10px 9px;
+  width: 100px;
+  min-width: 100px;
+  border-radius: 14px;
+  padding: 8px 8px 8px;
   background: linear-gradient(180deg, rgba(8, 24, 50, 0.95), rgba(5, 16, 34, 0.94));
   border: 1px solid rgba(90, 170, 235, 0.24);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 10px 24px rgba(0, 0, 0, 0.26);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .winner-remove-btn,
@@ -523,8 +522,8 @@
 }
 
 .winner-remove-btn {
-  top: 8px;
-  right: 8px;
+  top: 6px;
+  right: 6px;
 }
 
 .winner-item-clear-btn {
@@ -535,8 +534,8 @@
 
 .winner-card-name {
   width: 100%;
-  padding-right: 18px;
-  font-size: 13px;
+  padding-right: 16px;
+  font-size: 12px;
   font-weight: 700;
   text-align: center;
   overflow: hidden;
@@ -549,7 +548,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
 }
 
 .winner-item-slot-shell {
@@ -557,13 +556,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 
 .winner-item-slot {
-  width: 62px;
-  height: 62px;
-  border-radius: 12px;
+  width: 56px;
+  height: 56px;
+  border-radius: 10px;
   border: 2px solid rgba(90, 170, 235, 0.35);
   background: rgba(12, 26, 48, 0.96);
   display: flex;
@@ -592,7 +591,7 @@
 }
 
 .winner-item-slot-empty {
-  font-size: 28px;
+  font-size: 24px;
   font-weight: 300;
 }
 
@@ -601,33 +600,33 @@
 }
 
 .winner-item-image {
-  width: 44px;
-  height: 44px;
+  width: 40px;
+  height: 40px;
   object-fit: contain;
 }
 
 .winner-item-count {
   position: absolute;
-  right: 4px;
-  bottom: 3px;
+  right: 3px;
+  bottom: 2px;
   background: rgba(0, 0, 0, 0.76);
   color: #fff;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 11px;
   line-height: 1;
-  padding: 2px 5px;
+  padding: 2px 4px;
   border-radius: 999px;
   pointer-events: none;
 }
 
 .winner-change-btn {
-  min-width: 76px;
-  padding-top: 5px;
-  padding-bottom: 5px;
+  min-width: 70px;
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 
 .winner-assign-inline-hint {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   color: #ffd666;
   letter-spacing: 0.03em;
@@ -638,19 +637,19 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: 2px;
+  margin-left: 0;
 }
 
 .winners-inline-add-input-wrap {
   position: relative;
-  width: 208px;
+  width: 188px;
 }
 
 .winners-add-input {
   margin-bottom: 0;
-  min-height: 32px;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  min-height: 28px;
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 
 .winners-add-btn {
@@ -1096,9 +1095,9 @@ body {
 
 .qw-banner {
   position: relative;
-  width: 640px;
-  max-width: 90vw;
-  height: 190px;
+  width: min(620px, 88vw);
+  max-width: 88vw;
+  height: 152px;
   border-radius: 32px;
   background: linear-gradient(135deg, #0f2027 0%, #1a3a5c 50%, #0f2027 100%);
   overflow: visible;
@@ -1111,7 +1110,7 @@ body {
     0 0 40px rgba(80, 160, 255, 0.18),
     0 0 80px rgba(80, 160, 255, 0.1),
     inset 0 0 60px rgba(0, 80, 160, 0.25);
-  margin-bottom: 16px;
+  margin-bottom: 4px;
 }
 
 .qw-banner-inner {
@@ -1273,20 +1272,24 @@ body {
 .qw-ql,
 .qw-qr {
   position: absolute;
-  bottom: -10px;
+  bottom: -6px;
   z-index: 3;
 }
 
 .qw-ql {
-  left: -10px;
+  left: -4px;
   filter: drop-shadow(0 6px 18px rgba(140, 60, 255, 0.5));
   animation: qw-floatA 3.8s ease-in-out infinite;
+  transform: scale(0.88);
+  transform-origin: bottom left;
 }
 
 .qw-qr {
-  right: -10px;
+  right: -4px;
   filter: drop-shadow(0 6px 18px rgba(60, 160, 255, 0.5));
   animation: qw-floatB 4.2s ease-in-out infinite;
+  transform: scale(0.86);
+  transform-origin: bottom right;
 }
 
 @keyframes qw-floatA {
@@ -1415,7 +1418,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
+  gap: 0;
   z-index: 5;
   position: relative;
 }
@@ -1428,14 +1431,14 @@ body {
 
 .qw-tilde {
   font-family: "Fredoka One", cursive;
-  font-size: 22px;
+  font-size: 18px;
   color: rgba(100, 200, 255, 0.5);
   animation: qw-floatTxt 3s ease-in-out infinite;
 }
 
 .qw-line-wheel {
   font-family: "Fredoka One", cursive;
-  font-size: 40px;
+  font-size: 34px;
   letter-spacing: 0.04em;
   color: transparent;
   background: linear-gradient(180deg, #ffffff 0%, #b8e8ff 30%, #60c8ff 65%, #2090e0 100%);
@@ -1451,7 +1454,7 @@ body {
 .qw-line-of {
   font-family: "Nunito", sans-serif;
   font-weight: 800;
-  font-size: 13px;
+  font-size: 11px;
   letter-spacing: 0.5em;
   color: rgba(255, 210, 80, 0.8);
   padding: 1px 0;
@@ -1459,7 +1462,7 @@ body {
 
 .qw-line-fortune {
   font-family: "Fredoka One", cursive;
-  font-size: 32px;
+  font-size: 28px;
   letter-spacing: 0.06em;
   color: transparent;
   background: linear-gradient(180deg, #fffde0 0%, #ffe880 30%, #ffb820 65%, #e07800 100%);
