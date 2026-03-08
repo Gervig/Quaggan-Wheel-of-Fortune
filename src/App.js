@@ -20,6 +20,7 @@ import UserPage from "./pages/UserPage.jsx";
 import SettingsButton from "./components/SettingsButton.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
+import GiveawayTitleModal from "./components/GiveawayTitleModal.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
@@ -72,6 +73,8 @@ function AppContent() {
   const [winners, setWinners] = useState([]);
   const [assigningWinnerId, setAssigningWinnerId] = useState(null);
   const [pendingCraftingAssignment, setPendingCraftingAssignment] = useState(null);
+  const [pendingGiveawayTitle, setPendingGiveawayTitle] = useState("");
+  const [isGiveawayTitleModalOpen, setIsGiveawayTitleModalOpen] = useState(false);
   const [isSubmittingGiveaway, setIsSubmittingGiveaway] = useState(false);
   const [giveawayStatus, setGiveawayStatus] = useState({ message: "", tone: "neutral" });
   const [itemLabelFilters, setItemLabelFilters] = useState({
@@ -314,14 +317,32 @@ function AppContent() {
       hour: "2-digit",
       minute: "2-digit",
     })}`;
-    const requestedTitle = window.prompt("Giveaway title", defaultTitle);
+    setPendingGiveawayTitle(defaultTitle);
+    setIsGiveawayTitleModalOpen(true);
+  };
 
-    if (requestedTitle === null) return;
+  const handleConfirmGiveawayTitle = async (title) => {
+    setIsGiveawayTitleModalOpen(false);
 
-    const title = requestedTitle.trim();
     if (!title) {
       setGiveawayStatus({
         message: "A giveaway title is required.",
+        tone: "error",
+      });
+      return;
+    }
+
+    const results = winners
+      .filter((winner) => winner.item?.id)
+      .map((winner) => ({
+        participantName: winner.name,
+        itemId: winner.item.id,
+        quantity: winner.item.count || 1,
+      }));
+
+    if (results.length === 0) {
+      setGiveawayStatus({
+        message: "Assign at least one prize first.",
         tone: "error",
       });
       return;
@@ -379,6 +400,12 @@ function AppContent() {
               quantity,
             );
           }}
+        />
+        <GiveawayTitleModal
+          visible={isGiveawayTitleModalOpen}
+          defaultTitle={pendingGiveawayTitle}
+          onCancel={() => setIsGiveawayTitleModalOpen(false)}
+          onConfirm={handleConfirmGiveawayTitle}
         />
         <Routes>
           <Route
