@@ -30,6 +30,16 @@ jobs:
         with:
           ssh-private-key: ${{ secrets.DO_SSH_KEY }} # The SSH private key stored in GitHub secrets.
 
+      - name: Ensure remote directories exist
+        run: |
+          # Define SSH connection info
+          SSH_USER="casper"
+          DO_DROPLET_IP=${{ secrets.DO_DROPLET_IP }}
+          REMOTE_PATH="/home/casper/deployment/site/qwof"
+
+          # Create required directories on the remote server to prevent rsync rename errors
+          ssh -o StrictHostKeyChecking=no $SSH_USER@$DO_DROPLET_IP "mkdir -p $REMOTE_PATH/static/js $REMOTE_PATH/static/css $REMOTE_PATH/static/media"
+
       - name: Sync files to DigitalOcean Droplet using rsync
         run: |
           # Define SSH connection info
@@ -39,3 +49,4 @@ jobs:
 
           # Sync build output to the Droplet using rsync
           rsync -avz --delete -e "ssh -o StrictHostKeyChecking=no" ./build/ $SSH_USER@$DO_DROPLET_IP:$REMOTE_PATH/
+          
