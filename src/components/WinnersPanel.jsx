@@ -184,8 +184,16 @@ export default function WinnersPanel({
   };
 
   const handleHoverEnter = (item, event) => {
+    const rect = event.currentTarget.getBoundingClientRect();
     setHoveredItem(item);
-    setHoveredRect(event.currentTarget.getBoundingClientRect());
+    setHoveredRect({
+      left: rect.left,
+      right: rect.right,
+      top: rect.top,
+      bottom: rect.bottom,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight,
+    });
   };
 
   const handleHoverLeave = () => {
@@ -351,7 +359,14 @@ export default function WinnersPanel({
 
       {hoveredItem && hoveredRect &&
         createPortal(
-          <div className="winner-hover-card" style={{ left: hoveredRect.right + 8, top: hoveredRect.top }}>
+          <div
+            className="winner-hover-card"
+            style={{
+              left: Math.max(12, Math.min(hoveredRect.right + 8, hoveredRect.viewportWidth - 176)),
+              bottom: hoveredRect.viewportHeight - hoveredRect.top + 8,
+              maxHeight: Math.max(120, hoveredRect.top - 12),
+            }}
+          >
             <div className="winner-hover-title">{hoveredItem.name}</div>
             {getPreviewImage(hoveredItem, wikiThumbs) ? (
               <img

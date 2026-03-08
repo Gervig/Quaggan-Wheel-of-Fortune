@@ -696,6 +696,8 @@
   align-items: center;
   gap: 8px;
   pointer-events: none;
+  box-sizing: border-box;
+  overflow-y: auto;
 }
 
 .winner-hover-title {
