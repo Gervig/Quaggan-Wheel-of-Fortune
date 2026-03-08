@@ -54,6 +54,7 @@ export default function WinnersPanel({
   const addInputRef = useRef(null);
   const addInputWrapRef = useRef(null);
   const suggestionsRef = useRef(null);
+  const winnersStripRef = useRef(null);
 
   const uniqueSuggestions = useMemo(
     () => Array.from(new Set(nameSuggestions.map((name) => name.trim()).filter(Boolean))),
@@ -146,6 +147,20 @@ export default function WinnersPanel({
     };
   }, [hoveredItem, inspectedItem, wikiThumbs]);
 
+  useEffect(() => {
+    const strip = winnersStripRef.current;
+    if (!strip) return undefined;
+
+    const scrollToRight = () => {
+      strip.scrollLeft = strip.scrollWidth;
+    };
+
+    scrollToRight();
+
+    const frameId = requestAnimationFrame(scrollToRight);
+    return () => cancelAnimationFrame(frameId);
+  }, [winners.length]);
+
   const inspectedImageSrc = inspectedItem
     ? getPreviewImage(inspectedItem, wikiThumbs) || inspectedItem.icon || null
     : null;
@@ -209,7 +224,7 @@ export default function WinnersPanel({
       <div className="winners-inline-row">
         <div className="winners-inline-title">Winners</div>
 
-        <div className="winners-strip">
+        <div ref={winnersStripRef} className="winners-strip">
           {winners.length === 0 ? (
             <div className="winners-empty-state">
               Add a winner or use Remove &amp; spin again.

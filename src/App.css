@@ -418,7 +418,7 @@
 }
 
 .winners-panel {
-  width: min(720px, calc(100vw - 80px));
+  width: min(880px, calc(100vw - 48px));
   margin-top: -2px;
   padding: 6px 12px;
   border-radius: 18px;
