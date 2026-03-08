@@ -95,6 +95,7 @@ function Wheel({
         ? spinning.duration
         : settings.minDurationMs;
     const crawlMs = settings.crawlDurationMs;
+    const spinSoundMuteDurationMs = settings.spinSoundMuteDurationMs;
     const totalTime = duration + crawlMs;
 
     const startTime = performance.now();
@@ -116,6 +117,7 @@ function Wheel({
 
       const currentIndex = getWinningIndex(current);
       if (
+        elapsed >= spinSoundMuteDurationMs &&
         lastEdgeIndexRef.current !== null &&
         currentIndex !== lastEdgeIndexRef.current &&
         pointerAudioRef.current &&

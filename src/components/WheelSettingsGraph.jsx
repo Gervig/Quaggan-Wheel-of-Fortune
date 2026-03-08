@@ -16,9 +16,20 @@ const PADDING = {
 const formatSeconds = (milliseconds) => `${(milliseconds / 1000).toFixed(1)}s`;
 const formatSpeed = (speedRps) => `${speedRps.toFixed(2)} r/s`;
 
-const buildProfile = ({ label, color, spins, durationMs, crawlDurationMs, winnerDelayMs }) => {
+const buildProfile = ({
+  label,
+  color,
+  spins,
+  durationMs,
+  crawlDurationMs,
+  winnerDelayMs,
+  spinSoundMuteDurationMs,
+}) => {
   const motionDurationMs = getSpinMotionDurationMs({ durationMs, crawlDurationMs });
   const winnerFoundMs = motionDurationMs + winnerDelayMs;
+  const soundStartsMs = spinSoundMuteDurationMs < motionDurationMs
+    ? spinSoundMuteDurationMs
+    : null;
   const points = [];
   const sampleCount = 60;
 
@@ -42,6 +53,16 @@ const buildProfile = ({ label, color, spins, durationMs, crawlDurationMs, winner
     durationMs,
     motionDurationMs,
     winnerFoundMs,
+    soundStartsMs,
+    soundStartSpeedRps:
+      soundStartsMs === null
+        ? 0
+        : getSpinSpeedRps({
+            spins,
+            durationMs,
+            crawlDurationMs,
+            elapsedMs: soundStartsMs,
+          }),
     peakSpeedRps: points.reduce((maxSpeed, point) => Math.max(maxSpeed, point.speedRps), 0),
     points,
   };
@@ -62,6 +83,7 @@ export default function WheelSettingsGraph({ settings }) {
     durationMs: safeSettings.maxDurationMs,
     crawlDurationMs: safeSettings.crawlDurationMs,
     winnerDelayMs: safeSettings.winnerDelayMs,
+    spinSoundMuteDurationMs: safeSettings.spinSoundMuteDurationMs,
   });
   const fastProfile = buildProfile({
     label: "Fastest allowed",
@@ -70,6 +92,7 @@ export default function WheelSettingsGraph({ settings }) {
     durationMs: safeSettings.minDurationMs,
     crawlDurationMs: safeSettings.crawlDurationMs,
     winnerDelayMs: safeSettings.winnerDelayMs,
+    spinSoundMuteDurationMs: safeSettings.spinSoundMuteDurationMs,
   });
 
   const profiles = [slowProfile, fastProfile];
@@ -77,6 +100,8 @@ export default function WheelSettingsGraph({ settings }) {
   const plotHeight = GRAPH_HEIGHT - PADDING.top - PADDING.bottom;
   const maxTimeMs = Math.max(...profiles.map((profile) => profile.winnerFoundMs), 1);
   const maxSpeedRps = Math.max(...profiles.map((profile) => profile.peakSpeedRps), 0.1) * 1.1;
+  const soundStartMarkerMs = Math.min(safeSettings.spinSoundMuteDurationMs, maxTimeMs);
+  const mutedRegionWidth = Math.max(toSafeWidth(soundStartMarkerMs, maxTimeMs, plotWidth), 0);
 
   const toX = (milliseconds) => PADDING.left + (milliseconds / maxTimeMs) * plotWidth;
   const toY = (speedRps) => PADDING.top + plotHeight - (speedRps / maxSpeedRps) * plotHeight;
@@ -102,6 +127,13 @@ export default function WheelSettingsGraph({ settings }) {
         style={styles.graph}
       >
         <rect x="0" y="0" width={GRAPH_WIDTH} height={GRAPH_HEIGHT} rx="18" fill="rgba(8, 20, 40, 0.88)" />
+        <rect
+          x={PADDING.left}
+          y={PADDING.top}
+          width={mutedRegionWidth}
+          height={plotHeight}
+          fill="rgba(255, 193, 93, 0.12)"
+        />
 
         {yTicks.map((tick) => (
           <g key={`y-${tick}`}>
@@ -163,6 +195,15 @@ export default function WheelSettingsGraph({ settings }) {
           stroke="rgba(220, 240, 255, 0.38)"
           strokeWidth="1.5"
         />
+        <line
+          x1={toX(soundStartMarkerMs)}
+          y1={PADDING.top}
+          x2={toX(soundStartMarkerMs)}
+          y2={GRAPH_HEIGHT - PADDING.bottom}
+          stroke="rgba(255, 193, 93, 0.85)"
+          strokeDasharray="4 4"
+          strokeWidth="1.5"
+        />
 
         {profiles.map((profile) => (
           <g key={profile.label}>
@@ -189,6 +230,16 @@ export default function WheelSettingsGraph({ settings }) {
               r="4"
               fill={profile.color}
             />
+            {profile.soundStartsMs !== null && (
+              <circle
+                cx={toX(profile.soundStartsMs)}
+                cy={toY(profile.soundStartSpeedRps)}
+                r="4"
+                fill="#ffc15d"
+                stroke="rgba(8, 20, 40, 0.88)"
+                strokeWidth="1.5"
+              />
+            )}
           </g>
         ))}
 
@@ -222,13 +273,24 @@ export default function WheelSettingsGraph({ settings }) {
             </span>
           </div>
         ))}
+        <div style={styles.legendItem}>
+          <span style={{ ...styles.legendSwatch, background: "#ffc15d" }} />
+          <span style={styles.legendText}>
+            Sound starts at {formatSeconds(safeSettings.spinSoundMuteDurationMs)} unless the wheel has already stopped.
+          </span>
+        </div>
       </div>
 
       <div style={styles.note}>
-        Dashed markers show when the wheel stops moving. The flat tail is the winner delay before the result is revealed.
+        The amber area is the muted part of the spin. Dashed markers show when the wheel stops moving, and the flat tail is the winner delay before the result is revealed.
       </div>
     </div>
   );
+}
+
+function toSafeWidth(milliseconds, maxTimeMs, plotWidth) {
+  if (maxTimeMs <= 0) return 0;
+  return (milliseconds / maxTimeMs) * plotWidth;
 }
 
 const styles = {
