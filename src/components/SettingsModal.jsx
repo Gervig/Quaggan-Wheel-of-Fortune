@@ -1,5 +1,6 @@
 import { useWheelSettings } from "../context/WheelSettingsContext";
 import { BOUNDS } from "../config/wheelConfig";
+import WheelSettingsGraph from "./WheelSettingsGraph";
 
 const SLIDER_FIELDS = [
   { key: "minSpins",        label: "Min Spins",        bounds: BOUNDS.spinCount,     unit: "" },
@@ -24,29 +25,33 @@ export default function SettingsModal({ visible, onClose }) {
         </div>
 
         <div style={styles.body}>
-          {SLIDER_FIELDS.map(({ key, label, bounds, unit }) => (
-            <div key={key} style={styles.row}>
-              <label style={styles.label}>
-                {label}
-                <span style={styles.value}>
-                  {settings[key]}{unit && ` ${unit}`}
-                </span>
-              </label>
-              <input
-                type="range"
-                min={bounds.min}
-                max={bounds.max}
-                step={bounds.step}
-                value={settings[key]}
-                onChange={(e) => setSettings({ [key]: Number(e.target.value) })}
-                style={styles.slider}
-              />
-              <div style={styles.boundsRow}>
-                <span style={styles.boundText}>{bounds.min}{unit && ` ${unit}`}</span>
-                <span style={styles.boundText}>{bounds.max}{unit && ` ${unit}`}</span>
+          <div style={styles.controlsColumn}>
+            {SLIDER_FIELDS.map(({ key, label, bounds, unit }) => (
+              <div key={key} style={styles.row}>
+                <label style={styles.label}>
+                  {label}
+                  <span style={styles.value}>
+                    {settings[key]}{unit && ` ${unit}`}
+                  </span>
+                </label>
+                <input
+                  type="range"
+                  min={bounds.min}
+                  max={bounds.max}
+                  step={bounds.step}
+                  value={settings[key]}
+                  onChange={(e) => setSettings({ [key]: Number(e.target.value) })}
+                  style={styles.slider}
+                />
+                <div style={styles.boundsRow}>
+                  <span style={styles.boundText}>{bounds.min}{unit && ` ${unit}`}</span>
+                  <span style={styles.boundText}>{bounds.max}{unit && ` ${unit}`}</span>
+                </div>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+
+          <WheelSettingsGraph settings={settings} />
         </div>
 
         <div style={styles.footer}>
@@ -74,7 +79,7 @@ const styles = {
     borderRadius: 14,
     padding: "24px 28px",
     minWidth: 320,
-    maxWidth: 400,
+    maxWidth: 920,
     width: "90vw",
     boxShadow: "0 8px 32px rgba(0,0,0,0.5)",
     color: "#e0e0e0",
@@ -102,8 +107,16 @@ const styles = {
   },
   body: {
     display: "flex",
+    flexWrap: "wrap",
+    alignItems: "flex-start",
+    gap: 20,
+  },
+  controlsColumn: {
+    display: "flex",
     flexDirection: "column",
     gap: 14,
+    minWidth: 260,
+    flex: "1 1 280px",
   },
   row: {
     display: "flex",
