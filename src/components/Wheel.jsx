@@ -1,5 +1,10 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { fitText } from "../utils/textFitUtils";
+import {
+  WHEEL_DEFAULT_SPINS,
+  WHEEL_DEFAULT_DURATION_MS,
+  wheelEase,
+} from "../config/wheelConfig";
 
 // TODO: make pointer its own component with extra logic such as animations, sounds, etc.
 
@@ -58,7 +63,10 @@ function Wheel({
   useEffect(() => {
     if (!spinning || names.length === 0) return;
 
-    const spins = spinning.spins || 5;
+    const spins =
+      spinning && typeof spinning.spins === "number"
+        ? spinning.spins
+        : WHEEL_DEFAULT_SPINS;
 
     let winner = Math.floor(Math.random() * names.length);
     if (typeof winnerIndex === "number" && winnerIndex >= 0) winner = winnerIndex;
@@ -78,15 +86,20 @@ function Wheel({
     const totalRotation = spins * 360 + delta;
     const targetRotation = startRotation + totalRotation;
 
-    let progress = 0;
-    const duration = spinning.duration ?? 4500;
-    const decay = 1 - Math.exp(-16 / duration);
+    const duration =
+      spinning && typeof spinning.duration === "number"
+        ? spinning.duration
+        : WHEEL_DEFAULT_DURATION_MS;
+    const startTime = performance.now();
 
     lastEdgeIndexRef.current = getWinningIndex(startRotation);
 
-    function animate() {
-      progress += (1 - progress) * decay;
-      const current = startRotation + totalRotation * progress;
+    function animate(now) {
+      const elapsed = now - startTime;
+      const t = Math.min(Math.max(elapsed / duration, 0), 1);
+      const eased = wheelEase(t);
+
+      const current = startRotation + totalRotation * eased;
       setRotation(current);
       rotationRef.current = current;
 
@@ -104,7 +117,7 @@ function Wheel({
       }
       lastEdgeIndexRef.current = currentIndex;
 
-      if (progress < 0.999) {
+      if (t < 1) {
         animationRef.current = requestAnimationFrame(animate);
       } else {
         const final = targetRotation % 360;
