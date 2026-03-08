@@ -182,6 +182,7 @@ function HistoryTab({
 
       {!historyLoading && !historyError && historyGames.length > 0 ? (
         <div
+          className="admin-history-list"
           style={{
             display: "flex",
             flexDirection: "column",

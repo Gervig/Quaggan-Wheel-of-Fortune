@@ -1167,6 +1167,46 @@ body {
   box-sizing: border-box;
 }
 
+.admin-history-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(64, 200, 255, 0.82) rgba(2, 10, 26, 0.92);
+}
+
+.admin-history-list::-webkit-scrollbar {
+  width: 12px;
+}
+
+.admin-history-list::-webkit-scrollbar-track {
+  background: linear-gradient(
+    180deg,
+    rgba(2, 10, 26, 0.98),
+    rgba(5, 22, 44, 0.96)
+  );
+  border-radius: 999px;
+  border: 1px solid rgba(84, 163, 214, 0.16);
+  box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.45);
+}
+
+.admin-history-list::-webkit-scrollbar-thumb {
+  background: linear-gradient(
+    180deg,
+    rgba(41, 133, 214, 0.96),
+    rgba(0, 184, 212, 0.96)
+  );
+  border-radius: 999px;
+  border: 2px solid rgba(2, 12, 30, 0.96);
+  box-shadow: 0 0 10px rgba(64, 200, 255, 0.28);
+}
+
+.admin-history-list::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(
+    180deg,
+    rgba(92, 226, 255, 1),
+    rgba(0, 137, 196, 1)
+  );
+  box-shadow: 0 0 14px rgba(84, 223, 255, 0.42);
+}
+
 .nav-row {
   position: absolute;
   top: 16px;
