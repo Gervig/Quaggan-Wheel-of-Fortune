@@ -57,6 +57,71 @@ const getUsername = () => {
   }
 };
 
+const toNumericId = (value) => {
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && /^\d+$/.test(value.trim())) {
+    return Number(value.trim());
+  }
+  return null;
+};
+
+const extractUserId = (userLike) => {
+  if (!userLike || typeof userLike !== "object") return null;
+
+  const directCandidates = [
+    userLike.id,
+    userLike.userId,
+    userLike.userID,
+    userLike.userid,
+    userLike.user_id,
+    userLike.ID,
+  ];
+
+  for (const candidate of directCandidates) {
+    const resolved = toNumericId(candidate);
+    if (resolved !== null) return resolved;
+  }
+
+  if (userLike.user && typeof userLike.user === "object") {
+    const nestedResolved = extractUserId(userLike.user);
+    if (nestedResolved !== null) return nestedResolved;
+  }
+
+  if (userLike.data && typeof userLike.data === "object") {
+    const nestedResolved = extractUserId(userLike.data);
+    if (nestedResolved !== null) return nestedResolved;
+  }
+
+  return null;
+};
+
+const getLoggedInUserId = () => {
+  const token = getToken();
+  if (!token) return null;
+
+  try {
+    const decoded = jwtDecode(token);
+    const claimCandidates = [
+      decoded.id,
+      decoded.userId,
+      decoded.userID,
+      decoded.userid,
+      decoded.user_id,
+      decoded.ID,
+      decoded.sub,
+    ];
+
+    for (const candidate of claimCandidates) {
+      const resolved = toNumericId(candidate);
+      if (resolved !== null) return resolved;
+    }
+  } catch (e) {
+    console.error("Failed to decode token user id", e);
+  }
+
+  return null;
+};
+
 // Extract roles/authorities from the JWT token in a flexible way
 const getRoles = () => {
   const token = getToken();
@@ -176,6 +241,16 @@ const setNickname = (username, nickname) => {
   return fetch(BASE_URL + `qwof/user/${username}/nickname`, options).then(handleHttpErrors);
 };
 
+const postGame = (game) => {
+  const options = makeOptions("POST", true, game);
+  return fetch(BASE_URL + "qwof/game", options).then(handleHttpErrors);
+};
+
+const getGames = () => {
+  const options = makeOptions("GET", true);
+  return fetch(BASE_URL + "qwof/game", options).then(handleHttpErrors);
+};
+
 // --- Admin: GW2 guild sync endpoints ---
 const syncGuild = (id) => {
   const options = makeOptions("POST", true);
@@ -218,6 +293,8 @@ const facade = {
   register,
   logout,
   getUsername,
+  extractUserId,
+  getLoggedInUserId,
   getRoles,
   hasAnyRole,
   setApiKey,
@@ -230,6 +307,8 @@ const facade = {
   getGuildStash,
   getGuildStashTab,
   setNickname,
+  postGame,
+  getGames,
   syncGuild,
   syncGuildMembers,
   syncGuildStash,

@@ -8,6 +8,7 @@ export const BOUNDS = {
   duration:      { min: 2000, max: 12000, step: 500  },  // ms (fast phase)
   crawlDuration: { min: 500,  max: 6000, step: 500  },  // ms (slow roll at end)
   winnerDelay:   { min: 0,    max: 2000, step: 100  },  // ms pause before menu
+  spinSoundMuteDuration: { min: 0, max: 18000, step: 100 }, // ms of muted pointer sound at spin start
 };
 
 // --- DEFAULTS ---
@@ -18,6 +19,7 @@ export const DEFAULTS = {
   maxDurationMs: 8000,
   crawlDurationMs: 3000,  // extra seconds of slow rolling at the end
   winnerDelayMs: 600,     // pause before winner menu opens
+  spinSoundMuteDurationMs: 1000,
 };
 
 // --- HELPERS ---
@@ -25,6 +27,10 @@ export const DEFAULTS = {
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 const EASING_EXPONENT = 10;
 const EASING_NORMALIZER = 1 - Math.pow(2, -EASING_EXPONENT);
+
+export const getMaxSpinSoundMuteDurationMs = ({ maxDurationMs, crawlDurationMs }) => {
+  return getSpinMotionDurationMs({ durationMs: maxDurationMs, crawlDurationMs });
+};
 
 export const sanitizeSettings = (s) => {
   const d = DEFAULTS;
@@ -35,7 +41,21 @@ export const sanitizeSettings = (s) => {
   const maxDurationMs = clamp(s?.maxDurationMs ?? d.maxDurationMs, minDurationMs, b.duration.max);
   const crawlDurationMs = clamp(s?.crawlDurationMs ?? d.crawlDurationMs, b.crawlDuration.min, b.crawlDuration.max);
   const winnerDelayMs = clamp(s?.winnerDelayMs ?? d.winnerDelayMs, b.winnerDelay.min, b.winnerDelay.max);
-  return { minSpins, maxSpins, minDurationMs, maxDurationMs, crawlDurationMs, winnerDelayMs };
+  const maxSpinSoundMuteDurationMs = getMaxSpinSoundMuteDurationMs({ maxDurationMs, crawlDurationMs });
+  const spinSoundMuteDurationMs = clamp(
+    s?.spinSoundMuteDurationMs ?? d.spinSoundMuteDurationMs,
+    b.spinSoundMuteDuration.min,
+    maxSpinSoundMuteDurationMs,
+  );
+  return {
+    minSpins,
+    maxSpins,
+    minDurationMs,
+    maxDurationMs,
+    crawlDurationMs,
+    winnerDelayMs,
+    spinSoundMuteDurationMs,
+  };
 };
 
 export const getNormalizedSpinProgress = (t) => {
