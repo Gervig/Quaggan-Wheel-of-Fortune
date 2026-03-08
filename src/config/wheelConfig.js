@@ -1,4 +1,4 @@
-﻿// --- Wheel Settings ---
+// --- Wheel Settings ---
 // DEFAULT values, overridden at runtime via WheelSettingsContext.
 // All values are clamped to safe bounds.
 
@@ -14,9 +14,9 @@ export const BOUNDS = {
 export const DEFAULTS = {
   minSpins: 5,
   maxSpins: 10,
-  minDurationMs: 4500,
-  maxDurationMs: 8500,
-  crawlDurationMs: 3500,  // extra seconds of slow rolling at the end
+  minDurationMs: 4000,
+  maxDurationMs: 8000,
+  crawlDurationMs: 3000,  // extra seconds of slow rolling at the end
   winnerDelayMs: 600,     // pause before winner menu opens
 };
 
