@@ -51,6 +51,7 @@ export default function WinnersPanel({
   const [wikiThumbs, setWikiThumbs] = useState({});
   const [wikiLoading, setWikiLoading] = useState({});
   const addFormRef = useRef(null);
+  const addInputRef = useRef(null);
   const addInputWrapRef = useRef(null);
   const suggestionsRef = useRef(null);
 
@@ -200,6 +201,7 @@ export default function WinnersPanel({
     onAddWinner(name);
     setNameInput("");
     setIsSuggestionsOpen(false);
+    addInputRef.current?.blur();
   };
 
   return (
@@ -284,6 +286,7 @@ export default function WinnersPanel({
           <form ref={addFormRef} className="winners-inline-add" onSubmit={handleSubmit}>
             <div ref={addInputWrapRef} className="winners-inline-add-input-wrap">
               <input
+                ref={addInputRef}
                 type="text"
                 value={nameInput}
                 onChange={(event) => {
