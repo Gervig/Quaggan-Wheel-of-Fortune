@@ -95,6 +95,7 @@ function Wheel({
         : settings.minDurationMs;
     const crawlMs = settings.crawlDurationMs;
     const totalTime = duration + crawlMs;
+    const easingNormalizer = 1 - Math.pow(2, -10);
 
     const startTime = performance.now();
 
@@ -104,13 +105,10 @@ function Wheel({
       const elapsed = now - startTime;
       const t = Math.min(elapsed / totalTime, 1);
 
-      // Sine ease-out: position = sin(pi*t/2)
-      //   Speed curve = cos(pi*t/2) which is:
-      //     ~flat near the start  (barely decelerating)
-      //     smoothly curves down  (gradual deceleration)
-      //     long slow tail        (names tick by one at a time)
-      // exponential ease-out
-      const eased = 1 - Math.pow(2, -10 * t);
+      // Normalize the exponential ease so t=1 lands exactly on the target.
+      // Without this, the curve stops slightly short and the final assignment
+      // below becomes a visible jump.
+      const eased = (1 - Math.pow(2, -10 * t)) / easingNormalizer;
       const current = startRotation + totalRotation * eased;
 
       setRotation(current);
