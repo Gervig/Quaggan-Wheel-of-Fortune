@@ -1,22 +1,9 @@
-// TODO: make variables configurable in settings
-// Full spin constraints
-const MIN_SPINS = 3;
-const MAX_SPINS = 8;
-// Duration constraints (ms)
-const MIN_DURATION = 2000;
-const MAX_DURATION = 6000;
-// TODO: add brake variables to handle deceleration curve for more natural feel
+import { createRandomSpinParams } from "../config/wheelConfig";
 
 function SpinButton({ onSpin, disabled }) {
   const handleSpin = () => {
-    const duration = Math.random() * (MAX_DURATION - MIN_DURATION) + MIN_DURATION;
-    const t = (duration - MIN_DURATION) / (MAX_DURATION - MIN_DURATION);
-    const minSpinsForDuration = MIN_SPINS + t * 1;
-    const maxSpinsForDuration = MIN_SPINS + t * (MAX_SPINS - MIN_SPINS);
-    const spins = Math.floor(
-      Math.random() * (maxSpinsForDuration - minSpinsForDuration + 1) + minSpinsForDuration
-    );
-    onSpin({ spins, duration });
+    const params = createRandomSpinParams();
+    onSpin(params);
   };
 
   return (
