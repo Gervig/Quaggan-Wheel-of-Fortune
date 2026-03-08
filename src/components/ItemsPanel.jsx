@@ -39,6 +39,32 @@ const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
 const DEFAULT_STASH_TAB_ID = 0;
 const MESSAGE_CHAR_LIMIT = 199;
 
+function buildAggregatedItemLinks(items) {
+  const aggregated = new Map();
+
+  items.forEach((item) => {
+    const baseLink = item.chat_link || item.name || "";
+    if (!baseLink) return;
+
+    const currentCount = typeof item.count === "number" ? item.count : 0;
+    if (aggregated.has(baseLink)) {
+      const entry = aggregated.get(baseLink);
+      entry.totalCount += currentCount;
+    } else {
+      aggregated.set(baseLink, { link: baseLink, totalCount: currentCount });
+    }
+  });
+
+  return Array.from(aggregated.values())
+    .map(({ link, totalCount }) => {
+      if (totalCount > 1 && link) {
+        return `${link}(${totalCount})`;
+      }
+      return link;
+    })
+    .filter(Boolean);
+}
+
 function buildChatLinkBatches(links) {
   const batches = [];
   let currentBatch = [];
@@ -275,7 +301,7 @@ function ItemsPanel() {
   const hasActiveFilters = Object.values(labelFilters).some((v) => v !== 0);
 
   const handleCopyLinks = (event) => {
-    const links = filteredItems.map(getBestItemLink).filter(Boolean);
+    const links = buildAggregatedItemLinks(filteredItems);
 
     if (!links.length) {
       setPopup("No chat links to copy!");
