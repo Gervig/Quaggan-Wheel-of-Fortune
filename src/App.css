@@ -409,6 +409,318 @@
   justify-content: center;
   margin-top: 24px;
 }
+
+.winners-panel {
+  width: min(640px, 100%);
+  margin-top: 22px;
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: rgba(15, 28, 58, 0.78);
+  border: 2px solid rgba(90, 170, 235, 0.22);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.34);
+  color: #e0f7fa;
+  box-sizing: border-box;
+}
+
+.winners-panel h2 {
+  margin: 0;
+}
+
+.winners-panel-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 14px;
+}
+
+.winners-panel-subtitle {
+  margin: 6px 0 0;
+  color: rgba(214, 232, 255, 0.72);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.winners-add-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(320px, 100%);
+}
+
+.winners-add-input {
+  margin-bottom: 0;
+}
+
+.winners-strip {
+  display: flex;
+  gap: 14px;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 4px 2px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(64, 200, 255, 0.8) rgba(3, 10, 30, 0.95);
+}
+
+.winners-strip::-webkit-scrollbar {
+  height: 10px;
+}
+
+.winners-strip::-webkit-scrollbar-track {
+  background: rgba(1, 5, 20, 0.9);
+  border-radius: 999px;
+}
+
+.winners-strip::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, rgba(32, 120, 200, 0.95), rgba(0, 180, 216, 0.95));
+  border-radius: 999px;
+  border: 2px solid rgba(1, 10, 30, 0.95);
+}
+
+.winners-empty-state {
+  min-height: 114px;
+  width: 100%;
+  border-radius: 14px;
+  border: 1px dashed rgba(128, 195, 255, 0.35);
+  background: rgba(10, 20, 44, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 20px;
+  color: rgba(214, 232, 255, 0.74);
+  box-sizing: border-box;
+}
+
+.winner-card {
+  position: relative;
+  width: 132px;
+  min-width: 132px;
+  border-radius: 16px;
+  padding: 14px 12px 12px;
+  background: linear-gradient(180deg, rgba(8, 24, 50, 0.95), rgba(5, 16, 34, 0.94));
+  border: 1px solid rgba(90, 170, 235, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 10px 24px rgba(0, 0, 0, 0.26);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.winner-remove-btn,
+.winner-item-clear-btn {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(156, 28, 47, 0.88);
+  color: #fff;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.winner-remove-btn {
+  top: 8px;
+  right: 8px;
+}
+
+.winner-item-clear-btn {
+  top: -8px;
+  right: -8px;
+  z-index: 2;
+}
+
+.winner-card-name {
+  width: 100%;
+  padding-right: 18px;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f1fbff;
+}
+
+.winner-card-slot-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.winner-item-slot-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.winner-item-slot {
+  width: 78px;
+  height: 78px;
+  border-radius: 14px;
+  border: 2px solid rgba(90, 170, 235, 0.35);
+  background: rgba(12, 26, 48, 0.96);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  color: #d8f4ff;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.winner-item-slot:hover:not(:disabled) {
+  transform: translateY(-1px);
+  border-color: rgba(144, 224, 239, 0.72);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.3);
+}
+
+.winner-item-slot:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.winner-item-slot-empty {
+  font-size: 34px;
+  font-weight: 300;
+}
+
+.winner-item-slot-filled {
+  padding: 0;
+}
+
+.winner-item-image {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+
+.winner-change-btn {
+  min-width: 90px;
+}
+
+.winner-assign-popover {
+  position: fixed;
+  z-index: 1200;
+  width: min(360px, calc(100vw - 32px));
+  background: rgba(10, 22, 44, 0.98);
+  border: 1px solid rgba(96, 177, 240, 0.34);
+  border-radius: 16px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
+  padding: 14px;
+  box-sizing: border-box;
+}
+
+.winner-assign-title {
+  color: #f1fbff;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+
+.winner-assign-list {
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-right: 2px;
+}
+
+.winner-assign-empty {
+  color: rgba(214, 232, 255, 0.72);
+  font-size: 13px;
+  padding: 10px 4px;
+}
+
+.winner-assign-option {
+  width: 100%;
+  border: 1px solid rgba(96, 177, 240, 0.22);
+  border-radius: 12px;
+  background: rgba(15, 34, 62, 0.86);
+  color: #effbff;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+}
+
+.winner-assign-option-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.winner-assign-option-count {
+  color: #9be7ff;
+  font-weight: 700;
+}
+
+.winner-assign-option-icon {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.winner-assign-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 12px;
+}
+
+.winner-hover-card {
+  position: fixed;
+  z-index: 1100;
+  background: rgba(20, 30, 50, 0.98);
+  border: 2px solid #234;
+  border-radius: 10px;
+  box-shadow: 0 4px 16px #001a;
+  padding: 14px;
+  min-width: 120px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.winner-hover-title {
+  font-weight: 700;
+  font-size: 15px;
+  color: #cbe8ff;
+  text-align: center;
+}
+
+.winner-hover-image {
+  width: 140px;
+  height: 140px;
+  object-fit: contain;
+  border-radius: 8px;
+  border: 2px solid #234;
+  background: #182040;
+}
+
+.winner-hover-loading {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: #cbe8ff;
+  font-size: 13px;
+}
 /* ItemsPanel styles */
 body,
 #root {
@@ -633,10 +945,19 @@ body {
 
   .items-panel,
   .names-panel,
-  .login-panel {
+  .login-panel,
+  .winners-panel {
     width: 100%;
     max-width: 480px;
     margin: 16px auto;
+  }
+
+  .winners-panel-header {
+    flex-direction: column;
+  }
+
+  .winners-add-form {
+    width: 100%;
   }
 
   .wheel-title {
@@ -662,9 +983,19 @@ body {
 
   .items-panel,
   .names-panel,
-  .login-panel {
+  .login-panel,
+  .winners-panel {
     margin: 12px 8px;
     padding: 16px 12px;
+  }
+
+  .winners-strip {
+    gap: 10px;
+  }
+
+  .winner-card {
+    width: 120px;
+    min-width: 120px;
   }
 
   .items-scroll-area,

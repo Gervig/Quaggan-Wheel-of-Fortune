@@ -1,9 +1,6 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import ItemDTO from "../dtos/ItemDTO";
-import facade from "../services/qwof/apiFacade";
-import { useAuth } from "../context/AuthContext";
 import Spinner from "./Spinner.jsx";
 import InspectWindow from "./InspectWindow.jsx";
 import iqLogo from "../images/iq_logo.png";
@@ -35,8 +32,6 @@ function getBestItemLink(item) {
   return link;
 }
 
-const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
-const DEFAULT_STASH_TAB_ID = 0;
 const MESSAGE_CHAR_LIMIT = 199;
 
 function buildAggregatedItemLinks(items) {
@@ -105,23 +100,29 @@ function buildChatLinkBatches(links) {
   return batches;
 }
 
-function ItemsPanel() {
-  const { isLoggedIn, username } = useAuth();
-  const [baseItems, setBaseItems] = useState([]);
-  const [items, setItems] = useState([]);
+function ItemsPanel({
+  isLoggedIn,
+  username,
+  isIqMember,
+  items = [],
+  loadError,
+  loading,
+  showSpinner,
+  onRemoveItem,
+  onDecrementItem,
+  onIncrementItem,
+  onResetItems,
+  onUpdateItems,
+}) {
   const [hovered, setHovered] = useState(null);
   const [hoveredRect, setHoveredRect] = useState(null);
   const [popup, setPopup] = useState("");
   const [chatLinkBatches, setChatLinkBatches] = useState(null);
   const [showBatchPopup, setShowBatchPopup] = useState(false);
   const [copyButtonRect, setCopyButtonRect] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [showSpinner, setShowSpinner] = useState(false);
-  const [loadError, setLoadError] = useState("");
   const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
   const [wikiLoading, setWikiLoading] = useState({}); // itemId -> boolean loading state for wiki image
   const [inspectedItem, setInspectedItem] = useState(null);
-  const [isIqMember, setIsIqMember] = useState(false);
   const [labelFilters, setLabelFilters] = useState({
     Skins: 1,
     Tonics: 1,
@@ -129,126 +130,6 @@ function ItemsPanel() {
     Precursors: 0,
     "Crafting Materials": 0,
   });
-
-  const loadItems = useCallback(async () => {
-    if (!isLoggedIn) {
-      setBaseItems([]);
-      setItems([]);
-      setLoadError("Login to see Guild stash");
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    const loadStart = Date.now();
-    setLoadError("");
-    try {
-      const res = await facade.getGuildStashTab(
-        DEFAULT_GUILD_ID,
-        DEFAULT_STASH_TAB_ID
-      );
-
-      // Backend now returns an array of stacks at the top level.
-      const stacks = Array.isArray(res) ? res : Array.isArray(res?.stacks) ? res.stacks : [];
-
-      const dtos = stacks.map((stack) => {
-        const apiItem = stack.item || {};
-        return new ItemDTO({
-          id: apiItem.gw2ApiId ?? apiItem.id ?? stack.id,
-          count: stack.count ?? 0,
-          name: apiItem.name,
-          type: apiItem.type,
-          rarity: apiItem.rarity,
-          vendor_value:
-            apiItem.vendorValue ?? apiItem.vendor_value ?? 0,
-          chat_link: apiItem.chatLink ?? apiItem.chat_link,
-          icon: apiItem.icon ?? stack.icon ?? null,
-          image_url:
-            apiItem.imageUrl ??
-            apiItem.image_url ??
-            stack.imageUrl ??
-            stack.image_url ??
-            null,
-          details: apiItem.details ?? null,
-        });
-      });
-      setBaseItems(dtos);
-      setItems(dtos);
-    } catch (err) {
-      if (err && err.status === 401) {
-        // Token expired / unauthorized -> logging in again will fix it
-        setLoadError("Login to see Guild stash");
-      } else if (err && err.status === 403) {
-        // Use a special key so we can render a link in the UI
-        setLoadError("missing_api_key");
-      } else {
-        let msg = err?.fullError ?? err?.message ?? "";
-
-        // If backend sent a structured object, prefer its msg field
-        if (msg && typeof msg === "object") {
-          if (typeof msg.msg === "string") {
-            msg = msg.msg;
-          } else {
-            msg = JSON.stringify(msg);
-          }
-        }
-
-        // Map token verification errors to a friendly login prompt
-        if (
-          typeof msg === "string" &&
-          msg.includes("Unauthorized. Could not verify token")
-        ) {
-          setLoadError("Login to see Guild stash");
-        } else {
-          setLoadError(msg || "Failed to load items");
-        }
-      }
-    } finally {
-      const elapsed = Date.now() - loadStart;
-      const minDuration = 1000; // ms
-      if (elapsed < minDuration) {
-        setTimeout(() => setLoading(false), minDuration - elapsed);
-      } else {
-        setLoading(false);
-      }
-    }
-  }, [isLoggedIn]);
-
-  // Check if logged-in user is a member of IQ guild
-  useEffect(() => {
-    const GUILD_IQ_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
-
-    if (!isLoggedIn || !username) {
-      setIsIqMember(false);
-      return;
-    }
-
-    facade
-      .isMemberOfGuild(GUILD_IQ_ID, username)
-      .then((res) => {
-        setIsIqMember(!!res);
-      })
-      .catch(() => {
-        setIsIqMember(false);
-      });
-  }, [isLoggedIn, username]);
-
-  useEffect(() => {
-    loadItems();
-  }, [loadItems]);
-
-  // Avoid flashing spinner on very fast loads or immediate errors
-  useEffect(() => {
-    let timerId;
-    if (loading && loadError !== "missing_api_key") {
-      timerId = setTimeout(() => setShowSpinner(true), 250);
-    } else {
-      setShowSpinner(false);
-    }
-    return () => {
-      if (timerId) clearTimeout(timerId);
-    };
-  }, [loading, loadError]);
 
   const handleLabelClick = (key) => {
     setLabelFilters((prev) => {
@@ -261,20 +142,14 @@ function ItemsPanel() {
     setLabelFilters(Object.keys(labelFilters).reduce((acc, key) => ({ ...acc, [key]: 0 }), {}));
   };
 
-  const handleRemove = (id) => setItems((prev) => prev.filter((item) => item.id !== id));
+  const handleRemove = (id) => onRemoveItem?.(id);
 
   const handleDecrement = (id) => {
-    setItems((prev) =>
-      prev.flatMap((item) => {
-        if (item.id !== id) return [item];
-        if (item.count > 1) return [{ ...item, count: item.count - 1 }];
-        return [];
-      })
-    );
+    onDecrementItem?.(id);
   };
 
   const handleIncrement = (id) => {
-    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, count: item.count + 1 } : item)));
+    onIncrementItem?.(id);
   };
 
   // Filtering
@@ -349,13 +224,13 @@ function ItemsPanel() {
   };
 
   const handleReset = () => {
-    setItems(baseItems.map((item) => ({ ...item })));
+    onResetItems?.();
     setPopup("Items reset!");
     setTimeout(() => setPopup(""), 1200);
   };
 
   const handleUpdate = async () => {
-    await loadItems();
+    await onUpdateItems?.();
     setPopup("Items updated from server!");
     setTimeout(() => setPopup(""), 1200);
   };

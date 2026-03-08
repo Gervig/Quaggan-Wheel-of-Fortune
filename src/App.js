@@ -1,15 +1,16 @@
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import "./App.css";
 import Wheel from "./components/Wheel.jsx";
 import NamesPanel from "./components/NamesPanel.jsx";
 import SpinButton from "./components/SpinButton.jsx";
 import WinnerMenu from "./components/WinnerMenu.jsx";
 import ItemsPanel from "./components/ItemsPanel.jsx";
+import WinnersPanel from "./components/WinnersPanel.jsx";
 import MuteButton from "./components/MuteButton.jsx";
 import TitleBanner from "./components/TitleBanner.jsx";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import LoginForm from "./components/LoginForm.jsx";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
 import RegisterForm from "./components/RegisterForm.jsx";
 import UnderwaterBackground from "./components/UnderwaterBackground";
 import NavigationRow from "./components/NavigationRow.jsx";
@@ -18,8 +19,30 @@ import UserPage from "./pages/UserPage.jsx";
 import SettingsButton from "./components/SettingsButton.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
+import useGuildStashInventory from "./hooks/useGuildStashInventory";
 
-function App() {
+const cloneItems = (items) => items.map((item) => ({ ...item }));
+
+const buildAssignedItemCounts = (winners) => {
+  const counts = new Map();
+
+  winners.forEach((winner) => {
+    if (!winner.item?.id) return;
+    counts.set(winner.item.id, (counts.get(winner.item.id) || 0) + 1);
+  });
+
+  return counts;
+};
+
+const buildAvailableItems = (stashItems, assignedItemCounts) => {
+  return stashItems.map((item) => ({
+    ...item,
+    count: Math.max((item.count ?? 0) - (assignedItemCounts.get(item.id) || 0), 0),
+  }));
+};
+
+function AppContent() {
+  const { isLoggedIn, username } = useAuth();
   const [names, setNames] = useState([]);
   const [input, setInput] = useState("");
   const [spinning, setSpinning] = useState(false);
@@ -28,8 +51,24 @@ function App() {
   const [muted, setMuted] = useState(false);
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [winners, setWinners] = useState([]);
+  const nextWinnerIdRef = useRef(1);
   const navigate = useNavigate();
   const location = useLocation();
+  const {
+    isIqMember,
+    loadError,
+    loadedItems,
+    loading,
+    loadItems,
+    setStashItems,
+    showSpinner,
+    stashItems,
+  } = useGuildStashInventory({ isLoggedIn, username });
+
+  const assignedItemCounts = buildAssignedItemCounts(winners);
+  const availableItems = buildAvailableItems(stashItems, assignedItemCounts);
+  const currentWinnerName = winnerIndex !== null ? names[winnerIndex] ?? "" : "";
 
   // When navigating to /register, default to showing the register form
   useEffect(() => {
@@ -64,9 +103,90 @@ function App() {
     setWinnerIndex(null);
   };
 
+  const addWinnerEntry = (name) => {
+    const trimmedName = name.trim();
+    if (!trimmedName) return;
+
+    setWinners((prev) => [
+      ...prev,
+      {
+        id: nextWinnerIdRef.current++,
+        name: trimmedName,
+        item: null,
+      },
+    ]);
+  };
+
+  const handleAssignWinnerItem = (winnerId, item) => {
+    setWinners((prev) =>
+      prev.map((winner) =>
+        winner.id === winnerId
+          ? { ...winner, item: { ...item, count: 1 } }
+          : winner,
+      ),
+    );
+  };
+
+  const handleRemoveWinnerItem = (winnerId) => {
+    setWinners((prev) =>
+      prev.map((winner) =>
+        winner.id === winnerId ? { ...winner, item: null } : winner,
+      ),
+    );
+  };
+
+  const handleRemoveWinnerEntry = (winnerId) => {
+    setWinners((prev) => prev.filter((winner) => winner.id !== winnerId));
+  };
+
+  const handleResetItems = () => {
+    setStashItems(cloneItems(loadedItems));
+    setWinners((prev) => prev.map((winner) => ({ ...winner, item: null })));
+  };
+
+  const handleRemoveItem = (itemId) => {
+    const reservedCount = assignedItemCounts.get(itemId) || 0;
+    setStashItems((prev) =>
+      prev.flatMap((item) => {
+        if (item.id !== itemId) return [item];
+        if (reservedCount > 0) return [{ ...item, count: reservedCount }];
+        return [];
+      }),
+    );
+  };
+
+  const handleDecrementItem = (itemId) => {
+    setStashItems((prev) =>
+      prev.flatMap((item) => {
+        if (item.id !== itemId) return [item];
+
+        const reservedCount = assignedItemCounts.get(item.id) || 0;
+        if ((item.count ?? 0) <= reservedCount) {
+          return [item];
+        }
+
+        const nextCount = (item.count ?? 0) - 1;
+        if (nextCount <= 0 && reservedCount === 0) {
+          return [];
+        }
+
+        return [{ ...item, count: Math.max(nextCount, reservedCount) }];
+      }),
+    );
+  };
+
+  const handleIncrementItem = (itemId) => {
+    setStashItems((prev) =>
+      prev.map((item) =>
+        item.id === itemId ? { ...item, count: (item.count ?? 0) + 1 } : item,
+      ),
+    );
+  };
+
   // Spin again from winner menu
   const handleSpinAgain = () => {
     setShowWinnerMenu(false);
+    setWinnerIndex(null);
     setTimeout(() => {
       // Pass empty object — Wheel will use settings context for defaults
       handleSpin({});
@@ -76,9 +196,13 @@ function App() {
   // Remove winner and spin again
   const handleRemoveAndSpin = () => {
     if (winnerIndex !== null && names.length > 0) {
+      if (currentWinnerName) {
+        addWinnerEntry(currentWinnerName);
+      }
       const newNames = names.filter((_, idx) => idx !== winnerIndex);
       setNames(newNames);
       setShowWinnerMenu(false);
+      setWinnerIndex(null);
       setTimeout(() => {
         handleSpin({});
       }, 200);
@@ -86,8 +210,6 @@ function App() {
   };
 
   return (
-    <AuthProvider>
-      <WheelSettingsProvider>
       <div className="app-container">
         <UnderwaterBackground />
         <Routes>
@@ -97,7 +219,20 @@ function App() {
               <>
                 <div className="main-layout">
                   <div className="side-panel left-panel">
-                    <ItemsPanel />
+                    <ItemsPanel
+                      isLoggedIn={isLoggedIn}
+                      username={username}
+                      isIqMember={isIqMember}
+                      items={availableItems}
+                      loadError={loadError}
+                      loading={loading}
+                      showSpinner={showSpinner}
+                      onRemoveItem={handleRemoveItem}
+                      onDecrementItem={handleDecrementItem}
+                      onIncrementItem={handleIncrementItem}
+                      onResetItems={handleResetItems}
+                      onUpdateItems={loadItems}
+                    />
                   </div>
                   <div className="center-panel">
                     <TitleBanner title="Quaggan Wheel" subtitle="Fortune" />
@@ -118,8 +253,18 @@ function App() {
                         disabled={!!spinning || showWinnerMenu || names.length === 0}
                       />
                     </div>
+                    <WinnersPanel
+                      winners={winners}
+                      nameSuggestions={names}
+                      availableItems={availableItems}
+                      onAddWinner={addWinnerEntry}
+                      onAssignItem={handleAssignWinnerItem}
+                      onRemoveWinner={handleRemoveWinnerEntry}
+                      onRemoveWinnerItem={handleRemoveWinnerItem}
+                      disabled={loading}
+                    />
                     <WinnerMenu
-                      winner={winnerIndex !== null ? names[winnerIndex] : ""}
+                      winner={currentWinnerName}
                       onClose={handleCloseWinnerMenu}
                       onSpinAgain={handleSpinAgain}
                       onRemoveAndSpin={handleRemoveAndSpin}
@@ -171,6 +316,14 @@ function App() {
         </Routes>
         <SettingsModal visible={showSettings} onClose={() => setShowSettings(false)} />
       </div>
+  );
+}
+
+function App() {
+  return (
+    <AuthProvider>
+      <WheelSettingsProvider>
+        <AppContent />
       </WheelSettingsProvider>
     </AuthProvider>
   );
