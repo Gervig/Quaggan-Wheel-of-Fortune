@@ -1,3 +1,5 @@
+import Spinner from "./Spinner.jsx";
+
 export default function PostGiveaway({
   disabled,
   isBusy,
@@ -7,9 +9,18 @@ export default function PostGiveaway({
 }) {
   return (
     <div className="post-giveaway-panel">
-      {statusMessage && (
+      {isBusy && (
+        <div className="post-giveaway-popup post-giveaway-popup-busy" aria-live="polite">
+          <div className="post-giveaway-spinner-wrap">
+            <Spinner />
+          </div>
+          <div className="post-giveaway-popup-text">Submitting giveaway</div>
+        </div>
+      )}
+
+      {!isBusy && statusMessage && (
         <div
-          className={`post-giveaway-status post-giveaway-status-${statusTone}`}
+          className={`post-giveaway-popup post-giveaway-status post-giveaway-status-${statusTone}`}
           aria-live="polite"
         >
           {statusMessage}
