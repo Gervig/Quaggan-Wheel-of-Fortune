@@ -125,7 +125,6 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
           <div>
             <div className="login-logged-row">
               <span>
-                Logged in:{" "}
                 <Link to={`/users/${username}`}>
                   <strong>{username}</strong>
                 </Link>
@@ -148,7 +147,7 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
             </div>
             {hasAdminAccess && (
               <p className="login-help-text">
-                <Link to="/admin">Admin Page</Link>
+                <Link to="/admin/history">Admin Page</Link>
               </p>
             )}
           </div>

@@ -140,9 +140,11 @@ function WinnerMenu({
           bottom: 0,
           zIndex: 1003,
           display: "flex",
-          alignItems: "center",
+          alignItems: "flex-start",
           justifyContent: "center",
           overflow: "hidden",
+          paddingTop: 24,
+          paddingBottom: 24,
           pointerEvents: "none",
         }}
       >
@@ -159,7 +161,8 @@ function WinnerMenu({
             boxSizing: "border-box",
             textAlign: "center",
             overflow: "hidden",
-            minHeight: "750px",
+            minHeight: "min(750px, calc(100vh - 48px))",
+            maxHeight: "calc(100vh - 48px)",
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
@@ -168,6 +171,7 @@ function WinnerMenu({
               "linear-gradient(160deg, rgba(10, 35, 70, 0.97) 0%, rgba(5, 20, 50, 0.98) 100%)",
             backdropFilter: "blur(16px)",
             pointerEvents: "auto",
+            transform: "translateY(-8px)",
           }}
           onClick={(e) => e.stopPropagation()}
         >

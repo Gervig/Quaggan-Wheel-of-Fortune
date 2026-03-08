@@ -1,13 +1,11 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
-import ItemDTO from "../dtos/ItemDTO";
-import facade from "../services/qwof/apiFacade";
-import { useAuth } from "../context/AuthContext";
 import Spinner from "./Spinner.jsx";
 import InspectWindow from "./InspectWindow.jsx";
 import iqLogo from "../images/iq_logo.png";
 import { fetchWikiImageForItem } from "../services/gw2wiki/gw2WikiService";
+import { filterItemsByLabels, labelDefs } from "../utils/itemFilters";
 
 const rarityColors = {
   Basic: "#fff",
@@ -19,14 +17,6 @@ const rarityColors = {
   Legendary: "#8e24aa",
 };
 
-const labelDefs = [
-  { key: "Skins",             match: (item) => item.name && item.name.toLowerCase().includes("skin") },
-  { key: "Tonics",            match: (item) => item.name && item.name.toLowerCase().includes("tonic") },
-  { key: "Dyes",              match: (item) => item.name && item.name.toLowerCase().includes("dye") },
-  { key: "Precursors",        match: (item) => item.type === "Weapon" && item.rarity === "Exotic" },
-  { key: "Crafting Materials",match: (item) => item.type === "CraftingMaterial" },
-];
-
 function getBestItemLink(item) {
   const link = item.chat_link || item.name || "";
   if (item.count > 1 && link) {
@@ -35,18 +25,18 @@ function getBestItemLink(item) {
   return link;
 }
 
-const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
-const DEFAULT_STASH_TAB_ID = 0;
 const MESSAGE_CHAR_LIMIT = 199;
 
 function buildAggregatedItemLinks(items) {
   const aggregated = new Map();
 
   items.forEach((item) => {
+    const currentCount = typeof item.count === "number" ? item.count : 0;
+    if (currentCount <= 0) return;
+
     const baseLink = item.chat_link || item.name || "";
     if (!baseLink) return;
 
-    const currentCount = typeof item.count === "number" ? item.count : 0;
     if (aggregated.has(baseLink)) {
       const entry = aggregated.get(baseLink);
       entry.totalCount += currentCount;
@@ -105,150 +95,34 @@ function buildChatLinkBatches(links) {
   return batches;
 }
 
-function ItemsPanel() {
-  const { isLoggedIn, username } = useAuth();
-  const [baseItems, setBaseItems] = useState([]);
-  const [items, setItems] = useState([]);
+function ItemsPanel({
+  isLoggedIn,
+  username,
+  isIqMember,
+  items = [],
+  labelFilters,
+  setLabelFilters,
+  loadError,
+  loading,
+  showSpinner,
+  assignmentMode,
+  assignmentWinnerName,
+  onRemoveItem,
+  onDecrementItem,
+  onIncrementItem,
+  onAssignItem,
+  onResetItems,
+  onUpdateItems,
+}) {
   const [hovered, setHovered] = useState(null);
   const [hoveredRect, setHoveredRect] = useState(null);
   const [popup, setPopup] = useState("");
   const [chatLinkBatches, setChatLinkBatches] = useState(null);
   const [showBatchPopup, setShowBatchPopup] = useState(false);
   const [copyButtonRect, setCopyButtonRect] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [showSpinner, setShowSpinner] = useState(false);
-  const [loadError, setLoadError] = useState("");
   const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
   const [wikiLoading, setWikiLoading] = useState({}); // itemId -> boolean loading state for wiki image
   const [inspectedItem, setInspectedItem] = useState(null);
-  const [isIqMember, setIsIqMember] = useState(false);
-  const [labelFilters, setLabelFilters] = useState({
-    Skins: 1,
-    Tonics: 1,
-    Dyes: 0,
-    Precursors: 0,
-    "Crafting Materials": 0,
-  });
-
-  const loadItems = useCallback(async () => {
-    if (!isLoggedIn) {
-      setBaseItems([]);
-      setItems([]);
-      setLoadError("Login to see Guild stash");
-      setLoading(false);
-      return;
-    }
-
-    setLoading(true);
-    const loadStart = Date.now();
-    setLoadError("");
-    try {
-      const res = await facade.getGuildStashTab(
-        DEFAULT_GUILD_ID,
-        DEFAULT_STASH_TAB_ID
-      );
-
-      // Backend now returns an array of stacks at the top level.
-      const stacks = Array.isArray(res) ? res : Array.isArray(res?.stacks) ? res.stacks : [];
-
-      const dtos = stacks.map((stack) => {
-        const apiItem = stack.item || {};
-        return new ItemDTO({
-          id: apiItem.gw2ApiId ?? apiItem.id ?? stack.id,
-          count: stack.count ?? 0,
-          name: apiItem.name,
-          type: apiItem.type,
-          rarity: apiItem.rarity,
-          vendor_value:
-            apiItem.vendorValue ?? apiItem.vendor_value ?? 0,
-          chat_link: apiItem.chatLink ?? apiItem.chat_link,
-          icon: apiItem.icon ?? stack.icon ?? null,
-          image_url:
-            apiItem.imageUrl ??
-            apiItem.image_url ??
-            stack.imageUrl ??
-            stack.image_url ??
-            null,
-          details: apiItem.details ?? null,
-        });
-      });
-      setBaseItems(dtos);
-      setItems(dtos);
-    } catch (err) {
-      if (err && err.status === 401) {
-        // Token expired / unauthorized -> logging in again will fix it
-        setLoadError("Login to see Guild stash");
-      } else if (err && err.status === 403) {
-        // Use a special key so we can render a link in the UI
-        setLoadError("missing_api_key");
-      } else {
-        let msg = err?.fullError ?? err?.message ?? "";
-
-        // If backend sent a structured object, prefer its msg field
-        if (msg && typeof msg === "object") {
-          if (typeof msg.msg === "string") {
-            msg = msg.msg;
-          } else {
-            msg = JSON.stringify(msg);
-          }
-        }
-
-        // Map token verification errors to a friendly login prompt
-        if (
-          typeof msg === "string" &&
-          msg.includes("Unauthorized. Could not verify token")
-        ) {
-          setLoadError("Login to see Guild stash");
-        } else {
-          setLoadError(msg || "Failed to load items");
-        }
-      }
-    } finally {
-      const elapsed = Date.now() - loadStart;
-      const minDuration = 1000; // ms
-      if (elapsed < minDuration) {
-        setTimeout(() => setLoading(false), minDuration - elapsed);
-      } else {
-        setLoading(false);
-      }
-    }
-  }, [isLoggedIn]);
-
-  // Check if logged-in user is a member of IQ guild
-  useEffect(() => {
-    const GUILD_IQ_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
-
-    if (!isLoggedIn || !username) {
-      setIsIqMember(false);
-      return;
-    }
-
-    facade
-      .isMemberOfGuild(GUILD_IQ_ID, username)
-      .then((res) => {
-        setIsIqMember(!!res);
-      })
-      .catch(() => {
-        setIsIqMember(false);
-      });
-  }, [isLoggedIn, username]);
-
-  useEffect(() => {
-    loadItems();
-  }, [loadItems]);
-
-  // Avoid flashing spinner on very fast loads or immediate errors
-  useEffect(() => {
-    let timerId;
-    if (loading && loadError !== "missing_api_key") {
-      timerId = setTimeout(() => setShowSpinner(true), 250);
-    } else {
-      setShowSpinner(false);
-    }
-    return () => {
-      if (timerId) clearTimeout(timerId);
-    };
-  }, [loading, loadError]);
 
   const handleLabelClick = (key) => {
     setLabelFilters((prev) => {
@@ -261,42 +135,18 @@ function ItemsPanel() {
     setLabelFilters(Object.keys(labelFilters).reduce((acc, key) => ({ ...acc, [key]: 0 }), {}));
   };
 
-  const handleRemove = (id) => setItems((prev) => prev.filter((item) => item.id !== id));
+  const handleRemove = (id) => onRemoveItem?.(id);
 
   const handleDecrement = (id) => {
-    setItems((prev) =>
-      prev.flatMap((item) => {
-        if (item.id !== id) return [item];
-        if (item.count > 1) return [{ ...item, count: item.count - 1 }];
-        return [];
-      })
-    );
+    onDecrementItem?.(id);
   };
 
   const handleIncrement = (id) => {
-    setItems((prev) => prev.map((item) => (item.id === id ? { ...item, count: item.count + 1 } : item)));
+    onIncrementItem?.(id);
   };
 
   // Filtering
-  let filteredItems = items;
-  const activeIncludes = Object.entries(labelFilters).filter(([, v]) => v === 1).map(([k]) => k);
-  const activeExcludes = Object.entries(labelFilters).filter(([, v]) => v === -1).map(([k]) => k);
-  if (activeIncludes.length > 0) {
-    filteredItems = filteredItems.filter((item) =>
-      activeIncludes.some((labelKey) => {
-        const def = labelDefs.find((l) => l.key === labelKey);
-        return def && def.match(item);
-      })
-    );
-  }
-  if (activeExcludes.length > 0) {
-    filteredItems = filteredItems.filter((item) =>
-      !activeExcludes.some((labelKey) => {
-        const def = labelDefs.find((l) => l.key === labelKey);
-        return def && def.match(item);
-      })
-    );
-  }
+  const filteredItems = filterItemsByLabels(items, labelFilters);
 
   const hasActiveFilters = Object.values(labelFilters).some((v) => v !== 0);
 
@@ -349,13 +199,13 @@ function ItemsPanel() {
   };
 
   const handleReset = () => {
-    setItems(baseItems.map((item) => ({ ...item })));
+    onResetItems?.();
     setPopup("Items reset!");
     setTimeout(() => setPopup(""), 1200);
   };
 
   const handleUpdate = async () => {
-    await loadItems();
+    await onUpdateItems?.();
     setPopup("Items updated from server!");
     setTimeout(() => setPopup(""), 1200);
   };
@@ -455,6 +305,11 @@ function ItemsPanel() {
   return (
     <>
       <div className="items-panel" style={{ position: "relative", zIndex: 1002 }}>
+        {assignmentMode && (
+          <div style={{ marginBottom: 12, color: "#9be7ff", fontSize: 13, fontWeight: 700 }}>
+            Assign mode: click an item below to give it to {assignmentWinnerName}.
+          </div>
+        )}
         <h2>
           {isIqMember && (
             <img
@@ -552,10 +407,16 @@ function ItemsPanel() {
               return (
                 <div
                   key={`${item.id}-${idx}`}
-                  style={{ position: "relative", width: 56, height: 56, border: `${borderWidth}px solid ${borderColor}`, borderRadius: 8, overflow: "visible", background: isInspected ? "#111827" : "#222", cursor: "pointer", boxShadow, transition: "box-shadow 0.2s, border-color 0.2s, background-color 0.2s", zIndex: isHovered || isInspected ? 20 : 1 }}
+                  style={{ position: "relative", width: 56, height: 56, border: `${borderWidth}px solid ${borderColor}`, borderRadius: 8, overflow: "visible", background: isInspected ? "#111827" : "#222", cursor: assignmentMode ? (item.count > 0 ? "copy" : "not-allowed") : "pointer", boxShadow, transition: "box-shadow 0.2s, border-color 0.2s, background-color 0.2s", zIndex: isHovered || isInspected ? 20 : 1 }}
                   onMouseEnter={(e) => handleItemMouseEnter(item.id, e)}
                   onMouseLeave={handleItemMouseLeave}
                   onClick={() => {
+                    if (assignmentMode) {
+                      if (item.count > 0) {
+                        onAssignItem?.(item);
+                      }
+                      return;
+                    }
                     setInspectedItem(item);
                   }}
                 >
@@ -565,7 +426,7 @@ function ItemsPanel() {
                     style={{ width: "100%", height: "100%", objectFit: "contain", opacity: item.count === 0 ? 0.3 : 1, pointerEvents: "auto" }}
                   />
 
-                  {isHovered && (
+                  {isHovered && !assignmentMode && (
                     <>
                       <button title="Decrement" onClick={(e) => { e.stopPropagation(); handleDecrement(item.id); }}
                         style={{ position: "absolute", top: 3, left: 3, width: 18, height: 18, background: "#fbc02d", color: "#222", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>–</button>

@@ -1,5 +1,5 @@
 import { useWheelSettings } from "../context/WheelSettingsContext";
-import { BOUNDS } from "../config/wheelConfig";
+import { BOUNDS, getMaxSpinSoundMuteDurationMs } from "../config/wheelConfig";
 import WheelSettingsGraph from "./WheelSettingsGraph";
 
 const SLIDER_FIELDS = [
@@ -9,10 +9,25 @@ const SLIDER_FIELDS = [
   { key: "maxDurationMs",   label: "Max Duration",     bounds: BOUNDS.duration,      unit: "ms" },
   { key: "crawlDurationMs", label: "Crawl Duration",   bounds: BOUNDS.crawlDuration, unit: "ms" },
   { key: "winnerDelayMs",   label: "Winner Delay",     bounds: BOUNDS.winnerDelay,   unit: "ms" },
+  {
+    key: "spinSoundMuteDurationMs",
+    label: "Spin Sound Delay",
+    unit: "ms",
+    getBounds: (settings) => ({
+      ...BOUNDS.spinSoundMuteDuration,
+      max: getMaxSpinSoundMuteDurationMs(settings),
+    }),
+  },
 ];
 
 export default function SettingsModal({ visible, onClose }) {
   const { settings, setSettings, resetSettings } = useWheelSettings();
+
+  const handleSettingChange = (key) => (event) => {
+    const nextValue = event.target.value;
+    if (nextValue === "") return;
+    setSettings({ [key]: Number(nextValue) });
+  };
 
   if (!visible) return null;
 
@@ -26,29 +41,34 @@ export default function SettingsModal({ visible, onClose }) {
 
         <div style={styles.body}>
           <div style={styles.controlsColumn}>
-            {SLIDER_FIELDS.map(({ key, label, bounds, unit }) => (
-              <div key={key} style={styles.row}>
-                <label style={styles.label}>
-                  {label}
-                  <span style={styles.value}>
-                    {settings[key]}{unit && ` ${unit}`}
-                  </span>
-                </label>
-                <input
-                  type="range"
-                  min={bounds.min}
-                  max={bounds.max}
-                  step={bounds.step}
-                  value={settings[key]}
-                  onChange={(e) => setSettings({ [key]: Number(e.target.value) })}
-                  style={styles.slider}
-                />
-                <div style={styles.boundsRow}>
-                  <span style={styles.boundText}>{bounds.min}{unit && ` ${unit}`}</span>
-                  <span style={styles.boundText}>{bounds.max}{unit && ` ${unit}`}</span>
+            {SLIDER_FIELDS.map(({ key, label, bounds, unit, helperText, getBounds }) => {
+              const resolvedBounds = getBounds ? getBounds(settings) : bounds;
+
+              return (
+                <div key={key} style={styles.row}>
+                  <label style={styles.label}>
+                    {label}
+                    <span style={styles.value}>
+                      {settings[key]}{unit && ` ${unit}`}
+                    </span>
+                  </label>
+                  {helperText && <span style={styles.helperText}>{helperText}</span>}
+                  <input
+                    type="range"
+                    min={resolvedBounds.min}
+                    max={resolvedBounds.max}
+                    step={resolvedBounds.step}
+                    value={settings[key]}
+                    onChange={handleSettingChange(key)}
+                    style={styles.slider}
+                  />
+                  <div style={styles.boundsRow}>
+                    <span style={styles.boundText}>{resolvedBounds.min}{unit && ` ${unit}`}</span>
+                    <span style={styles.boundText}>{resolvedBounds.max}{unit && ` ${unit}`}</span>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <WheelSettingsGraph settings={settings} />
@@ -122,6 +142,11 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     gap: 2,
+  },
+  helperText: {
+    fontSize: 11,
+    color: "#7f93ad",
+    marginBottom: 4,
   },
   label: {
     display: "flex",
