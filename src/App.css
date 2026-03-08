@@ -327,7 +327,7 @@
   justify-content: space-between;
   align-items: stretch;
   min-height: 100vh;
-  width: 100vw;
+  width: 100%;
   background: transparent;
   position: relative;
 }
@@ -378,16 +378,15 @@
   background: transparent;
   min-height: 100vh;
   /* Counterbalance wider left panel to keep wheel centered */
-  margin-left: -6vw;
+  margin-left: -8%;
   /* Lift the whole banner+wheel+button stack a bit */
-  transform: translateY(-8vh);
+  transform: translateY(-8%);
 }
 
 .wheel-wrapper {
   position: relative;
   display: inline-block;
-  width: 600px;
-  max-width: 90vw;
+  width: min(600px, 90vw);
   height: auto;
   box-sizing: border-box;
   /* Nudge wheel upward a bit relative to banner so its center
@@ -651,7 +650,7 @@ body {
   }
 
   .wheel-wrapper {
-    max-width: 100vw;
+    max-width: 90vw;
     aspect-ratio: 1 / 1;
     max-height: 50vh;
   }
