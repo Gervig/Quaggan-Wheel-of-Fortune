@@ -393,14 +393,23 @@
 }
 
 .giveaway-submit-row {
-  width: min(760px, calc(100vw - 72px));
+  width: min(
+    940px,
+    calc(
+      100vw - clamp(320px, 32vw, 520px) - clamp(240px, 20vw, 320px) - clamp(84px, 8.5vw, 160px)
+    )
+  );
   display: flex;
   align-items: stretch;
   justify-content: flex-end;
   gap: 12px;
-  align-self: flex-end;
-  margin-top: clamp(14px, 1.8vh, 24px);
-  transform: translateX(clamp(28px, 3.6vw, 56px));
+  align-self: center;
+  margin-top: clamp(6px, 1vh, 14px);
+  transform: translateX(
+    calc(
+      (clamp(320px, 32vw, 520px) - clamp(240px, 20vw, 320px)) / 2 + clamp(20px, 1.8vw, 36px)
+    )
+  );
 }
 
 .giveaway-submit-row .winners-panel {
