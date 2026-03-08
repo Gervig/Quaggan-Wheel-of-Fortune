@@ -2,12 +2,12 @@ import { useWheelSettings } from "../context/WheelSettingsContext";
 import { BOUNDS } from "../config/wheelConfig";
 
 const SLIDER_FIELDS = [
-  { key: "minSpins",      label: "Min Spins",          bounds: BOUNDS.spinCount,   unit: "" },
-  { key: "maxSpins",      label: "Max Spins",          bounds: BOUNDS.spinCount,   unit: "" },
-  { key: "minDurationMs", label: "Min Duration",       bounds: BOUNDS.duration,    unit: "ms" },
-  { key: "maxDurationMs", label: "Max Duration",       bounds: BOUNDS.duration,    unit: "ms" },
-  { key: "deceleration",  label: "Deceleration Power", bounds: BOUNDS.deceleration, unit: "" },
-  { key: "winnerDelayMs", label: "Winner Delay",       bounds: BOUNDS.winnerDelay, unit: "ms" },
+  { key: "minSpins",        label: "Min Spins",        bounds: BOUNDS.spinCount,     unit: "" },
+  { key: "maxSpins",        label: "Max Spins",        bounds: BOUNDS.spinCount,     unit: "" },
+  { key: "minDurationMs",   label: "Min Duration",     bounds: BOUNDS.duration,      unit: "ms" },
+  { key: "maxDurationMs",   label: "Max Duration",     bounds: BOUNDS.duration,      unit: "ms" },
+  { key: "crawlDurationMs", label: "Crawl Duration",   bounds: BOUNDS.crawlDuration, unit: "ms" },
+  { key: "winnerDelayMs",   label: "Winner Delay",     bounds: BOUNDS.winnerDelay,   unit: "ms" },
 ];
 
 export default function SettingsModal({ visible, onClose }) {

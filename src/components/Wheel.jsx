@@ -1,7 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { fitText } from "../utils/textFitUtils";
 import { useWheelSettings } from "../context/WheelSettingsContext";
-import { makeWheelEase } from "../config/wheelConfig";
 
 // TODO: make pointer its own component with extra logic such as animations, sounds, etc.
 
@@ -43,12 +42,15 @@ function Wheel({
     }
   }, [muted]);
 
-  const getWinningIndex = useCallback((rot) => {
-    if (names.length === 0) return -1;
-    const normalized = (360 - (rot % 360) + 90) % 360;
-    const sliceAngle = 360 / names.length;
-    return Math.floor(normalized / sliceAngle) % names.length;
-  }, [names.length]);
+  const getWinningIndex = useCallback(
+    (rot) => {
+      if (names.length === 0) return -1;
+      const normalized = (360 - (rot % 360) + 90) % 360;
+      const sliceAngle = 360 / names.length;
+      return Math.floor(normalized / sliceAngle) % names.length;
+    },
+    [names.length],
+  );
 
   // Idle spin when not spinning and winner menu is not up
   useEffect(() => {
@@ -69,7 +71,8 @@ function Wheel({
         : settings.minSpins;
 
     let winner = Math.floor(Math.random() * names.length);
-    if (typeof winnerIndex === "number" && winnerIndex >= 0) winner = winnerIndex;
+    if (typeof winnerIndex === "number" && winnerIndex >= 0)
+      winner = winnerIndex;
     else if (setWinnerIndex) setWinnerIndex(winner);
 
     const sliceAngle = 360 / names.length;
@@ -90,17 +93,26 @@ function Wheel({
       spinning && typeof spinning.duration === "number"
         ? spinning.duration
         : settings.minDurationMs;
+    const crawlMs = settings.crawlDurationMs;
+    const totalTime = duration + crawlMs;
+
     const startTime = performance.now();
-    const wheelEase = makeWheelEase(settings.deceleration);
 
     lastEdgeIndexRef.current = getWinningIndex(startRotation);
 
     function animate(now) {
       const elapsed = now - startTime;
-      const t = Math.min(Math.max(elapsed / duration, 0), 1);
-      const eased = wheelEase(t);
+      const t = Math.min(elapsed / totalTime, 1);
 
+      // Sine ease-out: position = sin(pi*t/2)
+      //   Speed curve = cos(pi*t/2) which is:
+      //     ~flat near the start  (barely decelerating)
+      //     smoothly curves down  (gradual deceleration)
+      //     long slow tail        (names tick by one at a time)
+      // exponential ease-out
+      const eased = 1 - Math.pow(2, -10 * t);
       const current = startRotation + totalRotation * eased;
+
       setRotation(current);
       rotationRef.current = current;
 
@@ -118,13 +130,12 @@ function Wheel({
       }
       lastEdgeIndexRef.current = currentIndex;
 
-      if (t < 1) {
+      if (elapsed < totalTime) {
         animationRef.current = requestAnimationFrame(animate);
       } else {
-        const final = targetRotation % 360;
-        setRotation(final);
-        rotationRef.current = final;
-        // Pause so the user can see the winner before the menu pops up
+        setRotation(targetRotation);
+        rotationRef.current = targetRotation;
+
         winnerTimeoutRef.current = setTimeout(() => {
           if (onSpinEndRef.current) onSpinEndRef.current(winner);
         }, settings.winnerDelayMs);
@@ -136,10 +147,10 @@ function Wheel({
       if (animationRef.current) cancelAnimationFrame(animationRef.current);
       clearTimeout(winnerTimeoutRef.current);
     };
-  // rotation intentionally NOT in deps — we use rotationRef instead
-  // Avoid depending directly on onSpinEnd to prevent restarts on parent re-renders
-  // Settings are read at spin start; changes mid-spin should not restart the animation
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // rotation intentionally NOT in deps — we use rotationRef instead
+    // Avoid depending directly on onSpinEnd to prevent restarts on parent re-renders
+    // Settings are read at spin start; changes mid-spin should not restart the animation
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spinning, getWinningIndex, names.length, setWinnerIndex, winnerIndex]);
 
   useEffect(() => {
@@ -243,10 +254,24 @@ function Wheel({
         <circle cx="300" cy="300" r="240" fill="url(#wheelBg)" />
 
         {/* Outer ring */}
-        <circle cx="300" cy="300" r="240" fill="none" stroke="rgba(80, 180, 255, 0.45)" strokeWidth="3" />
+        <circle
+          cx="300"
+          cy="300"
+          r="240"
+          fill="none"
+          stroke="rgba(80, 180, 255, 0.45)"
+          strokeWidth="3"
+        />
 
         {/* Inner decorative ring */}
-        <circle cx="300" cy="300" r="236" fill="none" stroke="rgba(100, 200, 255, 0.15)" strokeWidth="1" />
+        <circle
+          cx="300"
+          cy="300"
+          r="236"
+          fill="none"
+          stroke="rgba(100, 200, 255, 0.15)"
+          strokeWidth="1"
+        />
 
         {/* Pointer */}
         <polygon
@@ -258,7 +283,12 @@ function Wheel({
         />
 
         {names.length > 0 ? (
-          <g style={{ transform: `rotate(${rotation}deg)`, transformOrigin: "300px 300px" }}>
+          <g
+            style={{
+              transform: `rotate(${rotation}deg)`,
+              transformOrigin: "300px 300px",
+            }}
+          >
             {names.map((name, idx) => {
               const sliceAngle = 360 / names.length;
               const angle = sliceAngle * idx;
@@ -268,7 +298,11 @@ function Wheel({
               const y = 300 + textRadius * Math.sin(radians);
               const radialAngle = angle + sliceAngle / 2 - 90;
               const isWinner = idx === currentWinningIndex;
-              const { fontSize: sliceFontSize, lines } = getSliceTextProps(name, sliceAngle, textRadius);
+              const { fontSize: sliceFontSize, lines } = getSliceTextProps(
+                name,
+                sliceAngle,
+                textRadius,
+              );
 
               return (
                 <g key={name}>
@@ -279,7 +313,8 @@ function Wheel({
                     />
                   )}
                   <line
-                    x1={300} y1={300}
+                    x1={300}
+                    y1={300}
                     x2={300 + 240 * Math.cos(((angle - 90) * Math.PI) / 180)}
                     y2={300 + 240 * Math.sin(((angle - 90) * Math.PI) / 180)}
                     stroke="rgba(100, 200, 255, 0.25)"
@@ -288,7 +323,11 @@ function Wheel({
                   <text
                     x={x}
                     // Slight downward offset so text sits nicer in the slice
-                    y={y - ((lines.length - 1) / 2) * sliceFontSize + sliceFontSize * 0.2}
+                    y={
+                      y -
+                      ((lines.length - 1) / 2) * sliceFontSize +
+                      sliceFontSize * 0.2
+                    }
                     fill={isWinner ? "#40e8ff" : "rgba(200, 235, 255, 0.9)"}
                     fontSize={sliceFontSize}
                     textAnchor="middle"
@@ -298,7 +337,9 @@ function Wheel({
                     style={isWinner ? { fontWeight: "bold" } : {}}
                   >
                     {lines.map((line, i) => (
-                      <tspan key={i} x={x} dy={i === 0 ? 0 : sliceFontSize}>{line}</tspan>
+                      <tspan key={i} x={x} dy={i === 0 ? 0 : sliceFontSize}>
+                        {line}
+                      </tspan>
                     ))}
                   </text>
                 </g>
@@ -306,7 +347,14 @@ function Wheel({
             })}
           </g>
         ) : (
-          <text x="300" y="300" textAnchor="middle" alignmentBaseline="middle" fontSize="32" fill="rgba(180, 220, 255, 0.7)">
+          <text
+            x="300"
+            y="300"
+            textAnchor="middle"
+            alignmentBaseline="middle"
+            fontSize="32"
+            fill="rgba(180, 220, 255, 0.7)"
+          >
             Add names to start
           </text>
         )}
