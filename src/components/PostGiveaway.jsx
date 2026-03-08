@@ -7,6 +7,15 @@ export default function PostGiveaway({
 }) {
   return (
     <div className="post-giveaway-panel">
+      {statusMessage && (
+        <div
+          className={`post-giveaway-status post-giveaway-status-${statusTone}`}
+          aria-live="polite"
+        >
+          {statusMessage}
+        </div>
+      )}
+
       <button
         type="button"
         className="names-btn primary post-giveaway-btn"
@@ -16,12 +25,6 @@ export default function PostGiveaway({
         <span>Submit</span>
         <span>Giveaway</span>
       </button>
-
-      {statusMessage && (
-        <div className={`post-giveaway-status post-giveaway-status-${statusTone}`}>
-          {statusMessage}
-        </div>
-      )}
     </div>
   );
 }
