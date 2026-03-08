@@ -78,3 +78,17 @@ The `/sync` endpoints hit the GW2 API and persist enriched data locally. Subsequ
 | `GuildStash`         | A guild's stash, contains a set of item stacks              |
 | `GuildStashItemStack`| A stack of items in a specific stash tab                    |
 | `Item`               | GW2 item with enriched data (name, type, rarity, icon, wiki image) |
+
+---
+
+## Game Entities Relationship Diagram
+
+```text
+User
+ └── creates ──> Game
+                   │
+                   ├── has ──> GameParticipant ── optionally linked to ──> User / GuildMember
+                   │
+                   ├── has ──> GamePrize ──> Item
+                   │
+                   └── has ──> GameResult ── links ──> GameParticipant + Item + quantity + wonAt
