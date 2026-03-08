@@ -31,10 +31,12 @@ function buildAggregatedItemLinks(items) {
   const aggregated = new Map();
 
   items.forEach((item) => {
+    const currentCount = typeof item.count === "number" ? item.count : 0;
+    if (currentCount <= 0) return;
+
     const baseLink = item.chat_link || item.name || "";
     if (!baseLink) return;
 
-    const currentCount = typeof item.count === "number" ? item.count : 0;
     if (aggregated.has(baseLink)) {
       const entry = aggregated.get(baseLink);
       entry.totalCount += currentCount;
