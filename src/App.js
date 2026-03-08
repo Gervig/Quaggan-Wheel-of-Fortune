@@ -48,6 +48,7 @@ function AppContent() {
   const [input, setInput] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [winnerIndex, setWinnerIndex] = useState(null);
+  const [winnerNameSnapshot, setWinnerNameSnapshot] = useState("");
   const [showWinnerMenu, setShowWinnerMenu] = useState(false);
   const [muted, setMuted] = useState(false);
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
@@ -78,7 +79,7 @@ function AppContent() {
 
   const assignedItemCounts = buildAssignedItemCounts(winners);
   const availableItems = buildAvailableItems(stashItems, assignedItemCounts);
-  const currentWinnerName = winnerIndex !== null ? names[winnerIndex] ?? "" : "";
+  const currentWinnerName = winnerNameSnapshot;
   const assigningWinner = winners.find((winner) => winner.id === assigningWinnerId) || null;
 
   // When navigating to /register, default to showing the register form
@@ -100,11 +101,13 @@ function AppContent() {
   const handleSpin = ({ spins, duration }) => {
     setSpinning({ spins, duration });
     setWinnerIndex(null);
+    setWinnerNameSnapshot("");
     setShowWinnerMenu(false);
   };
 
   const handleSpinEnd = (winner) => {
     setWinnerIndex(winner);
+    setWinnerNameSnapshot(names[winner] ?? "");
     setShowWinnerMenu(true);
     setSpinning(false);
   };
@@ -112,6 +115,7 @@ function AppContent() {
   const handleCloseWinnerMenu = () => {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
+    setWinnerNameSnapshot("");
   };
 
   const addWinnerEntry = (name) => {
@@ -243,6 +247,7 @@ function AppContent() {
   const handleSpinAgain = () => {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
+    setWinnerNameSnapshot("");
     setTimeout(() => {
       // Pass empty object — Wheel will use settings context for defaults
       handleSpin({});
@@ -259,6 +264,7 @@ function AppContent() {
       setNames(newNames);
       setShowWinnerMenu(false);
       setWinnerIndex(null);
+      setWinnerNameSnapshot("");
       setTimeout(() => {
         handleSpin({});
       }, 200);
