@@ -519,6 +519,9 @@
   align-items: center;
   justify-content: center;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
 }
 
 .winner-remove-btn {
@@ -531,6 +534,14 @@
   right: -8px;
   bottom: -8px;
   z-index: 2;
+}
+
+.winner-card:hover .winner-remove-btn,
+.winner-card:focus-within .winner-remove-btn,
+.winner-item-slot-shell:hover .winner-item-clear-btn,
+.winner-item-slot-shell:focus-within .winner-item-clear-btn {
+  opacity: 1;
+  pointer-events: auto;
 }
 
 .winner-card-name {
