@@ -125,7 +125,6 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
           <div>
             <div className="login-logged-row">
               <span>
-                Logged in:{" "}
                 <Link to={`/users/${username}`}>
                   <strong>{username}</strong>
                 </Link>
