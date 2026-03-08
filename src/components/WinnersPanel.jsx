@@ -34,36 +34,45 @@ function getPreviewImage(item, wikiThumbs) {
 export default function WinnersPanel({
   winners,
   nameSuggestions,
-  availableItems,
+  assigningWinnerId,
   onAddWinner,
-  onAssignItem,
+  onStartAssignItem,
+  onCancelAssignItem,
   onRemoveWinner,
   onRemoveWinnerItem,
   disabled,
 }) {
   const [nameInput, setNameInput] = useState("");
-  const [assigningWinnerId, setAssigningWinnerId] = useState(null);
-  const [assignMenuRect, setAssignMenuRect] = useState(null);
-  const [itemQuery, setItemQuery] = useState("");
+  const [isSuggestionsOpen, setIsSuggestionsOpen] = useState(false);
+  const [suggestionsRect, setSuggestionsRect] = useState(null);
   const [hoveredItem, setHoveredItem] = useState(null);
   const [hoveredRect, setHoveredRect] = useState(null);
   const [inspectedItem, setInspectedItem] = useState(null);
   const [wikiThumbs, setWikiThumbs] = useState({});
   const [wikiLoading, setWikiLoading] = useState({});
-  const assignPopoverRef = useRef(null);
-
-  const availableItemOptions = useMemo(() => {
-    const query = itemQuery.trim().toLowerCase();
-    return availableItems
-      .filter((item) => item.count > 0)
-      .filter((item) => !query || item.name?.toLowerCase().includes(query))
-      .sort((left, right) => (left.name || "").localeCompare(right.name || ""));
-  }, [availableItems, itemQuery]);
+  const addFormRef = useRef(null);
+  const addInputWrapRef = useRef(null);
+  const suggestionsRef = useRef(null);
 
   const uniqueSuggestions = useMemo(
     () => Array.from(new Set(nameSuggestions.map((name) => name.trim()).filter(Boolean))),
     [nameSuggestions],
   );
+
+  const visibleSuggestions = useMemo(() => {
+    const query = nameInput.trim().toLowerCase();
+    const unmatchedNames = uniqueSuggestions.filter(
+      (name) => !winners.some((winner) => winner.name.trim().toLowerCase() === name.toLowerCase()),
+    );
+
+    if (!query) {
+      return unmatchedNames.slice(0, 6);
+    }
+
+    return unmatchedNames
+      .filter((name) => name.toLowerCase().includes(query))
+      .slice(0, 6);
+  }, [nameInput, uniqueSuggestions, winners]);
 
   const assignedItems = useMemo(
     () => winners.map((winner) => winner.item).filter(Boolean),
@@ -76,20 +85,42 @@ export default function WinnersPanel({
   const hasCircularInspectNavigation = assignedItems.length > 1 && inspectedIndex !== -1;
 
   useEffect(() => {
-    if (!assigningWinnerId) return undefined;
-
     const handleClickAway = (event) => {
-      if (assignPopoverRef.current?.contains(event.target)) return;
-      if (event.target?.closest?.("[data-winner-assign-trigger='true']")) return;
-      setAssigningWinnerId(null);
-      setAssignMenuRect(null);
+      if (addFormRef.current?.contains(event.target)) return;
+      if (suggestionsRef.current?.contains(event.target)) return;
+      setIsSuggestionsOpen(false);
     };
 
     document.addEventListener("mousedown", handleClickAway);
     return () => {
       document.removeEventListener("mousedown", handleClickAway);
     };
-  }, [assigningWinnerId]);
+  }, []);
+
+  useEffect(() => {
+    if (!isSuggestionsOpen || !addInputWrapRef.current) return undefined;
+
+    const updateRect = () => {
+      const rect = addInputWrapRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      setSuggestionsRect({
+        left: rect.left,
+        top: rect.top,
+        width: rect.width,
+        viewportHeight: window.innerHeight,
+      });
+    };
+
+    updateRect();
+
+    window.addEventListener("resize", updateRect);
+    window.addEventListener("scroll", updateRect, true);
+
+    return () => {
+      window.removeEventListener("resize", updateRect);
+      window.removeEventListener("scroll", updateRect, true);
+    };
+  }, [isSuggestionsOpen]);
 
   useEffect(() => {
     const wikiTarget = hoveredItem || inspectedItem;
@@ -124,20 +155,16 @@ export default function WinnersPanel({
     if (!trimmed) return;
     onAddWinner(trimmed);
     setNameInput("");
+    setIsSuggestionsOpen(false);
   };
 
-  const openAssignMenu = (winnerId, event) => {
+  const openAssignMenu = (winnerId) => {
     if (disabled) return;
-    setAssigningWinnerId(winnerId);
-    setAssignMenuRect(event.currentTarget.getBoundingClientRect());
-    setItemQuery("");
-  };
-
-  const handleAssign = (winnerId, item) => {
-    onAssignItem(winnerId, item);
-    setAssigningWinnerId(null);
-    setAssignMenuRect(null);
-    setItemQuery("");
+    if (assigningWinnerId === winnerId) {
+      onCancelAssignItem?.();
+      return;
+    }
+    onStartAssignItem?.(winnerId);
   };
 
   const handleHoverEnter = (item, event) => {
@@ -169,44 +196,26 @@ export default function WinnersPanel({
     navigator.clipboard.writeText(link);
   };
 
+  const handleSuggestionClick = (name) => {
+    onAddWinner(name);
+    setNameInput("");
+    setIsSuggestionsOpen(false);
+  };
+
   return (
     <div className="winners-panel">
-      <div className="winners-panel-header">
-        <div>
-          <h2>Winners</h2>
-          <p className="winners-panel-subtitle">
-            Track who won and assign stash items without losing hover inspect.
-          </p>
-        </div>
-        <form className="winners-add-form" onSubmit={handleSubmit}>
-          <input
-            type="text"
-            value={nameInput}
-            onChange={(event) => setNameInput(event.target.value)}
-            placeholder="Add winner name"
-            list="winner-name-suggestions"
-            className="login-input winners-add-input"
-            disabled={disabled}
-          />
-          <datalist id="winner-name-suggestions">
-            {uniqueSuggestions.map((name) => (
-              <option key={name} value={name} />
-            ))}
-          </datalist>
-          <button type="submit" className="names-btn primary" disabled={disabled || !nameInput.trim()}>
-            Add Winner
-          </button>
-        </form>
-      </div>
+      <div className="winners-inline-row">
+        <div className="winners-inline-title">Winners</div>
 
-      <div className="winners-strip">
-        {winners.length === 0 ? (
-          <div className="winners-empty-state">
-            No winners tracked yet. Add one manually or use Remove &amp; spin again from the winner menu.
-          </div>
-        ) : (
-          winners.map((winner) => {
+        <div className="winners-strip">
+          {winners.length === 0 ? (
+            <div className="winners-empty-state">
+              Add a winner or use Remove &amp; spin again.
+            </div>
+          ) : (
+            winners.map((winner) => {
             const assignedItem = winner.item;
+            const isAssigningThisWinner = assigningWinnerId === winner.id;
             return (
               <div key={winner.id} className="winner-card">
                 <button
@@ -247,84 +256,77 @@ export default function WinnersPanel({
                       <button
                         type="button"
                         className="names-btn secondary winner-change-btn"
-                        data-winner-assign-trigger="true"
-                        onClick={(event) => openAssignMenu(winner.id, event)}
+                        onClick={() => openAssignMenu(winner.id)}
                         disabled={disabled}
                       >
-                        Change
+                        {isAssigningThisWinner ? "Cancel" : "Change"}
                       </button>
                     </div>
                   ) : (
                     <button
                       type="button"
-                      className="winner-item-slot winner-item-slot-empty"
-                      data-winner-assign-trigger="true"
-                      onClick={(event) => openAssignMenu(winner.id, event)}
+                      className={`winner-item-slot winner-item-slot-empty ${isAssigningThisWinner ? "winner-item-slot-active" : ""}`}
+                      onClick={() => openAssignMenu(winner.id)}
                       disabled={disabled}
                     >
-                      +
+                      {isAssigningThisWinner ? "Pick" : "+"}
                     </button>
+                  )}
+                  {isAssigningThisWinner && (
+                    <div className="winner-assign-inline-hint">Pick from Items</div>
                   )}
                 </div>
               </div>
             );
           })
-        )}
+          )}
+
+          <form ref={addFormRef} className="winners-inline-add" onSubmit={handleSubmit}>
+            <div ref={addInputWrapRef} className="winners-inline-add-input-wrap">
+              <input
+                type="text"
+                value={nameInput}
+                onChange={(event) => {
+                  setNameInput(event.target.value);
+                  setIsSuggestionsOpen(true);
+                }}
+                onFocus={() => setIsSuggestionsOpen(true)}
+                placeholder="Add winner name"
+                className="login-input winners-add-input"
+                disabled={disabled}
+              />
+            </div>
+            <button type="submit" className="names-btn primary winners-add-btn" disabled={disabled || !nameInput.trim()}>
+              Add
+            </button>
+          </form>
+        </div>
       </div>
 
-      {assigningWinnerId !== null && assignMenuRect &&
+      {isSuggestionsOpen && visibleSuggestions.length > 0 && suggestionsRect &&
         createPortal(
           <div
-            ref={assignPopoverRef}
-            className="winner-assign-popover"
+            ref={suggestionsRef}
+            className="winners-suggestions-list"
             style={{
-              left: Math.max(assignMenuRect.left - 40, 16),
-              top: assignMenuRect.bottom + 10,
+              position: "fixed",
+              left: suggestionsRect.left,
+              bottom: suggestionsRect.viewportHeight - suggestionsRect.top + 6,
+              width: suggestionsRect.width,
+              maxHeight: Math.max(56, suggestionsRect.top - 16),
             }}
           >
-            <div className="winner-assign-title">Assign Item</div>
-            <input
-              type="text"
-              value={itemQuery}
-              onChange={(event) => setItemQuery(event.target.value)}
-              placeholder="Filter items"
-              className="login-input"
-              style={{ marginBottom: 10 }}
-              autoFocus
-            />
-
-            <div className="winner-assign-list">
-              {availableItemOptions.length === 0 ? (
-                <div className="winner-assign-empty">No available items match this filter.</div>
-              ) : (
-                availableItemOptions.map((item) => (
-                  <button
-                    key={`${item.id}-${item.count}`}
-                    type="button"
-                    className="winner-assign-option"
-                    onClick={() => handleAssign(assigningWinnerId, item)}
-                  >
-                    <img src={item.icon} alt="" className="winner-assign-option-icon" />
-                    <span className="winner-assign-option-name">{item.name}</span>
-                    <span className="winner-assign-option-count">x{item.count}</span>
-                  </button>
-                ))
-              )}
-            </div>
-
-            <div className="winner-assign-actions">
+            {visibleSuggestions.map((name) => (
               <button
+                key={name}
                 type="button"
-                className="names-btn secondary"
-                onClick={() => {
-                  setAssigningWinnerId(null);
-                  setAssignMenuRect(null);
-                  setItemQuery("");
-                }}
+                className="winners-suggestion-btn"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => handleSuggestionClick(name)}
               >
-                Close
+                {name}
               </button>
-            </div>
+            ))}
           </div>,
           document.body,
         )}

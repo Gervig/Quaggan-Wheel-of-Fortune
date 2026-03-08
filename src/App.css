@@ -410,54 +410,51 @@
   margin-top: 24px;
 }
 
+.winner-assignment-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 10, 30, 0.68);
+  backdrop-filter: blur(3px);
+  z-index: 1001;
+}
+
 .winners-panel {
-  width: min(640px, 100%);
-  margin-top: 22px;
-  padding: 18px 20px;
+  width: min(760px, calc(100vw - 80px));
+  margin-top: 16px;
+  padding: 10px 14px;
   border-radius: 18px;
   background: rgba(15, 28, 58, 0.78);
   border: 2px solid rgba(90, 170, 235, 0.22);
   box-shadow: 0 12px 36px rgba(0, 0, 0, 0.34);
   color: #e0f7fa;
   box-sizing: border-box;
+  position: relative;
+  z-index: 1002;
 }
 
-.winners-panel h2 {
-  margin: 0;
-}
-
-.winners-panel-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-
-.winners-panel-subtitle {
-  margin: 6px 0 0;
-  color: rgba(214, 232, 255, 0.72);
-  font-size: 13px;
-  line-height: 1.4;
-}
-
-.winners-add-form {
+.winners-inline-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: min(320px, 100%);
+  gap: 14px;
+  min-height: 92px;
 }
 
-.winners-add-input {
-  margin-bottom: 0;
+.winners-inline-title {
+  flex: 0 0 auto;
+  font-size: 18px;
+  font-weight: 800;
+  align-self: flex-start;
+  padding-top: 6px;
 }
 
 .winners-strip {
+  flex: 1 1 auto;
   display: flex;
-  gap: 14px;
+  align-items: center;
+  gap: 10px;
   overflow-x: auto;
   overflow-y: visible;
-  padding: 4px 2px 10px;
+  padding: 2px 2px 6px;
   scrollbar-width: thin;
   scrollbar-color: rgba(64, 200, 255, 0.8) rgba(3, 10, 30, 0.95);
 }
@@ -478,8 +475,8 @@
 }
 
 .winners-empty-state {
-  min-height: 114px;
-  width: 100%;
+  min-height: 54px;
+  min-width: 220px;
   border-radius: 14px;
   border: 1px dashed rgba(128, 195, 255, 0.35);
   background: rgba(10, 20, 44, 0.7);
@@ -487,24 +484,25 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 20px;
+  padding: 10px 14px;
   color: rgba(214, 232, 255, 0.74);
   box-sizing: border-box;
+  font-size: 13px;
 }
 
 .winner-card {
   position: relative;
-  width: 132px;
-  min-width: 132px;
+  width: 108px;
+  min-width: 108px;
   border-radius: 16px;
-  padding: 14px 12px 12px;
+  padding: 10px 10px 9px;
   background: linear-gradient(180deg, rgba(8, 24, 50, 0.95), rgba(5, 16, 34, 0.94));
   border: 1px solid rgba(90, 170, 235, 0.24);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 10px 24px rgba(0, 0, 0, 0.26);
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .winner-remove-btn,
@@ -538,7 +536,7 @@
 .winner-card-name {
   width: 100%;
   padding-right: 18px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   text-align: center;
   overflow: hidden;
@@ -551,7 +549,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
 }
 
 .winner-item-slot-shell {
@@ -559,13 +557,13 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .winner-item-slot {
-  width: 78px;
-  height: 78px;
-  border-radius: 14px;
+  width: 62px;
+  height: 62px;
+  border-radius: 12px;
   border: 2px solid rgba(90, 170, 235, 0.35);
   background: rgba(12, 26, 48, 0.96);
   display: flex;
@@ -575,6 +573,11 @@
   color: #d8f4ff;
   transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.winner-item-slot-active {
+  border-color: rgba(255, 214, 102, 0.85);
+  box-shadow: 0 0 0 2px rgba(255, 214, 102, 0.18), 0 8px 20px rgba(0, 0, 0, 0.22);
 }
 
 .winner-item-slot:hover:not(:disabled) {
@@ -589,7 +592,7 @@
 }
 
 .winner-item-slot-empty {
-  font-size: 34px;
+  font-size: 28px;
   font-weight: 300;
 }
 
@@ -598,87 +601,77 @@
 }
 
 .winner-item-image {
-  width: 58px;
-  height: 58px;
+  width: 44px;
+  height: 44px;
   object-fit: contain;
 }
 
 .winner-change-btn {
-  min-width: 90px;
+  min-width: 76px;
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
 
-.winner-assign-popover {
-  position: fixed;
+.winner-assign-inline-hint {
+  font-size: 11px;
+  font-weight: 700;
+  color: #ffd666;
+  letter-spacing: 0.03em;
+}
+
+.winners-inline-add {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 2px;
+}
+
+.winners-inline-add-input-wrap {
+  position: relative;
+  width: 208px;
+}
+
+.winners-add-input {
+  margin-bottom: 0;
+  min-height: 32px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.winners-add-btn {
+  white-space: nowrap;
+  padding-left: 12px;
+  padding-right: 12px;
+}
+
+.winners-suggestions-list {
+  position: absolute;
+  width: 100%;
+  max-height: 220px;
+  overflow-y: auto;
   z-index: 1200;
-  width: min(360px, calc(100vw - 32px));
-  background: rgba(10, 22, 44, 0.98);
-  border: 1px solid rgba(96, 177, 240, 0.34);
-  border-radius: 16px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45);
-  padding: 14px;
+  background: rgba(8, 22, 44, 0.98);
+  border: 1px solid rgba(96, 177, 240, 0.28);
+  border-radius: 12px;
+  box-shadow: 0 -16px 36px rgba(0, 0, 0, 0.4);
+  padding: 6px;
   box-sizing: border-box;
 }
 
-.winner-assign-title {
-  color: #f1fbff;
-  font-size: 15px;
-  font-weight: 700;
-  margin-bottom: 10px;
-}
-
-.winner-assign-list {
-  max-height: 260px;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-right: 2px;
-}
-
-.winner-assign-empty {
-  color: rgba(214, 232, 255, 0.72);
-  font-size: 13px;
-  padding: 10px 4px;
-}
-
-.winner-assign-option {
+.winners-suggestion-btn {
   width: 100%;
-  border: 1px solid rgba(96, 177, 240, 0.22);
-  border-radius: 12px;
-  background: rgba(15, 34, 62, 0.86);
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
   color: #effbff;
   padding: 8px 10px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 10px;
   text-align: left;
 }
 
-.winner-assign-option-name {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.winner-assign-option-count {
-  color: #9be7ff;
-  font-weight: 700;
-}
-
-.winner-assign-option-icon {
-  width: 28px;
-  height: 28px;
-  object-fit: contain;
-  flex-shrink: 0;
-}
-
-.winner-assign-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: 12px;
+.winners-suggestion-btn:hover {
+  background: rgba(20, 62, 112, 0.55);
 }
 
 .winner-hover-card {
@@ -952,11 +945,21 @@ body {
     margin: 16px auto;
   }
 
-  .winners-panel-header {
+  .winners-inline-row {
     flex-direction: column;
+    align-items: stretch;
+    min-height: 0;
   }
 
-  .winners-add-form {
+  .winners-inline-title {
+    align-self: flex-start;
+  }
+
+  .winners-inline-add {
+    width: 100%;
+  }
+
+  .winners-inline-add-input-wrap {
     width: 100%;
   }
 
@@ -981,6 +984,16 @@ body {
     margin-bottom: 8px;
   }
 
+  .winners-strip {
+    width: 100%;
+    gap: 10px;
+  }
+
+  .winner-card {
+    width: 120px;
+    min-width: 120px;
+  }
+
   .items-panel,
   .names-panel,
   .login-panel,
@@ -994,8 +1007,8 @@ body {
   }
 
   .winner-card {
-    width: 120px;
-    min-width: 120px;
+    width: 112px;
+    min-width: 112px;
   }
 
   .items-scroll-area,

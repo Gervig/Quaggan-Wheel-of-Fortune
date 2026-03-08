@@ -52,6 +52,14 @@ function AppContent() {
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [winners, setWinners] = useState([]);
+  const [assigningWinnerId, setAssigningWinnerId] = useState(null);
+  const [itemLabelFilters, setItemLabelFilters] = useState({
+    Skins: 1,
+    Tonics: 1,
+    Dyes: 0,
+    Precursors: 0,
+    "Crafting Materials": 0,
+  });
   const nextWinnerIdRef = useRef(1);
   const navigate = useNavigate();
   const location = useLocation();
@@ -69,6 +77,7 @@ function AppContent() {
   const assignedItemCounts = buildAssignedItemCounts(winners);
   const availableItems = buildAvailableItems(stashItems, assignedItemCounts);
   const currentWinnerName = winnerIndex !== null ? names[winnerIndex] ?? "" : "";
+  const assigningWinner = winners.find((winner) => winner.id === assigningWinnerId) || null;
 
   // When navigating to /register, default to showing the register form
   useEffect(() => {
@@ -107,6 +116,16 @@ function AppContent() {
     const trimmedName = name.trim();
     if (!trimmedName) return;
 
+    setNames((prev) => {
+      const matchIndex = prev.findIndex(
+        (entry) => entry.trim().toLowerCase() === trimmedName.toLowerCase(),
+      );
+
+      if (matchIndex === -1) return prev;
+
+      return prev.filter((_, index) => index !== matchIndex);
+    });
+
     setWinners((prev) => [
       ...prev,
       {
@@ -125,6 +144,7 @@ function AppContent() {
           : winner,
       ),
     );
+    setAssigningWinnerId(null);
   };
 
   const handleRemoveWinnerItem = (winnerId) => {
@@ -136,12 +156,24 @@ function AppContent() {
   };
 
   const handleRemoveWinnerEntry = (winnerId) => {
+    if (winnerId === assigningWinnerId) {
+      setAssigningWinnerId(null);
+    }
     setWinners((prev) => prev.filter((winner) => winner.id !== winnerId));
+  };
+
+  const handleStartAssignWinnerItem = (winnerId) => {
+    setAssigningWinnerId(winnerId);
+  };
+
+  const handleCancelAssignWinnerItem = () => {
+    setAssigningWinnerId(null);
   };
 
   const handleResetItems = () => {
     setStashItems(cloneItems(loadedItems));
     setWinners((prev) => prev.map((winner) => ({ ...winner, item: null })));
+    setAssigningWinnerId(null);
   };
 
   const handleRemoveItem = (itemId) => {
@@ -212,6 +244,12 @@ function AppContent() {
   return (
       <div className="app-container">
         <UnderwaterBackground />
+        {assigningWinner && (
+          <div
+            className="winner-assignment-overlay"
+            onClick={handleCancelAssignWinnerItem}
+          />
+        )}
         <Routes>
           <Route
             path="/"
@@ -224,12 +262,21 @@ function AppContent() {
                       username={username}
                       isIqMember={isIqMember}
                       items={availableItems}
+                      labelFilters={itemLabelFilters}
+                      setLabelFilters={setItemLabelFilters}
                       loadError={loadError}
                       loading={loading}
                       showSpinner={showSpinner}
+                      assignmentMode={!!assigningWinner}
+                      assignmentWinnerName={assigningWinner?.name || ""}
                       onRemoveItem={handleRemoveItem}
                       onDecrementItem={handleDecrementItem}
                       onIncrementItem={handleIncrementItem}
+                      onAssignItem={
+                        assigningWinner
+                          ? (item) => handleAssignWinnerItem(assigningWinner.id, item)
+                          : undefined
+                      }
                       onResetItems={handleResetItems}
                       onUpdateItems={loadItems}
                     />
@@ -256,9 +303,10 @@ function AppContent() {
                     <WinnersPanel
                       winners={winners}
                       nameSuggestions={names}
-                      availableItems={availableItems}
+                      assigningWinnerId={assigningWinnerId}
                       onAddWinner={addWinnerEntry}
-                      onAssignItem={handleAssignWinnerItem}
+                      onStartAssignItem={handleStartAssignWinnerItem}
+                      onCancelAssignItem={handleCancelAssignWinnerItem}
                       onRemoveWinner={handleRemoveWinnerEntry}
                       onRemoveWinnerItem={handleRemoveWinnerItem}
                       disabled={loading}
