@@ -12,7 +12,7 @@ export default function PostGiveaway({
       {isBusy && (
         <div className="post-giveaway-popup post-giveaway-popup-busy" aria-live="polite">
           <div className="post-giveaway-spinner-wrap">
-            <Spinner />
+            <Spinner compact size={68} />
           </div>
           <div className="post-giveaway-popup-text">Submitting giveaway</div>
         </div>
