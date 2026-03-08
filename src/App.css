@@ -606,6 +606,20 @@
   object-fit: contain;
 }
 
+.winner-item-count {
+  position: absolute;
+  right: 4px;
+  bottom: 3px;
+  background: rgba(0, 0, 0, 0.76);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 999px;
+  pointer-events: none;
+}
+
 .winner-change-btn {
   min-width: 76px;
   padding-top: 5px;

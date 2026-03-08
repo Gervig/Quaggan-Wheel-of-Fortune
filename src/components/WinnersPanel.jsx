@@ -251,6 +251,9 @@ export default function WinnersPanel({
                         onClick={() => setInspectedItem(assignedItem)}
                       >
                         <img src={assignedItem.icon} alt={assignedItem.name} className="winner-item-image" />
+                        {assignedItem.count > 1 && (
+                          <span className="winner-item-count">{assignedItem.count}</span>
+                        )}
                       </button>
 
                       <button
@@ -291,7 +294,7 @@ export default function WinnersPanel({
                   setIsSuggestionsOpen(true);
                 }}
                 onFocus={() => setIsSuggestionsOpen(true)}
-                placeholder="Add winner name"
+                placeholder="Enter a name"
                 className="login-input winners-add-input"
                 disabled={disabled}
               />

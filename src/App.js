@@ -18,6 +18,7 @@ import AdminPage from "./pages/AdminPage.jsx";
 import UserPage from "./pages/UserPage.jsx";
 import SettingsButton from "./components/SettingsButton.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
+import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 
@@ -28,7 +29,7 @@ const buildAssignedItemCounts = (winners) => {
 
   winners.forEach((winner) => {
     if (!winner.item?.id) return;
-    counts.set(winner.item.id, (counts.get(winner.item.id) || 0) + 1);
+    counts.set(winner.item.id, (counts.get(winner.item.id) || 0) + (winner.item.count || 1));
   });
 
   return counts;
@@ -53,6 +54,7 @@ function AppContent() {
   const [showSettings, setShowSettings] = useState(false);
   const [winners, setWinners] = useState([]);
   const [assigningWinnerId, setAssigningWinnerId] = useState(null);
+  const [pendingCraftingAssignment, setPendingCraftingAssignment] = useState(null);
   const [itemLabelFilters, setItemLabelFilters] = useState({
     Skins: 1,
     Tonics: 1,
@@ -136,15 +138,16 @@ function AppContent() {
     ]);
   };
 
-  const handleAssignWinnerItem = (winnerId, item) => {
+  const handleAssignWinnerItem = (winnerId, item, quantity = 1) => {
     setWinners((prev) =>
       prev.map((winner) =>
         winner.id === winnerId
-          ? { ...winner, item: { ...item, count: 1 } }
+          ? { ...winner, item: { ...item, count: quantity } }
           : winner,
       ),
     );
     setAssigningWinnerId(null);
+    setPendingCraftingAssignment(null);
   };
 
   const handleRemoveWinnerItem = (winnerId) => {
@@ -168,12 +171,33 @@ function AppContent() {
 
   const handleCancelAssignWinnerItem = () => {
     setAssigningWinnerId(null);
+    setPendingCraftingAssignment(null);
+  };
+
+  const handleAssignItemRequest = (item) => {
+    if (!assigningWinner) return;
+
+    const availableCount = item.count ?? 0;
+    if (availableCount <= 0) return;
+
+    if (item.type === "CraftingMaterial" && availableCount > 1) {
+      setPendingCraftingAssignment({
+        item,
+        quantity: availableCount,
+        winnerId: assigningWinner.id,
+      });
+      return;
+    }
+
+    const quantity = item.type === "CraftingMaterial" ? availableCount : 1;
+    handleAssignWinnerItem(assigningWinner.id, item, quantity);
   };
 
   const handleResetItems = () => {
     setStashItems(cloneItems(loadedItems));
     setWinners((prev) => prev.map((winner) => ({ ...winner, item: null })));
     setAssigningWinnerId(null);
+    setPendingCraftingAssignment(null);
   };
 
   const handleRemoveItem = (itemId) => {
@@ -250,6 +274,21 @@ function AppContent() {
             onClick={handleCancelAssignWinnerItem}
           />
         )}
+        <AssignmentAmountModal
+          visible={!!pendingCraftingAssignment}
+          itemName={pendingCraftingAssignment?.item?.name || "this item"}
+          maxQuantity={pendingCraftingAssignment?.item?.count || 1}
+          defaultQuantity={pendingCraftingAssignment?.quantity || 1}
+          onCancel={() => setPendingCraftingAssignment(null)}
+          onConfirm={(quantity) => {
+            if (!pendingCraftingAssignment) return;
+            handleAssignWinnerItem(
+              pendingCraftingAssignment.winnerId,
+              pendingCraftingAssignment.item,
+              quantity,
+            );
+          }}
+        />
         <Routes>
           <Route
             path="/"
@@ -274,7 +313,7 @@ function AppContent() {
                       onIncrementItem={handleIncrementItem}
                       onAssignItem={
                         assigningWinner
-                          ? (item) => handleAssignWinnerItem(assigningWinner.id, item)
+                          ? handleAssignItemRequest
                           : undefined
                       }
                       onResetItems={handleResetItems}
