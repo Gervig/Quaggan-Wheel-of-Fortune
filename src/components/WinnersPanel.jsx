@@ -245,24 +245,21 @@ export default function WinnersPanel({
 
                       <button
                         type="button"
-                        className="winner-item-slot winner-item-slot-filled"
+                        className={`winner-item-slot winner-item-slot-filled ${isAssigningThisWinner ? "winner-item-slot-active" : ""}`}
                         onMouseEnter={(event) => handleHoverEnter(assignedItem, event)}
                         onMouseLeave={handleHoverLeave}
-                        onClick={() => setInspectedItem(assignedItem)}
+                        onClick={() => openAssignMenu(winner.id)}
+                        onContextMenu={(event) => {
+                          event.preventDefault();
+                          setInspectedItem(assignedItem);
+                        }}
+                        disabled={disabled}
+                        title={isAssigningThisWinner ? "Cancel item selection" : "Click to change item"}
                       >
                         <img src={assignedItem.icon} alt={assignedItem.name} className="winner-item-image" />
                         {assignedItem.count > 1 && (
                           <span className="winner-item-count">{assignedItem.count}</span>
                         )}
-                      </button>
-
-                      <button
-                        type="button"
-                        className="names-btn secondary winner-change-btn"
-                        onClick={() => openAssignMenu(winner.id)}
-                        disabled={disabled}
-                      >
-                        {isAssigningThisWinner ? "Cancel" : "Change"}
                       </button>
                     </div>
                   ) : (
