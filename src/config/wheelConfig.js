@@ -23,6 +23,8 @@ export const DEFAULTS = {
 // --- HELPERS ---
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
+const EASING_EXPONENT = 10;
+const EASING_NORMALIZER = 1 - Math.pow(2, -EASING_EXPONENT);
 
 export const sanitizeSettings = (s) => {
   const d = DEFAULTS;
@@ -34,6 +36,40 @@ export const sanitizeSettings = (s) => {
   const crawlDurationMs = clamp(s?.crawlDurationMs ?? d.crawlDurationMs, b.crawlDuration.min, b.crawlDuration.max);
   const winnerDelayMs = clamp(s?.winnerDelayMs ?? d.winnerDelayMs, b.winnerDelay.min, b.winnerDelay.max);
   return { minSpins, maxSpins, minDurationMs, maxDurationMs, crawlDurationMs, winnerDelayMs };
+};
+
+export const getNormalizedSpinProgress = (t) => {
+  const normalizedTime = clamp(t, 0, 1);
+  return (1 - Math.pow(2, -EASING_EXPONENT * normalizedTime)) / EASING_NORMALIZER;
+};
+
+export const getNormalizedSpinVelocity = (t) => {
+  const normalizedTime = clamp(t, 0, 1);
+  return (
+    EASING_EXPONENT *
+    Math.log(2) *
+    Math.pow(2, -EASING_EXPONENT * normalizedTime)
+  ) / EASING_NORMALIZER;
+};
+
+export const getSpinMotionDurationMs = ({ durationMs, crawlDurationMs }) => {
+  return durationMs + crawlDurationMs;
+};
+
+export const getSpinSpeedRps = ({ spins, durationMs, crawlDurationMs, elapsedMs }) => {
+  const motionDurationMs = getSpinMotionDurationMs({ durationMs, crawlDurationMs });
+
+  if (motionDurationMs <= 0 || elapsedMs < 0 || elapsedMs > motionDurationMs) {
+    return 0;
+  }
+
+  const totalRotationDegrees = spins * 360;
+  const normalizedTime = elapsedMs / motionDurationMs;
+  const degreesPerMs =
+    (totalRotationDegrees * getNormalizedSpinVelocity(normalizedTime)) /
+    motionDurationMs;
+
+  return (degreesPerMs * 1000) / 360;
 };
 
 export const createRandomSpinParams = (settings) => {

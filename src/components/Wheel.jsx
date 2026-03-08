@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef, useCallback } from "react";
 import { fitText } from "../utils/textFitUtils";
 import { useWheelSettings } from "../context/WheelSettingsContext";
+import { getNormalizedSpinProgress } from "../config/wheelConfig";
 
 // TODO: make pointer its own component with extra logic such as animations, sounds, etc.
 
@@ -95,7 +96,6 @@ function Wheel({
         : settings.minDurationMs;
     const crawlMs = settings.crawlDurationMs;
     const totalTime = duration + crawlMs;
-    const easingNormalizer = 1 - Math.pow(2, -10);
 
     const startTime = performance.now();
 
@@ -108,7 +108,7 @@ function Wheel({
       // Normalize the exponential ease so t=1 lands exactly on the target.
       // Without this, the curve stops slightly short and the final assignment
       // below becomes a visible jump.
-      const eased = (1 - Math.pow(2, -10 * t)) / easingNormalizer;
+      const eased = getNormalizedSpinProgress(t);
       const current = startRotation + totalRotation * eased;
 
       setRotation(current);
