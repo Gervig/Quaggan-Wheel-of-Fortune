@@ -8,6 +8,12 @@ const SLIDER_FIELDS = [
   { key: "minDurationMs",   label: "Min Duration",     bounds: BOUNDS.duration,      unit: "ms" },
   { key: "maxDurationMs",   label: "Max Duration",     bounds: BOUNDS.duration,      unit: "ms" },
   { key: "crawlDurationMs", label: "Crawl Duration",   bounds: BOUNDS.crawlDuration, unit: "ms" },
+  {
+    key: "decelerationCoefficient",
+    label: "Deceleration Coefficient",
+    bounds: BOUNDS.decelerationCoefficient,
+    unit: "",
+  },
   { key: "winnerDelayMs",   label: "Winner Delay",     bounds: BOUNDS.winnerDelay,   unit: "ms" },
   {
     key: "spinSoundMuteDurationMs",

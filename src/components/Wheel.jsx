@@ -95,6 +95,7 @@ function Wheel({
         ? spinning.duration
         : settings.minDurationMs;
     const crawlMs = settings.crawlDurationMs;
+    const decelerationCoefficient = settings.decelerationCoefficient;
     const spinSoundMuteDurationMs = settings.spinSoundMuteDurationMs;
     const totalTime = duration + crawlMs;
 
@@ -109,7 +110,7 @@ function Wheel({
       // Normalize the exponential ease so t=1 lands exactly on the target.
       // Without this, the curve stops slightly short and the final assignment
       // below becomes a visible jump.
-      const eased = getNormalizedSpinProgress(t);
+      const eased = getNormalizedSpinProgress(t, decelerationCoefficient);
       const current = startRotation + totalRotation * eased;
 
       setRotation(current);
