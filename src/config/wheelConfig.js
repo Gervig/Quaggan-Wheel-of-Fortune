@@ -6,7 +6,7 @@
 export const BOUNDS = {
   spinCount:     { min: 3,    max: 20,   step: 1    },  // full rotations
   duration:      { min: 2000, max: 12000, step: 500  },  // ms (fast phase)
-  crawlDuration: { min: 500,  max: 6000, step: 500  },  // ms (slow roll at end)
+  crawlDuration: { min: 500,  max: 8000, step: 500  },  // ms (slow roll at end)
   winnerDelay:   { min: 0,    max: 2000, step: 100  },  // ms pause before menu
   spinSoundMuteDuration: { min: 0, max: 18000, step: 100 }, // ms of muted pointer sound at spin start
 };
