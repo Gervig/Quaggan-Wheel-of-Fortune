@@ -5,23 +5,20 @@
 // --- BOUNDS (hard limits for settings UI sliders) ---
 export const BOUNDS = {
   spinCount:     { min: 3,    max: 20,   step: 1    },  // full rotations
-  duration:      { min: 0, max: 1000, step: 500  },  // ms (fast phase)
-  crawlDuration: { min: 0,  max: 20000, step: 500  },  // ms (slow roll at end)
-  decelerationCoefficient: { min: 2, max: 10, step: 0.1 }, // higher = more aggressive slowdown near the end
+  duration:      { min: 1000,  max: 20000, step: 500  },  // ms (total spin time)
+  decelerationCoefficient: { min: 1.5, max: 5, step: 0.1 }, // higher = more aggressive slowdown near the end
   winnerDelay:   { min: 0,    max: 2000, step: 100  },  // ms pause before menu
   spinSoundMuteDuration: { min: 0, max: 18000, step: 100 }, // ms of muted pointer sound at spin start
 };
 
 // --- DEFAULTS ---
 export const DEFAULTS = {
-  minSpins: 5,
+  minSpins: 3,
   maxSpins: 10,
-  minDurationMs: 0,
-  maxDurationMs: 500,
-  minCrawlDurationMs: 15000,  // extra seconds of slow rolling at the end
-  maxCrawlDurationMs: 20000,
-  decelerationCoefficient: 5,
-  winnerDelayMs: 200,     // pause before winner menu opens
+  minDurationMs: 10000,
+  maxDurationMs: 20000,
+  decelerationCoefficient: 3,
+  winnerDelayMs: 0,     // pause before winner menu opens
   spinSoundMuteDurationMs: 2000,
 };
 
@@ -29,9 +26,8 @@ export const DEFAULTS = {
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
 
-export const getMaxSpinSoundMuteDurationMs = ({ maxDurationMs, maxCrawlDurationMs, crawlDurationMs }) => {
-  const resolvedMaxCrawlDurationMs = maxCrawlDurationMs ?? crawlDurationMs ?? DEFAULTS.maxCrawlDurationMs;
-  return getSpinMotionDurationMs({ durationMs: maxDurationMs, crawlDurationMs: resolvedMaxCrawlDurationMs });
+export const getMaxSpinSoundMuteDurationMs = ({ maxDurationMs }) => {
+  return getSpinMotionDurationMs({ durationMs: maxDurationMs });
 };
 
 export const sanitizeSettings = (s) => {
@@ -39,18 +35,16 @@ export const sanitizeSettings = (s) => {
   const b = BOUNDS;
   const minSpins = clamp(s?.minSpins ?? d.minSpins, b.spinCount.min, b.spinCount.max);
   const maxSpins = clamp(s?.maxSpins ?? d.maxSpins, minSpins, b.spinCount.max);
-  const minDurationMs = clamp(s?.minDurationMs ?? d.minDurationMs, b.duration.min, b.duration.max);
-  const maxDurationMs = clamp(s?.maxDurationMs ?? d.maxDurationMs, minDurationMs, b.duration.max);
-  const fallbackCrawlDurationMs = s?.crawlDurationMs ?? d.minCrawlDurationMs;
-  const minCrawlDurationMs = clamp(
-    s?.minCrawlDurationMs ?? fallbackCrawlDurationMs,
-    b.crawlDuration.min,
-    b.crawlDuration.max,
+  const fallbackDurationMs = s?.crawlDurationMs ?? d.minDurationMs;
+  const minDurationMs = clamp(
+    s?.minCrawlDurationMs ?? s?.minDurationMs ?? fallbackDurationMs,
+    b.duration.min,
+    b.duration.max,
   );
-  const maxCrawlDurationMs = clamp(
-    s?.maxCrawlDurationMs ?? fallbackCrawlDurationMs,
-    minCrawlDurationMs,
-    b.crawlDuration.max,
+  const maxDurationMs = clamp(
+    s?.maxCrawlDurationMs ?? s?.maxDurationMs ?? fallbackDurationMs,
+    minDurationMs,
+    b.duration.max,
   );
   const decelerationCoefficient = clamp(
     s?.decelerationCoefficient ?? d.decelerationCoefficient,
@@ -58,7 +52,7 @@ export const sanitizeSettings = (s) => {
     b.decelerationCoefficient.max,
   );
   const winnerDelayMs = clamp(s?.winnerDelayMs ?? d.winnerDelayMs, b.winnerDelay.min, b.winnerDelay.max);
-  const maxSpinSoundMuteDurationMs = getMaxSpinSoundMuteDurationMs({ maxDurationMs, maxCrawlDurationMs });
+  const maxSpinSoundMuteDurationMs = getMaxSpinSoundMuteDurationMs({ maxDurationMs });
   const spinSoundMuteDurationMs = clamp(
     s?.spinSoundMuteDurationMs ?? d.spinSoundMuteDurationMs,
     b.spinSoundMuteDuration.min,
@@ -69,8 +63,6 @@ export const sanitizeSettings = (s) => {
     maxSpins,
     minDurationMs,
     maxDurationMs,
-    minCrawlDurationMs,
-    maxCrawlDurationMs,
     decelerationCoefficient,
     winnerDelayMs,
     spinSoundMuteDurationMs,
@@ -89,18 +81,17 @@ export const getNormalizedSpinVelocity = (t, decelerationCoefficient = DEFAULTS.
   return curvePower * Math.pow(1 - normalizedTime, curvePower - 1);
 };
 
-export const getSpinMotionDurationMs = ({ durationMs, crawlDurationMs }) => {
-  return durationMs + crawlDurationMs;
+export const getSpinMotionDurationMs = ({ durationMs }) => {
+  return durationMs;
 };
 
 export const getSpinSpeedRps = ({
   spins,
   durationMs,
-  crawlDurationMs,
   elapsedMs,
   decelerationCoefficient = DEFAULTS.decelerationCoefficient,
 }) => {
-  const motionDurationMs = getSpinMotionDurationMs({ durationMs, crawlDurationMs });
+  const motionDurationMs = getSpinMotionDurationMs({ durationMs });
 
   if (motionDurationMs <= 0 || elapsedMs < 0 || elapsedMs > motionDurationMs) {
     return 0;
@@ -118,7 +109,6 @@ export const getSpinSpeedRps = ({
 export const createRandomSpinParams = (settings) => {
   const s = sanitizeSettings(settings);
   const duration = Math.random() * (s.maxDurationMs - s.minDurationMs) + s.minDurationMs;
-  const crawlDurationMs = Math.random() * (s.maxCrawlDurationMs - s.minCrawlDurationMs) + s.minCrawlDurationMs;
   const spins = Math.floor(Math.random() * (s.maxSpins - s.minSpins + 1)) + s.minSpins;
-  return { spins, duration, crawlDurationMs };
+  return { spins, duration };
 };

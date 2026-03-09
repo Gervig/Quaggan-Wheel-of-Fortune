@@ -21,12 +21,11 @@ const buildProfile = ({
   color,
   spins,
   durationMs,
-  crawlDurationMs,
   decelerationCoefficient,
   winnerDelayMs,
   spinSoundMuteDurationMs,
 }) => {
-  const motionDurationMs = getSpinMotionDurationMs({ durationMs, crawlDurationMs });
+  const motionDurationMs = getSpinMotionDurationMs({ durationMs });
   const winnerFoundMs = motionDurationMs + winnerDelayMs;
   const soundStartsMs = spinSoundMuteDurationMs < motionDurationMs
     ? spinSoundMuteDurationMs
@@ -41,7 +40,6 @@ const buildProfile = ({
       speedRps: getSpinSpeedRps({
         spins,
         durationMs,
-        crawlDurationMs,
         decelerationCoefficient,
         elapsedMs,
       }),
@@ -62,7 +60,6 @@ const buildProfile = ({
         : getSpinSpeedRps({
             spins,
             durationMs,
-            crawlDurationMs,
             decelerationCoefficient,
             elapsedMs: soundStartsMs,
           }),
@@ -84,7 +81,6 @@ export default function WheelSettingsGraph({ settings }) {
     color: "#78c6ff",
     spins: safeSettings.minSpins,
     durationMs: safeSettings.maxDurationMs,
-    crawlDurationMs: safeSettings.maxCrawlDurationMs,
     decelerationCoefficient: safeSettings.decelerationCoefficient,
     winnerDelayMs: safeSettings.winnerDelayMs,
     spinSoundMuteDurationMs: safeSettings.spinSoundMuteDurationMs,
@@ -94,7 +90,6 @@ export default function WheelSettingsGraph({ settings }) {
     color: "#5af2bf",
     spins: safeSettings.maxSpins,
     durationMs: safeSettings.minDurationMs,
-    crawlDurationMs: safeSettings.minCrawlDurationMs,
     decelerationCoefficient: safeSettings.decelerationCoefficient,
     winnerDelayMs: safeSettings.winnerDelayMs,
     spinSoundMuteDurationMs: safeSettings.spinSoundMuteDurationMs,
