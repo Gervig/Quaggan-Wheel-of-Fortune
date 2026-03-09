@@ -16,13 +16,13 @@ export const BOUNDS = {
 export const DEFAULTS = {
   minSpins: 5,
   maxSpins: 10,
-  minDurationMs: 500,
-  maxDurationMs: 1000,
-  minCrawlDurationMs: 10000,  // extra seconds of slow rolling at the end
+  minDurationMs: 0,
+  maxDurationMs: 500,
+  minCrawlDurationMs: 15000,  // extra seconds of slow rolling at the end
   maxCrawlDurationMs: 20000,
   decelerationCoefficient: 5,
   winnerDelayMs: 200,     // pause before winner menu opens
-  spinSoundMuteDurationMs: 1000,
+  spinSoundMuteDurationMs: 2000,
 };
 
 // --- HELPERS ---
