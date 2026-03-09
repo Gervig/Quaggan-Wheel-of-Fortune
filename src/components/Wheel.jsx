@@ -14,6 +14,23 @@ function Wheel({
   showWinnerMenu,
   muted,
 }) {
+  const getSliceOffset = (sliceAngle, edgeBiasEnabled) => {
+    const edgeInset = sliceAngle * 0.075;
+    const safeSpan = sliceAngle - edgeInset * 2;
+
+    if (!edgeBiasEnabled || safeSpan <= 0) {
+      return edgeInset + Math.random() * safeSpan;
+    }
+
+    const edgeZoneWidth = safeSpan * 0.22;
+    const distanceFromEdge = Math.random() * edgeZoneWidth;
+    const favorStartEdge = Math.random() < 0.5;
+
+    return favorStartEdge
+      ? edgeInset + distanceFromEdge
+      : sliceAngle - edgeInset - distanceFromEdge;
+  };
+
   const [rotation, setRotation] = useState(0);
   const rotationRef = useRef(0);
   const animationRef = useRef();
@@ -81,7 +98,7 @@ function Wheel({
     const startNorm = ((startRotation % 360) + 360) % 360;
     const sliceStart = 360 - (winner * sliceAngle - 90);
 
-    const randomOffset = Math.random() * sliceAngle * 0.85 + sliceAngle * 0.075;
+    const randomOffset = getSliceOffset(sliceAngle, settings.edgeBias);
     const winnerAngle = sliceStart - randomOffset;
 
     let delta = winnerAngle - startNorm;
@@ -94,9 +111,9 @@ function Wheel({
       spinning && typeof spinning.duration === "number"
         ? spinning.duration
         : settings.minDurationMs;
-    const crawlMs = settings.crawlDurationMs;
+    const decelerationCoefficient = settings.decelerationCoefficient;
     const spinSoundMuteDurationMs = settings.spinSoundMuteDurationMs;
-    const totalTime = duration + crawlMs;
+    const totalTime = duration;
 
     const startTime = performance.now();
 
@@ -106,10 +123,7 @@ function Wheel({
       const elapsed = now - startTime;
       const t = Math.min(elapsed / totalTime, 1);
 
-      // Normalize the exponential ease so t=1 lands exactly on the target.
-      // Without this, the curve stops slightly short and the final assignment
-      // below becomes a visible jump.
-      const eased = getNormalizedSpinProgress(t);
+      const eased = getNormalizedSpinProgress(t, decelerationCoefficient);
       const current = startRotation + totalRotation * eased;
 
       setRotation(current);

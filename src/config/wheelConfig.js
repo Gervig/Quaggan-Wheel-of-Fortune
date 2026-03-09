@@ -5,31 +5,30 @@
 // --- BOUNDS (hard limits for settings UI sliders) ---
 export const BOUNDS = {
   spinCount:     { min: 3,    max: 20,   step: 1    },  // full rotations
-  duration:      { min: 2000, max: 12000, step: 500  },  // ms (fast phase)
-  crawlDuration: { min: 500,  max: 6000, step: 500  },  // ms (slow roll at end)
+  duration:      { min: 1000,  max: 20000, step: 500  },  // ms (total spin time)
+  decelerationCoefficient: { min: 1.5, max: 5, step: 0.1 }, // higher = more aggressive slowdown near the end
   winnerDelay:   { min: 0,    max: 2000, step: 100  },  // ms pause before menu
   spinSoundMuteDuration: { min: 0, max: 18000, step: 100 }, // ms of muted pointer sound at spin start
 };
 
 // --- DEFAULTS ---
 export const DEFAULTS = {
-  minSpins: 5,
+  minSpins: 3,
   maxSpins: 10,
-  minDurationMs: 4000,
-  maxDurationMs: 8000,
-  crawlDurationMs: 3000,  // extra seconds of slow rolling at the end
-  winnerDelayMs: 600,     // pause before winner menu opens
-  spinSoundMuteDurationMs: 1000,
+  minDurationMs: 10000,
+  maxDurationMs: 20000,
+  decelerationCoefficient: 3,
+  edgeBias: false,
+  winnerDelayMs: 0,     // pause before winner menu opens
+  spinSoundMuteDurationMs: 2000,
 };
 
 // --- HELPERS ---
 
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);
-const EASING_EXPONENT = 10;
-const EASING_NORMALIZER = 1 - Math.pow(2, -EASING_EXPONENT);
 
-export const getMaxSpinSoundMuteDurationMs = ({ maxDurationMs, crawlDurationMs }) => {
-  return getSpinMotionDurationMs({ durationMs: maxDurationMs, crawlDurationMs });
+export const getMaxSpinSoundMuteDurationMs = ({ maxDurationMs }) => {
+  return getSpinMotionDurationMs({ durationMs: maxDurationMs });
 };
 
 export const sanitizeSettings = (s) => {
@@ -37,11 +36,25 @@ export const sanitizeSettings = (s) => {
   const b = BOUNDS;
   const minSpins = clamp(s?.minSpins ?? d.minSpins, b.spinCount.min, b.spinCount.max);
   const maxSpins = clamp(s?.maxSpins ?? d.maxSpins, minSpins, b.spinCount.max);
-  const minDurationMs = clamp(s?.minDurationMs ?? d.minDurationMs, b.duration.min, b.duration.max);
-  const maxDurationMs = clamp(s?.maxDurationMs ?? d.maxDurationMs, minDurationMs, b.duration.max);
-  const crawlDurationMs = clamp(s?.crawlDurationMs ?? d.crawlDurationMs, b.crawlDuration.min, b.crawlDuration.max);
+  const fallbackDurationMs = s?.crawlDurationMs ?? d.minDurationMs;
+  const minDurationMs = clamp(
+    s?.minCrawlDurationMs ?? s?.minDurationMs ?? fallbackDurationMs,
+    b.duration.min,
+    b.duration.max,
+  );
+  const maxDurationMs = clamp(
+    s?.maxCrawlDurationMs ?? s?.maxDurationMs ?? fallbackDurationMs,
+    minDurationMs,
+    b.duration.max,
+  );
+  const decelerationCoefficient = clamp(
+    s?.decelerationCoefficient ?? d.decelerationCoefficient,
+    b.decelerationCoefficient.min,
+    b.decelerationCoefficient.max,
+  );
+  const edgeBias = Boolean(s?.edgeBias ?? d.edgeBias);
   const winnerDelayMs = clamp(s?.winnerDelayMs ?? d.winnerDelayMs, b.winnerDelay.min, b.winnerDelay.max);
-  const maxSpinSoundMuteDurationMs = getMaxSpinSoundMuteDurationMs({ maxDurationMs, crawlDurationMs });
+  const maxSpinSoundMuteDurationMs = getMaxSpinSoundMuteDurationMs({ maxDurationMs });
   const spinSoundMuteDurationMs = clamp(
     s?.spinSoundMuteDurationMs ?? d.spinSoundMuteDurationMs,
     b.spinSoundMuteDuration.min,
@@ -52,32 +65,36 @@ export const sanitizeSettings = (s) => {
     maxSpins,
     minDurationMs,
     maxDurationMs,
-    crawlDurationMs,
+    decelerationCoefficient,
+    edgeBias,
     winnerDelayMs,
     spinSoundMuteDurationMs,
   };
 };
 
-export const getNormalizedSpinProgress = (t) => {
+export const getNormalizedSpinProgress = (t, decelerationCoefficient = DEFAULTS.decelerationCoefficient) => {
   const normalizedTime = clamp(t, 0, 1);
-  return (1 - Math.pow(2, -EASING_EXPONENT * normalizedTime)) / EASING_NORMALIZER;
+  const curvePower = Math.max(decelerationCoefficient, 1.0001);
+  return 1 - Math.pow(1 - normalizedTime, curvePower);
 };
 
-export const getNormalizedSpinVelocity = (t) => {
+export const getNormalizedSpinVelocity = (t, decelerationCoefficient = DEFAULTS.decelerationCoefficient) => {
   const normalizedTime = clamp(t, 0, 1);
-  return (
-    EASING_EXPONENT *
-    Math.log(2) *
-    Math.pow(2, -EASING_EXPONENT * normalizedTime)
-  ) / EASING_NORMALIZER;
+  const curvePower = Math.max(decelerationCoefficient, 1.0001);
+  return curvePower * Math.pow(1 - normalizedTime, curvePower - 1);
 };
 
-export const getSpinMotionDurationMs = ({ durationMs, crawlDurationMs }) => {
-  return durationMs + crawlDurationMs;
+export const getSpinMotionDurationMs = ({ durationMs }) => {
+  return durationMs;
 };
 
-export const getSpinSpeedRps = ({ spins, durationMs, crawlDurationMs, elapsedMs }) => {
-  const motionDurationMs = getSpinMotionDurationMs({ durationMs, crawlDurationMs });
+export const getSpinSpeedRps = ({
+  spins,
+  durationMs,
+  elapsedMs,
+  decelerationCoefficient = DEFAULTS.decelerationCoefficient,
+}) => {
+  const motionDurationMs = getSpinMotionDurationMs({ durationMs });
 
   if (motionDurationMs <= 0 || elapsedMs < 0 || elapsedMs > motionDurationMs) {
     return 0;
@@ -86,7 +103,7 @@ export const getSpinSpeedRps = ({ spins, durationMs, crawlDurationMs, elapsedMs 
   const totalRotationDegrees = spins * 360;
   const normalizedTime = elapsedMs / motionDurationMs;
   const degreesPerMs =
-    (totalRotationDegrees * getNormalizedSpinVelocity(normalizedTime)) /
+    (totalRotationDegrees * getNormalizedSpinVelocity(normalizedTime, decelerationCoefficient)) /
     motionDurationMs;
 
   return (degreesPerMs * 1000) / 360;

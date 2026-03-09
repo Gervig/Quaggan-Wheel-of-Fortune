@@ -21,11 +21,11 @@ const buildProfile = ({
   color,
   spins,
   durationMs,
-  crawlDurationMs,
+  decelerationCoefficient,
   winnerDelayMs,
   spinSoundMuteDurationMs,
 }) => {
-  const motionDurationMs = getSpinMotionDurationMs({ durationMs, crawlDurationMs });
+  const motionDurationMs = getSpinMotionDurationMs({ durationMs });
   const winnerFoundMs = motionDurationMs + winnerDelayMs;
   const soundStartsMs = spinSoundMuteDurationMs < motionDurationMs
     ? spinSoundMuteDurationMs
@@ -40,7 +40,7 @@ const buildProfile = ({
       speedRps: getSpinSpeedRps({
         spins,
         durationMs,
-        crawlDurationMs,
+        decelerationCoefficient,
         elapsedMs,
       }),
     });
@@ -60,7 +60,7 @@ const buildProfile = ({
         : getSpinSpeedRps({
             spins,
             durationMs,
-            crawlDurationMs,
+            decelerationCoefficient,
             elapsedMs: soundStartsMs,
           }),
     peakSpeedRps: points.reduce((maxSpeed, point) => Math.max(maxSpeed, point.speedRps), 0),
@@ -81,7 +81,7 @@ export default function WheelSettingsGraph({ settings }) {
     color: "#78c6ff",
     spins: safeSettings.minSpins,
     durationMs: safeSettings.maxDurationMs,
-    crawlDurationMs: safeSettings.crawlDurationMs,
+    decelerationCoefficient: safeSettings.decelerationCoefficient,
     winnerDelayMs: safeSettings.winnerDelayMs,
     spinSoundMuteDurationMs: safeSettings.spinSoundMuteDurationMs,
   });
@@ -90,7 +90,7 @@ export default function WheelSettingsGraph({ settings }) {
     color: "#5af2bf",
     spins: safeSettings.maxSpins,
     durationMs: safeSettings.minDurationMs,
-    crawlDurationMs: safeSettings.crawlDurationMs,
+    decelerationCoefficient: safeSettings.decelerationCoefficient,
     winnerDelayMs: safeSettings.winnerDelayMs,
     spinSoundMuteDurationMs: safeSettings.spinSoundMuteDurationMs,
   });
@@ -116,6 +116,7 @@ export default function WheelSettingsGraph({ settings }) {
           <div style={styles.title}>Spin Preview</div>
           <div style={styles.subtitle}>
             Speed over time for the slowest and fastest spins your current settings allow.
+            Deceleration coefficient: {safeSettings.decelerationCoefficient.toFixed(1)}.
           </div>
         </div>
       </div>
