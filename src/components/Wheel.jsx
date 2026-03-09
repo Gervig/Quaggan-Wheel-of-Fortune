@@ -14,6 +14,23 @@ function Wheel({
   showWinnerMenu,
   muted,
 }) {
+  const getSliceOffset = (sliceAngle, edgeBiasEnabled) => {
+    const edgeInset = sliceAngle * 0.075;
+    const safeSpan = sliceAngle - edgeInset * 2;
+
+    if (!edgeBiasEnabled || safeSpan <= 0) {
+      return edgeInset + Math.random() * safeSpan;
+    }
+
+    const edgeZoneWidth = safeSpan * 0.22;
+    const distanceFromEdge = Math.random() * edgeZoneWidth;
+    const favorStartEdge = Math.random() < 0.5;
+
+    return favorStartEdge
+      ? edgeInset + distanceFromEdge
+      : sliceAngle - edgeInset - distanceFromEdge;
+  };
+
   const [rotation, setRotation] = useState(0);
   const rotationRef = useRef(0);
   const animationRef = useRef();
@@ -81,7 +98,7 @@ function Wheel({
     const startNorm = ((startRotation % 360) + 360) % 360;
     const sliceStart = 360 - (winner * sliceAngle - 90);
 
-    const randomOffset = Math.random() * sliceAngle * 0.85 + sliceAngle * 0.075;
+    const randomOffset = getSliceOffset(sliceAngle, settings.edgeBias);
     const winnerAngle = sliceStart - randomOffset;
 
     let delta = winnerAngle - startNorm;

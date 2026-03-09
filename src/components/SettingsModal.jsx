@@ -25,6 +25,14 @@ const SLIDER_FIELDS = [
   },
 ];
 
+const TOGGLE_FIELDS = [
+  {
+    key: "edgeBias",
+    label: "Edge Bias",
+    helperText: "Favor landing near slice edges for more suspenseful finishes.",
+  },
+];
+
 export default function SettingsModal({ visible, onClose }) {
   const { settings, setSettings, resetSettings } = useWheelSettings();
 
@@ -32,6 +40,10 @@ export default function SettingsModal({ visible, onClose }) {
     const nextValue = event.target.value;
     if (nextValue === "") return;
     setSettings({ [key]: Number(nextValue) });
+  };
+
+  const handleToggleChange = (key) => (event) => {
+    setSettings({ [key]: event.target.checked });
   };
 
   if (!visible) return null;
@@ -74,6 +86,23 @@ export default function SettingsModal({ visible, onClose }) {
                 </div>
               );
             })}
+
+            {TOGGLE_FIELDS.map(({ key, label, helperText }) => (
+              <div key={key} style={styles.toggleRow}>
+                <label style={styles.toggleLabel}>
+                  <div style={styles.toggleTextBlock}>
+                    <span style={styles.label}>{label}</span>
+                    {helperText && <span style={styles.helperText}>{helperText}</span>}
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(settings[key])}
+                    onChange={handleToggleChange(key)}
+                    style={styles.checkbox}
+                  />
+                </label>
+              </div>
+            ))}
           </div>
 
           <WheelSettingsGraph settings={settings} />
@@ -148,6 +177,27 @@ const styles = {
     flexDirection: "column",
     gap: 2,
   },
+  toggleRow: {
+    display: "flex",
+    flexDirection: "column",
+    paddingTop: 4,
+  },
+  toggleLabel: {
+    display: "flex",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    gap: 16,
+    fontSize: 13,
+    fontWeight: 600,
+    color: "#ccc",
+    cursor: "pointer",
+  },
+  toggleTextBlock: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 2,
+    flex: 1,
+  },
   helperText: {
     fontSize: 11,
     color: "#7f93ad",
@@ -168,6 +218,14 @@ const styles = {
     width: "100%",
     accentColor: "#5a9cff",
     cursor: "pointer",
+  },
+  checkbox: {
+    width: 18,
+    height: 18,
+    marginTop: 2,
+    accentColor: "#5a9cff",
+    cursor: "pointer",
+    flexShrink: 0,
   },
   boundsRow: {
     display: "flex",

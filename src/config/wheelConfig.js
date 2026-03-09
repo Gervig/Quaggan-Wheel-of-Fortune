@@ -18,6 +18,7 @@ export const DEFAULTS = {
   minDurationMs: 10000,
   maxDurationMs: 20000,
   decelerationCoefficient: 3,
+  edgeBias: false,
   winnerDelayMs: 0,     // pause before winner menu opens
   spinSoundMuteDurationMs: 2000,
 };
@@ -51,6 +52,7 @@ export const sanitizeSettings = (s) => {
     b.decelerationCoefficient.min,
     b.decelerationCoefficient.max,
   );
+  const edgeBias = Boolean(s?.edgeBias ?? d.edgeBias);
   const winnerDelayMs = clamp(s?.winnerDelayMs ?? d.winnerDelayMs, b.winnerDelay.min, b.winnerDelay.max);
   const maxSpinSoundMuteDurationMs = getMaxSpinSoundMuteDurationMs({ maxDurationMs });
   const spinSoundMuteDurationMs = clamp(
@@ -64,6 +66,7 @@ export const sanitizeSettings = (s) => {
     minDurationMs,
     maxDurationMs,
     decelerationCoefficient,
+    edgeBias,
     winnerDelayMs,
     spinSoundMuteDurationMs,
   };
