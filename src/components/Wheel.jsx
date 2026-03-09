@@ -94,7 +94,10 @@ function Wheel({
       spinning && typeof spinning.duration === "number"
         ? spinning.duration
         : settings.minDurationMs;
-    const crawlMs = settings.crawlDurationMs;
+    const crawlMs =
+      spinning && typeof spinning.crawlDurationMs === "number"
+        ? spinning.crawlDurationMs
+        : settings.minCrawlDurationMs;
     const decelerationCoefficient = settings.decelerationCoefficient;
     const spinSoundMuteDurationMs = settings.spinSoundMuteDurationMs;
     const totalTime = duration + crawlMs;
