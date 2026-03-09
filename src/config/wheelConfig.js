@@ -17,7 +17,7 @@ export const DEFAULTS = {
   maxSpins: 10,
   minDurationMs: 4000,
   maxDurationMs: 8000,
-  crawlDurationMs: 3000,  // extra seconds of slow rolling at the end
+  crawlDurationMs: 4000,  // extra seconds of slow rolling at the end
   winnerDelayMs: 600,     // pause before winner menu opens
   spinSoundMuteDurationMs: 1000,
 };
