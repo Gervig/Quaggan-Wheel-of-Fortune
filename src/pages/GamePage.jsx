@@ -5,6 +5,7 @@ import facade from "../services/qwof/apiFacade";
 import NavigationRow from "../components/NavigationRow.jsx";
 import Spinner from "../components/Spinner.jsx";
 import ItemSelectWindow from "../components/ItemSelectWindow.jsx";
+import QuagganEmoji from "../components/QuagganEmoji.jsx";
 
 function getGameId(game) {
   const candidates = [game?.id, game?.gameId, game?.ID];
@@ -386,33 +387,39 @@ function GamePage() {
           ) : null}
 
           {error ? (
-            <pre
-              className="register-error"
-              style={{
-                whiteSpace: "pre-wrap",
-                marginTop: 8,
-                background: "rgba(120, 20, 20, 0.5)",
-                padding: 10,
-                borderRadius: 10,
-              }}
-            >
-              {error}
-            </pre>
+            <>
+              <pre
+                className="register-error"
+                style={{
+                  whiteSpace: "pre-wrap",
+                  marginTop: 8,
+                  background: "rgba(120, 20, 20, 0.5)",
+                  padding: 10,
+                  borderRadius: 10,
+                }}
+              >
+                {error}
+              </pre>
+              <QuagganEmoji type="failure" />
+            </>
           ) : null}
 
           {message && !error ? (
-            <div
-              className="login-help-text"
-              style={{
-                marginTop: 8,
-                padding: 10,
-                borderRadius: 10,
-                background: "rgba(0, 74, 110, 0.42)",
-                color: "#b9f1ff",
-              }}
-            >
-              {message}
-            </div>
+            <>
+              <div
+                className="login-help-text"
+                style={{
+                  marginTop: 8,
+                  padding: 10,
+                  borderRadius: 10,
+                  background: "rgba(0, 74, 110, 0.42)",
+                  color: "#b9f1ff",
+                }}
+              >
+                {message}
+              </div>
+              <QuagganEmoji type="success" />
+            </>
           ) : null}
 
           {!loading ? (

@@ -5,6 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import Spinner from "../components/Spinner.jsx";
 import NavigationRow from "../components/NavigationRow.jsx";
 import DeleteConfirmationWindow from "../components/DeleteConfirmationWindow.jsx";
+import QuagganEmoji from "../components/QuagganEmoji.jsx";
 
 const rarityColors = {
   Basic: "#dce7ef",
@@ -161,18 +162,21 @@ function HistoryTab({
       ) : null}
 
       {historyError ? (
-        <pre
-          className="register-error"
-          style={{
-            whiteSpace: "pre-wrap",
-            marginTop: 8,
-            background: "rgba(120, 20, 20, 0.5)",
-            padding: 10,
-            borderRadius: 10,
-          }}
-        >
-          {historyError}
-        </pre>
+        <>
+          <pre
+            className="register-error"
+            style={{
+              whiteSpace: "pre-wrap",
+              marginTop: 8,
+              background: "rgba(120, 20, 20, 0.5)",
+              padding: 10,
+              borderRadius: 10,
+            }}
+          >
+            {historyError}
+          </pre>
+          <QuagganEmoji type="failure" />
+        </>
       ) : null}
 
       {!historyLoading && !historyError && historyGames.length === 0 ? (
@@ -437,36 +441,42 @@ function SyncTab({
       )}
 
       {error && (
-        <pre
-          className="register-error"
-          style={{
-            whiteSpace: "pre-wrap",
-            marginTop: 8,
-            background: "rgba(120, 20, 20, 0.5)",
-            padding: 8,
-            borderRadius: 6,
-          }}
-        >
-          {error}
-        </pre>
+        <>
+          <pre
+            className="register-error"
+            style={{
+              whiteSpace: "pre-wrap",
+              marginTop: 8,
+              background: "rgba(120, 20, 20, 0.5)",
+              padding: 8,
+              borderRadius: 6,
+            }}
+          >
+            {error}
+          </pre>
+          <QuagganEmoji type="failure" />
+        </>
       )}
 
       {result && !error && (
-        <pre
-          className="login-help-text"
-          style={{
-            whiteSpace: "pre-wrap",
-            marginTop: 8,
-            background: "rgba(0, 40, 80, 0.6)",
-            padding: 8,
-            borderRadius: 6,
-            maxHeight: 260,
-            overflowY: "auto",
-            fontSize: 13,
-          }}
-        >
-          {result}
-        </pre>
+        <>
+          <pre
+            className="login-help-text"
+            style={{
+              whiteSpace: "pre-wrap",
+              marginTop: 8,
+              background: "rgba(0, 40, 80, 0.6)",
+              padding: 8,
+              borderRadius: 6,
+              maxHeight: 260,
+              overflowY: "auto",
+              fontSize: 13,
+            }}
+          >
+            {result}
+          </pre>
+          <QuagganEmoji type="success" />
+        </>
       )}
     </>
   );
@@ -485,6 +495,7 @@ function AdminPage() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [deleteTargetGame, setDeleteTargetGame] = useState(null);
+  const [deleteSucceeded, setDeleteSucceeded] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [deleteProcessing, setDeleteProcessing] = useState(false);
   const activeTab = location.pathname.endsWith("/sync") ? "sync" : "history";
@@ -579,7 +590,7 @@ function AdminPage() {
     try {
       await facade.deleteGame(gameId);
       await loadHistory();
-      setDeleteTargetGame(null);
+      setDeleteSucceeded(true);
     } catch (err) {
       const message = err?.fullError || err?.message || "Unknown error";
       setDeleteError(`Failed to delete game: ${message}`);
@@ -649,12 +660,18 @@ function AdminPage() {
         title={deleteTargetGame?.title || ""}
         processing={deleteProcessing}
         error={deleteError}
+        succeeded={deleteSucceeded}
         onCancel={() => {
           if (deleteProcessing) return;
           setDeleteError("");
           setDeleteTargetGame(null);
         }}
         onConfirm={handleDeleteGame}
+        onSuccessClose={() => {
+          setDeleteSucceeded(false);
+          setDeleteTargetGame(null);
+          setDeleteError("");
+        }}
       />
     </div>
   );

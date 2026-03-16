@@ -23,7 +23,8 @@ A REST API for the **Quaggan Wheel of Fortune** guild application, built with Ja
 | `api/secured/demo`                        | GET    | ✅      | Tests a user's token after login                   |
 | `api/gw2/account`                         | GET    | ❌      | Fetch GW2 account info for the authenticated user  |
 | `api/gw2/item/{id}`                       | GET    | ❌      | Fetch a single GW2 item by ID                      |
-| `api/gw2/guild/{id}/sync`                 | POST   | ❌      | Sync a guild from the GW2 API into the database    |
+| `api/gw2/item/{search}`                   | POST   | 🔒      | Fetch GW2 items by name (partial search)           |
+| `api/gw2/guild/{id}/sync`                 | POST   | 🔒      | Sync a guild from the GW2 API into the database    |
 | `api/gw2/guild/{id}/members/sync`         | POST   | 🔒      | Sync guild members from the GW2 API                |
 | `api/gw2/guild/{id}/stash/sync`           | POST   | 🔒      | Sync guild stash from the GW2 API                  |
 | `api/gw2/characters`                      | GET    | ❌      | Fetch GW2 characters for the authenticated user    |
@@ -36,6 +37,9 @@ A REST API for the **Quaggan Wheel of Fortune** guild application, built with Ja
 | `api/qwof/guild/{id}/ismember/{username}` | GET    | ✅      | Get a boolean for if a user is a member of a guild |
 | `api/qwof/game`                           | POST   | 🔒      | Save a finished game                               |
 | `api/qwof/game`                           | GET    | 🔒      | Get all finished games                             |
+| `api/qwof/game/{id}`                      | PUT    | 🔒      | Update a game by id                                |
+| `api/qwof/game/{id}`                      | DELETE | 🔒      | Delete a game by id                                |
+| `api/qwof/item`                           | GET    | ❌      | Get all items from QWOF API                        |
 
 ❌ = Not secured &nbsp;&nbsp; ✅ = User secured &nbsp;&nbsp; 🔒 = Leader / Admin secured
 
@@ -70,14 +74,18 @@ The `/sync` endpoints hit the GW2 API and persist enriched data locally. Subsequ
 
 ## Entity Overview
 
-| Entity               | Description                                                  |
-|:---------------------|:-------------------------------------------------------------|
-| `User`               | Registered app user with optional GW2 API key               |
-| `Guild`              | GW2 guild, synced from the GW2 API                          |
-| `GuildMember`        | GW2 guild membership row, linked to a `User` if registered  |
-| `GuildStash`         | A guild's stash, contains a set of item stacks              |
-| `GuildStashItemStack`| A stack of items in a specific stash tab                    |
-| `Item`               | GW2 item with enriched data (name, type, rarity, icon, wiki image) |
+| Entity                | Description                                                                                  |
+|:----------------------|:---------------------------------------------------------------------------------------------|
+| `User`                | Registered app user with optional GW2 API key                                               |
+| `Guild`               | GW2 guild, synced from the GW2 API                                                          |
+| `GuildMember`         | GW2 guild membership row, linked to a `User` if registered                                   |
+| `GuildStash`          | A guild's stash, contains a set of item stacks                                              |
+| `GuildStashItemStack` | A stack of items in a specific stash tab                                                   |
+| `Item`                | GW2 item with enriched data (name, type, rarity, icon, wiki image)                          |
+| `Game`                | A giveaway/game event, created by a `User`, with participants and prize results            |
+| `GameParticipant`     | Represents a participant in a `Game`, optionally linked to a `User` or `GuildMember`       |
+| `GamePrize`           | An item in a game's prize pool (stack size handled via `GameResult`)                        |
+| `GameResult`          | A participant's winning result in a `Game`, linking a `GameParticipant` to an `Item` with quantity and timestamp |
 
 ---
 
@@ -92,3 +100,45 @@ User
                    ├── has ──> GamePrize ──> Item
                    │
                    └── has ──> GameResult ── links ──> GameParticipant + Item + quantity + wonAt
+```
+
+### Create a Game (Submit a Giveaway Result)
+
+Creates a new giveaway/game and stores participants and winning results.
+
+**Endpoint**
+
+POST /api/qwof/game
+
+
+**Authentication**
+
+Requires a valid JWT token.
+
+Authorization: Bearer <token>
+
+---
+## Request Body
+
+```json
+{
+  "createdByUsername": "User 1",
+  "title": "Weekly Giveaway #1",
+  "participants": [
+    { "displayName": "User1" },
+    { "displayName": "User2" },
+    { "displayName": "User3" }
+  ],
+  "results": [
+    {
+      "participantName": "User3",
+      "itemId": 140,
+      "quantity": 2
+    },
+    {
+      "participantName": "User2",
+      "itemId": 25,
+      "quantity": 1
+    }
+  ]
+}

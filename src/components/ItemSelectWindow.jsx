@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import facade from "../services/qwof/apiFacade";
 import Spinner from "./Spinner.jsx";
+import QuagganEmoji from "./QuagganEmoji.jsx";
 import { filterItemsByLabels, labelDefs } from "../utils/itemFilters";
 
 const DEFAULT_LABEL_FILTERS = Object.fromEntries(labelDefs.map(({ key }) => [key, 0]));
@@ -295,18 +296,21 @@ export default function ItemSelectWindow({
             ) : null}
 
             {error ? (
-              <div
-                className="register-error"
-                style={{
-                  marginTop: 12,
-                  padding: 10,
-                  borderRadius: 10,
-                  background: "rgba(120, 20, 20, 0.38)",
-                  whiteSpace: "pre-wrap",
-                }}
-              >
-                {error}
-              </div>
+              <>
+                <div
+                  className="register-error"
+                  style={{
+                    marginTop: 12,
+                    padding: 10,
+                    borderRadius: 10,
+                    background: "rgba(120, 20, 20, 0.38)",
+                    whiteSpace: "pre-wrap",
+                  }}
+                >
+                  {error}
+                </div>
+                <QuagganEmoji type="failure" />
+              </>
             ) : null}
           </div>
 
