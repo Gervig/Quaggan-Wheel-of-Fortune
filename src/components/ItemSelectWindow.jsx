@@ -99,7 +99,7 @@ export default function ItemSelectWindow({
   }, [visible, mode]);
 
   useEffect(() => {
-    if (!visible || mode !== "item" || itemsLoaded || itemsLoading) return;
+    if (!visible || mode !== "item" || itemsLoaded) return;
 
     let cancelled = false;
 
@@ -128,7 +128,7 @@ export default function ItemSelectWindow({
     return () => {
       cancelled = true;
     };
-  }, [visible, mode, itemsLoaded, itemsLoading]);
+  }, [visible, mode, itemsLoaded]);
 
   if (!visible) return null;
 
