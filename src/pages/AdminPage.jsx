@@ -187,9 +187,7 @@ function HistoryTab({
             display: "flex",
             flexDirection: "column",
             gap: 16,
-            maxHeight: "68vh",
-            overflowY: "auto",
-            paddingRight: 4,
+            paddingBottom: 12,
           }}
         >
           {historyGames.map((game, index) => (
@@ -457,6 +455,32 @@ function AdminPage() {
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const activeTab = location.pathname.endsWith("/sync") ? "sync" : "history";
+
+  useEffect(() => {
+    const { documentElement, body } = document;
+    const previousHtmlOverflowX = documentElement.style.overflowX;
+    const previousHtmlOverflowY = documentElement.style.overflowY;
+    const previousHtmlHeight = documentElement.style.height;
+    const previousBodyOverflowX = body.style.overflowX;
+    const previousBodyOverflowY = body.style.overflowY;
+    const previousBodyHeight = body.style.height;
+
+    documentElement.style.overflowX = "hidden";
+    documentElement.style.overflowY = "auto";
+    documentElement.style.height = "auto";
+    body.style.overflowX = "hidden";
+    body.style.overflowY = "auto";
+    body.style.height = "auto";
+
+    return () => {
+      documentElement.style.overflowX = previousHtmlOverflowX;
+      documentElement.style.overflowY = previousHtmlOverflowY;
+      documentElement.style.height = previousHtmlHeight;
+      body.style.overflowX = previousBodyOverflowX;
+      body.style.overflowY = previousBodyOverflowY;
+      body.style.height = previousBodyHeight;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isLoggedIn) {
