@@ -47,6 +47,8 @@ const buildAvailableItems = (stashItems, assignedItemCounts) => {
   }));
 };
 
+const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial"]);
+
 const getUniqueParticipantNames = (names, winners) => {
   const seen = new Set();
 
@@ -209,7 +211,9 @@ function AppContent() {
     const availableCount = item.count ?? 0;
     if (availableCount <= 0) return;
 
-    if (item.type === "CraftingMaterial" && availableCount > 1) {
+    const itemType = String(item?.type || "").trim();
+
+    if (ITEM_TYPES_WITH_AMOUNT_PICKER.has(itemType) && availableCount > 1) {
       setPendingCraftingAssignment({
         item,
         quantity: availableCount,
@@ -218,7 +222,7 @@ function AppContent() {
       return;
     }
 
-    const quantity = item.type === "CraftingMaterial" ? availableCount : 1;
+    const quantity = ITEM_TYPES_WITH_AMOUNT_PICKER.has(itemType) ? availableCount : 1;
     handleAssignWinnerItem(assigningWinner.id, item, quantity);
   };
 
