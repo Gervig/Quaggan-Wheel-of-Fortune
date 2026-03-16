@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import facade from "../services/qwof/apiFacade";
 import Spinner from "./Spinner.jsx";
+import AssignmentAmountModal from "./AssignmentAmountModal.jsx";
 import QuagganEmoji from "./QuagganEmoji.jsx";
 import { filterItemsByLabels, labelDefs } from "../utils/itemFilters";
 
@@ -16,6 +17,8 @@ const rarityColors = {
   Ascended: "#ff7cf0",
   Legendary: "#bb7dff",
 };
+
+const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial"]);
 
 function mergeItems(existingItems, incomingItems) {
   const merged = new Map();
@@ -87,6 +90,7 @@ export default function ItemSelectWindow({
   const [gw2Loading, setGw2Loading] = useState(false);
   const [gw2Message, setGw2Message] = useState("");
   const [labelFilters, setLabelFilters] = useState(DEFAULT_LABEL_FILTERS);
+  const [pendingQuantityItem, setPendingQuantityItem] = useState(null);
   const deferredSearch = useDeferredValue(search);
 
   useEffect(() => {
@@ -96,6 +100,7 @@ export default function ItemSelectWindow({
     setGw2Message("");
     setSearch("");
     setLabelFilters(DEFAULT_LABEL_FILTERS);
+    setPendingQuantityItem(null);
   }, [visible, mode]);
 
   useEffect(() => {
@@ -180,8 +185,33 @@ export default function ItemSelectWindow({
     }
   };
 
+  const handleItemPick = (item) => {
+    const itemType = String(item?.type || "").trim();
+
+    if (ITEM_TYPES_WITH_AMOUNT_PICKER.has(itemType)) {
+      setPendingQuantityItem(item);
+      return;
+    }
+
+    onSelectItem(item, 1);
+  };
+
   return createPortal(
-    <div>
+    <>
+      <AssignmentAmountModal
+        visible={!!pendingQuantityItem}
+        itemName={pendingQuantityItem?.name || "this item"}
+        maxQuantity={250}
+        defaultQuantity={250}
+        zIndexBase={1450}
+        onCancel={() => setPendingQuantityItem(null)}
+        onConfirm={(quantity) => {
+          if (!pendingQuantityItem) return;
+          onSelectItem(pendingQuantityItem, quantity);
+          setPendingQuantityItem(null);
+        }}
+      />
+      <div>
       <div
         onClick={onClose}
         style={{
@@ -386,7 +416,7 @@ export default function ItemSelectWindow({
                       key={item.id}
                       type="button"
                       className="names-btn"
-                      onClick={() => onSelectItem(item)}
+                      onClick={() => handleItemPick(item)}
                       style={{
                         display: "grid",
                         gridTemplateColumns: "52px minmax(0, 1fr)",
@@ -463,7 +493,8 @@ export default function ItemSelectWindow({
           </div>
         </div>
       </div>
-    </div>,
+      </div>
+    </>,
     document.body,
   );
 }

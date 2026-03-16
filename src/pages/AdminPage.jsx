@@ -271,7 +271,7 @@ function HistoryTab({
                       className="names-btn secondary"
                       onClick={() => onUpdateGame(game)}
                     >
-                      Update
+                      Edit
                     </button>
                   ) : null}
                   {canManageGames && getGameId(game) ? (

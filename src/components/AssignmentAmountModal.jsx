@@ -8,6 +8,7 @@ export default function AssignmentAmountModal({
   defaultQuantity,
   onConfirm,
   onCancel,
+  zIndexBase = 1300,
 }) {
   const [quantity, setQuantity] = useState(defaultQuantity);
 
@@ -28,7 +29,7 @@ export default function AssignmentAmountModal({
           inset: 0,
           background: "rgba(2, 10, 30, 0.78)",
           backdropFilter: "blur(4px)",
-          zIndex: 1300,
+          zIndex: zIndexBase,
         }}
       />
 
@@ -39,7 +40,7 @@ export default function AssignmentAmountModal({
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          zIndex: 1301,
+          zIndex: zIndexBase + 1,
           pointerEvents: "none",
         }}
       >
@@ -58,10 +59,10 @@ export default function AssignmentAmountModal({
           }}
         >
           <div style={{ fontSize: 20, fontWeight: 800, marginBottom: 8, color: "#40e8ff" }}>
-            Assign Crafting Material
+            Choose Amount
           </div>
           <div style={{ fontSize: 14, lineHeight: 1.5, color: "rgba(214, 232, 255, 0.84)", marginBottom: 16 }}>
-            Choose how many of {itemName} to assign. The default is the full available stack.
+            Choose how many of {itemName} to use.
           </div>
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
@@ -101,7 +102,7 @@ export default function AssignmentAmountModal({
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
             <button className="names-btn secondary" onClick={onCancel}>Cancel</button>
-            <button className="names-btn primary" onClick={() => onConfirm(safeQuantity)}>Assign</button>
+            <button className="names-btn primary" onClick={() => onConfirm(safeQuantity)}>Confirm</button>
           </div>
         </div>
       </div>

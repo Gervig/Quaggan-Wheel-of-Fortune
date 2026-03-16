@@ -241,13 +241,13 @@ function GamePage() {
     setSelectionTarget(null);
   };
 
-  const handleSelectItem = (item) => {
+  const handleSelectItem = (item, quantity = 1) => {
     if (!selectionTarget?.resultLocalId) return;
 
     setResults((previous) =>
       previous.map((result) =>
         result.localId === selectionTarget.resultLocalId
-          ? { ...result, item }
+          ? { ...result, item, quantity: Math.max(1, Number(quantity) || 1) }
           : result,
       ),
     );
