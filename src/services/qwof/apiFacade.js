@@ -251,6 +251,26 @@ const getGames = () => {
   return fetch(BASE_URL + "qwof/game", options).then(handleHttpErrors);
 };
 
+const updateGame = (id, game) => {
+  const options = makeOptions("PUT", true, game);
+  return fetch(BASE_URL + `qwof/game/${id}`, options).then(handleHttpErrors);
+};
+
+const deleteGame = (id) => {
+  const options = makeOptions("DELETE", true);
+  return fetch(BASE_URL + `qwof/game/${id}`, options).then(handleHttpErrors);
+};
+
+const getItems = () => {
+  const options = makeOptions("GET", false);
+  return fetch(BASE_URL + "qwof/item", options).then(handleHttpErrors);
+};
+
+const searchGw2Items = (search) => {
+  const options = makeOptions("POST", true);
+  return fetch(BASE_URL + `gw2/item/${encodeURIComponent(search)}`, options).then(handleHttpErrors);
+};
+
 // --- Admin: GW2 guild sync endpoints ---
 const syncGuild = (id) => {
   const options = makeOptions("POST", true);
@@ -309,6 +329,10 @@ const facade = {
   setNickname,
   postGame,
   getGames,
+  updateGame,
+  deleteGame,
+  getItems,
+  searchGw2Items,
   syncGuild,
   syncGuildMembers,
   syncGuildStash,
