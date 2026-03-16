@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import facade from "../services/qwof/apiFacade";
 import NavigationRow from "../components/NavigationRow.jsx";
 import Spinner from "../components/Spinner.jsx";
+import QuagganEmoji from "../components/QuagganEmoji.jsx";
 
 function EyeIcon({ crossed = false }) {
   return (
@@ -250,8 +251,18 @@ function UserPage() {
               </p>
             </>
           )}
-          {error && <p className="register-error">{error}</p>}
-          {message && !error && <p className="login-help-text">{message}</p>}
+          {error && (
+            <>
+              <p className="register-error">{error}</p>
+              <QuagganEmoji type="failure" />
+            </>
+          )}
+          {message && !error && (
+            <>
+              <p className="login-help-text">{message}</p>
+              <QuagganEmoji type="success" />
+            </>
+          )}
 
           {!loading && (
             <>

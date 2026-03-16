@@ -16,6 +16,7 @@ import RegisterForm from "./components/RegisterForm.jsx";
 import UnderwaterBackground from "./components/UnderwaterBackground";
 import NavigationRow from "./components/NavigationRow.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import GamePage from "./pages/GamePage.jsx";
 import UserPage from "./pages/UserPage.jsx";
 import SettingsButton from "./components/SettingsButton.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
@@ -526,6 +527,7 @@ function AppContent() {
               </div>
             }
           />
+          <Route path="/game/:id" element={<GamePage />} />
           <Route path="/admin/*" element={<AdminPage />} />
           <Route path="/users/:username" element={<UserPage />} />
           {/* Future routes for account, etc. */}
