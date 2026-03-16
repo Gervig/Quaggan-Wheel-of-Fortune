@@ -22,6 +22,7 @@ import SettingsButton from "./components/SettingsButton.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
 import GiveawayTitleModal from "./components/GiveawayTitleModal.jsx";
+import ItemSelectWindow from "./components/ItemSelectWindow.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
@@ -74,6 +75,7 @@ function AppContent() {
   const [winners, setWinners] = useState([]);
   const [assigningWinnerId, setAssigningWinnerId] = useState(null);
   const [pendingCraftingAssignment, setPendingCraftingAssignment] = useState(null);
+  const [isAddItemWindowOpen, setIsAddItemWindowOpen] = useState(false);
   const [pendingGiveawayTitle, setPendingGiveawayTitle] = useState("");
   const [isGiveawayTitleModalOpen, setIsGiveawayTitleModalOpen] = useState(false);
   const [isSubmittingGiveaway, setIsSubmittingGiveaway] = useState(false);
@@ -267,6 +269,28 @@ function AppContent() {
     );
   };
 
+  const handleAddItemFromSelector = (selectedItem, quantity = 1) => {
+    if (!selectedItem?.id) return;
+
+    const normalizedCount = Math.max(1, Number(quantity) || 1);
+
+    setStashItems((previous) => {
+      const existingIndex = previous.findIndex((item) => String(item.id) === String(selectedItem.id));
+
+      if (existingIndex === -1) {
+        return [...previous, { ...selectedItem, count: normalizedCount }];
+      }
+
+      return previous.map((item, index) =>
+        index === existingIndex
+          ? { ...item, ...selectedItem, count: (item.count ?? 0) + normalizedCount }
+          : item,
+      );
+    });
+
+    setIsAddItemWindowOpen(false);
+  };
+
   // Spin again from winner menu
   const handleSpinAgain = () => {
     setShowWinnerMenu(false);
@@ -408,6 +432,16 @@ function AppContent() {
           onCancel={() => setIsGiveawayTitleModalOpen(false)}
           onConfirm={handleConfirmGiveawayTitle}
         />
+        <ItemSelectWindow
+          visible={isAddItemWindowOpen}
+          mode="item"
+          participants={[]}
+          selectedParticipantId=""
+          selectedItemId={null}
+          onClose={() => setIsAddItemWindowOpen(false)}
+          onSelectParticipant={() => {}}
+          onSelectItem={handleAddItemFromSelector}
+        />
         <Routes>
           <Route
             path="/"
@@ -437,6 +471,7 @@ function AppContent() {
                       }
                       onResetItems={handleResetItems}
                       onUpdateItems={loadItems}
+                      onAddItemRequest={() => setIsAddItemWindowOpen(true)}
                     />
                   </div>
                   <div className="center-panel">

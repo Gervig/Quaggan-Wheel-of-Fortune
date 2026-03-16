@@ -113,6 +113,7 @@ function ItemsPanel({
   onAssignItem,
   onResetItems,
   onUpdateItems,
+  onAddItemRequest,
 }) {
   const [hovered, setHovered] = useState(null);
   const [hoveredRect, setHoveredRect] = useState(null);
@@ -208,6 +209,10 @@ function ItemsPanel({
     await onUpdateItems?.();
     setPopup("Items updated from server!");
     setTimeout(() => setPopup(""), 1200);
+  };
+
+  const handleAddItem = () => {
+    onAddItemRequest?.();
   };
 
   const hoveredItem = filteredItems.find((i) => i.id === hovered) || null;
@@ -605,11 +610,12 @@ function ItemsPanel({
       <div
         style={{
           display: "flex",
-          justifyContent: "flex-start",
+          justifyContent: "space-between",
           alignItems: "center",
-          gap: 16,
-          marginTop: 28,
-          marginLeft: 32,
+          flexWrap: "wrap",
+          gap: 8,
+          marginTop: 12,
+          marginLeft: 0,
           width: "100%",
           position: "relative",
           zIndex: 1002,
@@ -618,22 +624,29 @@ function ItemsPanel({
         <button
           onClick={handleCopyLinks}
           className="names-btn primary"
-          style={{ fontSize: 16, padding: "10px 28px" }}
+          style={{ fontSize: 14, padding: "10px 12px", flex: "1 1 calc(50% - 8px)", minWidth: 130 }}
         >
           Copy Chat Links
         </button>
         <button
           onClick={handleReset}
           className="names-btn secondary"
-          style={{ fontSize: 16, padding: "10px 28px" }}
+          style={{ fontSize: 14, padding: "10px 12px", flex: "1 1 calc(50% - 8px)", minWidth: 130 }}
         >
           Reset
+        </button>
+        <button
+          onClick={handleAddItem}
+          className="names-btn primary"
+          style={{ fontSize: 14, padding: "10px 12px", flex: "1 1 calc(50% - 8px)", minWidth: 130 }}
+        >
+          Add item
         </button>
         {isLoggedIn && (
           <button
             onClick={handleUpdate}
             className="names-btn primary"
-            style={{ fontSize: 16, padding: "10px 28px" }}
+            style={{ fontSize: 14, padding: "10px 12px", flex: "1 1 calc(50% - 8px)", minWidth: 130 }}
           >
             Update
           </button>
