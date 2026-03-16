@@ -291,14 +291,14 @@ const makeOptions = (method, addToken, body) => {
   var opts = {
     method: method,
     headers: {
-      "Content-type": "application/json",
       Accept: "application/json",
     },
   };
   if (addToken && loggedIn()) {
     opts.headers["Authorization"] = `Bearer ${getToken()}`;
   }
-  if (body) {
+  if (body !== undefined) {
+    opts.headers["Content-type"] = "application/json";
     opts.body = JSON.stringify(body);
   }
   return opts;
