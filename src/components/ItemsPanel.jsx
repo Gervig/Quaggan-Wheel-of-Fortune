@@ -1,11 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { useDeferredValue, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import Spinner from "./Spinner.jsx";
 import InspectWindow from "./InspectWindow.jsx";
 import iqLogo from "../images/iq_logo.png";
 import { fetchWikiImageForItem } from "../services/gw2wiki/gw2WikiService";
-import { filterItemsByLabels, labelDefs } from "../utils/itemFilters";
+import {
+  clearLabelFilters,
+  filterItems,
+  labelDefs,
+  toggleTriStateLabelFilter,
+} from "../utils/itemFilters";
 
 const rarityColors = {
   Basic: "#fff",
@@ -124,16 +129,15 @@ function ItemsPanel({
   const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
   const [wikiLoading, setWikiLoading] = useState({}); // itemId -> boolean loading state for wiki image
   const [inspectedItem, setInspectedItem] = useState(null);
+  const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
 
   const handleLabelClick = (key) => {
-    setLabelFilters((prev) => {
-      const next = prev[key] === 0 ? 1 : prev[key] === 1 ? -1 : 0;
-      return { ...prev, [key]: next };
-    });
+    setLabelFilters((prev) => toggleTriStateLabelFilter(prev, key));
   };
 
   const handleClearFilters = () => {
-    setLabelFilters(Object.keys(labelFilters).reduce((acc, key) => ({ ...acc, [key]: 0 }), {}));
+    setLabelFilters(clearLabelFilters());
   };
 
   const handleRemove = (id) => onRemoveItem?.(id);
@@ -147,7 +151,10 @@ function ItemsPanel({
   };
 
   // Filtering
-  const filteredItems = filterItemsByLabels(items, labelFilters);
+  const filteredItems = filterItems(items, {
+    labelFilters,
+    searchTerm: deferredSearch,
+  });
 
   const hasActiveFilters = Object.values(labelFilters).some((v) => v !== 0);
 
@@ -330,6 +337,14 @@ function ItemsPanel({
           )}
           Items
         </h2>
+        <input
+          type="text"
+          className="login-input"
+          placeholder="Search item name"
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          style={{ marginBottom: 12 }}
+        />
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
           {labelDefs.map(({ key }) => {

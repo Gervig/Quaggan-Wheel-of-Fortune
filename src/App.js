@@ -26,6 +26,7 @@ import ItemSelectWindow from "./components/ItemSelectWindow.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
+import { createDefaultLabelFilters } from "./utils/itemFilters";
 
 const cloneItems = (items) => items.map((item) => ({ ...item }));
 
@@ -82,13 +83,11 @@ function AppContent() {
   const [isGiveawayTitleModalOpen, setIsGiveawayTitleModalOpen] = useState(false);
   const [isSubmittingGiveaway, setIsSubmittingGiveaway] = useState(false);
   const [giveawayStatus, setGiveawayStatus] = useState({ message: "", tone: "neutral" });
-  const [itemLabelFilters, setItemLabelFilters] = useState({
+  const [itemLabelFilters, setItemLabelFilters] = useState(() => ({
+    ...createDefaultLabelFilters(),
     Skins: 1,
     Tonics: 1,
-    Dyes: 0,
-    Precursors: 0,
-    "Crafting Materials": 0,
-  });
+  }));
   const nextWinnerIdRef = useRef(1);
   const navigate = useNavigate();
   const location = useLocation();
@@ -438,6 +437,7 @@ function AppContent() {
         />
         <ItemSelectWindow
           visible={isAddItemWindowOpen}
+          isLoggedIn={isLoggedIn}
           mode="item"
           participants={[]}
           selectedParticipantId=""
