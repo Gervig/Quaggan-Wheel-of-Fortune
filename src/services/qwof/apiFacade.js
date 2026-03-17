@@ -251,6 +251,26 @@ const getGames = () => {
   return fetch(BASE_URL + "qwof/game", options).then(handleHttpErrors);
 };
 
+const updateGame = (id, game) => {
+  const options = makeOptions("PUT", true, game);
+  return fetch(BASE_URL + `qwof/game/${id}`, options).then(handleHttpErrors);
+};
+
+const deleteGame = (id) => {
+  const options = makeOptions("DELETE", true);
+  return fetch(BASE_URL + `qwof/game/${id}`, options).then(handleHttpErrors);
+};
+
+const getItems = () => {
+  const options = makeOptions("GET", false);
+  return fetch(BASE_URL + "qwof/item", options).then(handleHttpErrors);
+};
+
+const searchGw2Items = (search) => {
+  const options = makeOptions("POST", true);
+  return fetch(BASE_URL + `gw2/item/${encodeURIComponent(search)}`, options).then(handleHttpErrors);
+};
+
 // --- Admin: GW2 guild sync endpoints ---
 const syncGuild = (id) => {
   const options = makeOptions("POST", true);
@@ -271,14 +291,14 @@ const makeOptions = (method, addToken, body) => {
   var opts = {
     method: method,
     headers: {
-      "Content-type": "application/json",
       Accept: "application/json",
     },
   };
   if (addToken && loggedIn()) {
     opts.headers["Authorization"] = `Bearer ${getToken()}`;
   }
-  if (body) {
+  if (body !== undefined) {
+    opts.headers["Content-type"] = "application/json";
     opts.body = JSON.stringify(body);
   }
   return opts;
@@ -309,6 +329,10 @@ const facade = {
   setNickname,
   postGame,
   getGames,
+  updateGame,
+  deleteGame,
+  getItems,
+  searchGw2Items,
   syncGuild,
   syncGuildMembers,
   syncGuildStash,

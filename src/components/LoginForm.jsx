@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import ErrorBubble from "./ErrorBubble";
 import facade from "../services/qwof/apiFacade";
+import QuagganEmoji from "./QuagganEmoji.jsx";
 import iqLogo from "../images/iq_logo.png";
 
 function LoginForm({ onSuccess, onSwitchToRegister, title }) {
@@ -58,7 +59,10 @@ function LoginForm({ onSuccess, onSwitchToRegister, title }) {
       {title && <h2 className="register-title">{title}</h2>}
       <div>
         {errorMessage && (
-          <ErrorBubble message={"Wrong username or passsword!"} />
+          <>
+            <ErrorBubble message={"Wrong username or passsword!"} />
+            <QuagganEmoji type="failure" />
+          </>
         )}
         {!isLoggedIn ? (
           <form onSubmit={handleLogin}>

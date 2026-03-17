@@ -16,11 +16,13 @@ import RegisterForm from "./components/RegisterForm.jsx";
 import UnderwaterBackground from "./components/UnderwaterBackground";
 import NavigationRow from "./components/NavigationRow.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
+import GamePage from "./pages/GamePage.jsx";
 import UserPage from "./pages/UserPage.jsx";
 import SettingsButton from "./components/SettingsButton.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
 import GiveawayTitleModal from "./components/GiveawayTitleModal.jsx";
+import ItemSelectWindow from "./components/ItemSelectWindow.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
@@ -44,6 +46,8 @@ const buildAvailableItems = (stashItems, assignedItemCounts) => {
     count: Math.max((item.count ?? 0) - (assignedItemCounts.get(item.id) || 0), 0),
   }));
 };
+
+const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial"]);
 
 const getUniqueParticipantNames = (names, winners) => {
   const seen = new Set();
@@ -73,6 +77,7 @@ function AppContent() {
   const [winners, setWinners] = useState([]);
   const [assigningWinnerId, setAssigningWinnerId] = useState(null);
   const [pendingCraftingAssignment, setPendingCraftingAssignment] = useState(null);
+  const [isAddItemWindowOpen, setIsAddItemWindowOpen] = useState(false);
   const [pendingGiveawayTitle, setPendingGiveawayTitle] = useState("");
   const [isGiveawayTitleModalOpen, setIsGiveawayTitleModalOpen] = useState(false);
   const [isSubmittingGiveaway, setIsSubmittingGiveaway] = useState(false);
@@ -206,7 +211,9 @@ function AppContent() {
     const availableCount = item.count ?? 0;
     if (availableCount <= 0) return;
 
-    if (item.type === "CraftingMaterial" && availableCount > 1) {
+    const itemType = String(item?.type || "").trim();
+
+    if (ITEM_TYPES_WITH_AMOUNT_PICKER.has(itemType) && availableCount > 1) {
       setPendingCraftingAssignment({
         item,
         quantity: availableCount,
@@ -215,7 +222,7 @@ function AppContent() {
       return;
     }
 
-    const quantity = item.type === "CraftingMaterial" ? availableCount : 1;
+    const quantity = ITEM_TYPES_WITH_AMOUNT_PICKER.has(itemType) ? availableCount : 1;
     handleAssignWinnerItem(assigningWinner.id, item, quantity);
   };
 
@@ -264,6 +271,28 @@ function AppContent() {
         item.id === itemId ? { ...item, count: (item.count ?? 0) + 1 } : item,
       ),
     );
+  };
+
+  const handleAddItemFromSelector = (selectedItem, quantity = 1) => {
+    if (!selectedItem?.id) return;
+
+    const normalizedCount = Math.max(1, Number(quantity) || 1);
+
+    setStashItems((previous) => {
+      const existingIndex = previous.findIndex((item) => String(item.id) === String(selectedItem.id));
+
+      if (existingIndex === -1) {
+        return [...previous, { ...selectedItem, count: normalizedCount }];
+      }
+
+      return previous.map((item, index) =>
+        index === existingIndex
+          ? { ...item, ...selectedItem, count: (item.count ?? 0) + normalizedCount }
+          : item,
+      );
+    });
+
+    setIsAddItemWindowOpen(false);
   };
 
   // Spin again from winner menu
@@ -407,6 +436,16 @@ function AppContent() {
           onCancel={() => setIsGiveawayTitleModalOpen(false)}
           onConfirm={handleConfirmGiveawayTitle}
         />
+        <ItemSelectWindow
+          visible={isAddItemWindowOpen}
+          mode="item"
+          participants={[]}
+          selectedParticipantId=""
+          selectedItemId={null}
+          onClose={() => setIsAddItemWindowOpen(false)}
+          onSelectParticipant={() => {}}
+          onSelectItem={handleAddItemFromSelector}
+        />
         <Routes>
           <Route
             path="/"
@@ -436,6 +475,7 @@ function AppContent() {
                       }
                       onResetItems={handleResetItems}
                       onUpdateItems={loadItems}
+                      onAddItemRequest={() => setIsAddItemWindowOpen(true)}
                     />
                   </div>
                   <div className="center-panel">
@@ -526,6 +566,7 @@ function AppContent() {
               </div>
             }
           />
+          <Route path="/game/:id" element={<GamePage />} />
           <Route path="/admin/*" element={<AdminPage />} />
           <Route path="/users/:username" element={<UserPage />} />
           {/* Future routes for account, etc. */}

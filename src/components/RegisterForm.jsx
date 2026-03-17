@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import facade from "../services/qwof/apiFacade";
+import QuagganEmoji from "./QuagganEmoji.jsx";
 
 function RegisterForm({ onSwitchToLogin }) {
   const [username, setUsername] = useState("");
@@ -114,7 +115,12 @@ function RegisterForm({ onSwitchToLogin }) {
         >
           {loading ? "Registering..." : "Register"}
         </button>
-        {error && <div className="register-error">{error}</div>}
+        {error && (
+          <>
+            <div className="register-error">{error}</div>
+            <QuagganEmoji type="failure" />
+          </>
+        )}
       </form>
       <p className="login-help-text">
         Already have an account?{" "}

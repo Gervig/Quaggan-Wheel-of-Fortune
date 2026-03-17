@@ -4,6 +4,8 @@ import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "../components/Spinner.jsx";
 import NavigationRow from "../components/NavigationRow.jsx";
+import DeleteConfirmationWindow from "../components/DeleteConfirmationWindow.jsx";
+import QuagganEmoji from "../components/QuagganEmoji.jsx";
 
 const rarityColors = {
   Basic: "#dce7ef",
@@ -14,6 +16,12 @@ const rarityColors = {
   Ascended: "#ff7cf0",
   Legendary: "#bb7dff",
 };
+
+function getGameId(game) {
+  const candidates = [game?.id, game?.gameId, game?.ID];
+  const resolved = candidates.find((candidate) => candidate !== undefined && candidate !== null && candidate !== "");
+  return resolved === undefined ? "" : String(resolved);
+}
 
 function TabButton({ active, children, onClick }) {
   return (
@@ -116,6 +124,9 @@ function HistoryTab({
   historyLoading,
   historyError,
   onRefresh,
+  canManageGames,
+  onDeleteGameRequest,
+  onUpdateGame,
 }) {
   return (
     <>
@@ -151,18 +162,21 @@ function HistoryTab({
       ) : null}
 
       {historyError ? (
-        <pre
-          className="register-error"
-          style={{
-            whiteSpace: "pre-wrap",
-            marginTop: 8,
-            background: "rgba(120, 20, 20, 0.5)",
-            padding: 10,
-            borderRadius: 10,
-          }}
-        >
-          {historyError}
-        </pre>
+        <>
+          <pre
+            className="register-error"
+            style={{
+              whiteSpace: "pre-wrap",
+              marginTop: 8,
+              background: "rgba(120, 20, 20, 0.5)",
+              padding: 10,
+              borderRadius: 10,
+            }}
+          >
+            {historyError}
+          </pre>
+          <QuagganEmoji type="failure" />
+        </>
       ) : null}
 
       {!historyLoading && !historyError && historyGames.length === 0 ? (
@@ -187,14 +201,12 @@ function HistoryTab({
             display: "flex",
             flexDirection: "column",
             gap: 16,
-            maxHeight: "68vh",
-            overflowY: "auto",
-            paddingRight: 4,
+            paddingBottom: 12,
           }}
         >
           {historyGames.map((game, index) => (
             <section
-              key={`${game.title}-${game.createdByUsername}-${index}`}
+              key={`${getGameId(game) || game.title}-${game.createdByUsername}-${index}`}
               style={{
                 borderRadius: 18,
                 padding: 16,
@@ -254,6 +266,26 @@ function HistoryTab({
                   >
                     {game.results?.length || 0} prizes
                   </span>
+                  {canManageGames && getGameId(game) ? (
+                    <button
+                      className="names-btn secondary"
+                      onClick={() => onUpdateGame(game)}
+                    >
+                      Edit
+                    </button>
+                  ) : null}
+                  {canManageGames && getGameId(game) ? (
+                    <button
+                      className="names-btn"
+                      onClick={() => onDeleteGameRequest(game)}
+                      style={{
+                        borderColor: "rgba(255, 120, 120, 0.72)",
+                        background: "radial-gradient(circle at 20% 0%, rgba(170, 30, 60, 0.95), rgba(70, 5, 20, 0.95))",
+                      }}
+                    >
+                      Delete
+                    </button>
+                  ) : null}
                 </div>
               </div>
 
@@ -409,36 +441,42 @@ function SyncTab({
       )}
 
       {error && (
-        <pre
-          className="register-error"
-          style={{
-            whiteSpace: "pre-wrap",
-            marginTop: 8,
-            background: "rgba(120, 20, 20, 0.5)",
-            padding: 8,
-            borderRadius: 6,
-          }}
-        >
-          {error}
-        </pre>
+        <>
+          <pre
+            className="register-error"
+            style={{
+              whiteSpace: "pre-wrap",
+              marginTop: 8,
+              background: "rgba(120, 20, 20, 0.5)",
+              padding: 8,
+              borderRadius: 6,
+            }}
+          >
+            {error}
+          </pre>
+          <QuagganEmoji type="failure" />
+        </>
       )}
 
       {result && !error && (
-        <pre
-          className="login-help-text"
-          style={{
-            whiteSpace: "pre-wrap",
-            marginTop: 8,
-            background: "rgba(0, 40, 80, 0.6)",
-            padding: 8,
-            borderRadius: 6,
-            maxHeight: 260,
-            overflowY: "auto",
-            fontSize: 13,
-          }}
-        >
-          {result}
-        </pre>
+        <>
+          <pre
+            className="login-help-text"
+            style={{
+              whiteSpace: "pre-wrap",
+              marginTop: 8,
+              background: "rgba(0, 40, 80, 0.6)",
+              padding: 8,
+              borderRadius: 6,
+              maxHeight: 260,
+              overflowY: "auto",
+              fontSize: 13,
+            }}
+          >
+            {result}
+          </pre>
+          <QuagganEmoji type="success" />
+        </>
       )}
     </>
   );
@@ -456,7 +494,38 @@ function AdminPage() {
   const [historyGames, setHistoryGames] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const [deleteTargetGame, setDeleteTargetGame] = useState(null);
+  const [deleteSucceeded, setDeleteSucceeded] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [deleteProcessing, setDeleteProcessing] = useState(false);
   const activeTab = location.pathname.endsWith("/sync") ? "sync" : "history";
+  const canManageGames = facade.hasAnyRole(["ADMIN", "LEADER"]);
+
+  useEffect(() => {
+    const { documentElement, body } = document;
+    const previousHtmlOverflowX = documentElement.style.overflowX;
+    const previousHtmlOverflowY = documentElement.style.overflowY;
+    const previousHtmlHeight = documentElement.style.height;
+    const previousBodyOverflowX = body.style.overflowX;
+    const previousBodyOverflowY = body.style.overflowY;
+    const previousBodyHeight = body.style.height;
+
+    documentElement.style.overflowX = "hidden";
+    documentElement.style.overflowY = "auto";
+    documentElement.style.height = "auto";
+    body.style.overflowX = "hidden";
+    body.style.overflowY = "auto";
+    body.style.height = "auto";
+
+    return () => {
+      documentElement.style.overflowX = previousHtmlOverflowX;
+      documentElement.style.overflowY = previousHtmlOverflowY;
+      documentElement.style.height = previousHtmlHeight;
+      body.style.overflowX = previousBodyOverflowX;
+      body.style.overflowY = previousBodyOverflowY;
+      body.style.height = previousBodyHeight;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -505,6 +574,31 @@ function AdminPage() {
     loadHistory();
   }, [hasAccess, activeTab]);
 
+  const handleUpdateGame = (game) => {
+    const gameId = getGameId(game);
+    if (!gameId) return;
+    navigate(`/game/${gameId}`, { state: { game } });
+  };
+
+  const handleDeleteGame = async () => {
+    const gameId = getGameId(deleteTargetGame);
+    if (!gameId) return;
+
+    setDeleteProcessing(true);
+    setDeleteError("");
+
+    try {
+      await facade.deleteGame(gameId);
+      await loadHistory();
+      setDeleteSucceeded(true);
+    } catch (err) {
+      const message = err?.fullError || err?.message || "Unknown error";
+      setDeleteError(`Failed to delete game: ${message}`);
+    } finally {
+      setDeleteProcessing(false);
+    }
+  };
+
   if (!hasAccess) {
     return null;
   }
@@ -539,6 +633,12 @@ function AdminPage() {
               historyLoading={historyLoading}
               historyError={historyError}
               onRefresh={loadHistory}
+              canManageGames={canManageGames}
+              onDeleteGameRequest={(game) => {
+                setDeleteError("");
+                setDeleteTargetGame(game);
+              }}
+              onUpdateGame={handleUpdateGame}
             />
           ) : (
             <SyncTab
@@ -554,6 +654,25 @@ function AdminPage() {
           )}
         </div>
       </div>
+
+      <DeleteConfirmationWindow
+        visible={!!deleteTargetGame}
+        title={deleteTargetGame?.title || ""}
+        processing={deleteProcessing}
+        error={deleteError}
+        succeeded={deleteSucceeded}
+        onCancel={() => {
+          if (deleteProcessing) return;
+          setDeleteError("");
+          setDeleteTargetGame(null);
+        }}
+        onConfirm={handleDeleteGame}
+        onSuccessClose={() => {
+          setDeleteSucceeded(false);
+          setDeleteTargetGame(null);
+          setDeleteError("");
+        }}
+      />
     </div>
   );
 }
