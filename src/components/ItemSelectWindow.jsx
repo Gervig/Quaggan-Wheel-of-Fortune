@@ -4,9 +4,15 @@ import facade from "../services/qwof/apiFacade";
 import Spinner from "./Spinner.jsx";
 import AssignmentAmountModal from "./AssignmentAmountModal.jsx";
 import QuagganEmoji from "./QuagganEmoji.jsx";
-import { filterItemsByLabels, labelDefs } from "../utils/itemFilters";
+import {
+  clearLabelFilters,
+  createDefaultLabelFilters,
+  filterItems,
+  labelDefs,
+  toggleTriStateLabelFilter,
+} from "../utils/itemFilters";
 
-const DEFAULT_LABEL_FILTERS = Object.fromEntries(labelDefs.map(({ key }) => [key, 0]));
+const DEFAULT_LABEL_FILTERS = createDefaultLabelFilters();
 
 const rarityColors = {
   Basic: "#dce7ef",
@@ -74,6 +80,7 @@ function FilterChip({ label, value, onClick }) {
 
 export default function ItemSelectWindow({
   visible,
+  isLoggedIn = false,
   mode,
   participants,
   selectedParticipantId,
@@ -146,21 +153,14 @@ export default function ItemSelectWindow({
       .includes(normalizedSearch),
   );
 
-  const filteredItems = filterItemsByLabels(items, labelFilters).filter((item) =>
-    String(item?.name || "")
-      .toLowerCase()
-      .includes(normalizedSearch),
-  );
+  const filteredItems = filterItems(items, { labelFilters, searchTerm: normalizedSearch });
 
   const handleToggleFilter = (key) => {
-    setLabelFilters((previous) => ({
-      ...previous,
-      [key]: previous[key] === 0 ? 1 : previous[key] === 1 ? -1 : 0,
-    }));
+    setLabelFilters((previous) => toggleTriStateLabelFilter(previous, key));
   };
 
   const handleClearFilters = () => {
-    setLabelFilters(DEFAULT_LABEL_FILTERS);
+    setLabelFilters(clearLabelFilters());
   };
 
   const handleSearchGw2 = async () => {
@@ -267,7 +267,9 @@ export default function ItemSelectWindow({
               <p className="login-help-text" style={{ marginTop: 6 }}>
                 {mode === "participant"
                   ? "Choose which participant should receive the result."
-                  : "Search your local QWOF item database or fetch matching GW2 items."}
+                  : isLoggedIn
+                    ? "Search your local QWOF item database or fetch matching GW2 items."
+                    : "Search your local QWOF item database."}
               </p>
             </div>
 
@@ -302,26 +304,28 @@ export default function ItemSelectWindow({
                   </button>
                 </div>
 
-                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-                  <button
-                    type="button"
-                    className="names-btn primary"
-                    onClick={handleSearchGw2}
-                    disabled={remainingCharacters > 0 || gw2Loading}
-                  >
-                    Search GW2
-                  </button>
-                  {remainingCharacters > 0 ? (
-                    <span className="login-help-text" style={{ marginTop: 0 }}>
-                      please type {remainingCharacters} characters more before searching GW2
-                    </span>
-                  ) : null}
-                  {gw2Message ? (
-                    <span className="login-help-text" style={{ marginTop: 0, color: "#9be7ff" }}>
-                      {gw2Message}
-                    </span>
-                  ) : null}
-                </div>
+                {isLoggedIn ? (
+                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
+                    <button
+                      type="button"
+                      className="names-btn primary"
+                      onClick={handleSearchGw2}
+                      disabled={remainingCharacters > 0 || gw2Loading}
+                    >
+                      Search GW2
+                    </button>
+                    {remainingCharacters > 0 ? (
+                      <span className="login-help-text" style={{ marginTop: 0 }}>
+                        please type {remainingCharacters} characters more before searching GW2
+                      </span>
+                    ) : null}
+                    {gw2Message ? (
+                      <span className="login-help-text" style={{ marginTop: 0, color: "#9be7ff" }}>
+                        {gw2Message}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
               </>
             ) : null}
 

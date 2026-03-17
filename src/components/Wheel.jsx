@@ -248,7 +248,7 @@ function Wheel({
         height="100%"
         viewBox="0 0 600 600"
         preserveAspectRatio="xMidYMid meet"
-        style={{ maxWidth: 600, maxHeight: 600 }}
+        style={{ maxWidth: 720, maxHeight: 720 }}
       >
         <defs>
           <radialGradient id="wheelBg" cx="50%" cy="50%" r="50%">

@@ -614,6 +614,7 @@ function GamePage() {
 
       <ItemSelectWindow
         visible={!!selectionTarget}
+        isLoggedIn={isLoggedIn}
         mode={selectionTarget?.type === "participant" ? "participant" : "item"}
         participants={participants}
         selectedParticipantId={activeResult?.participantLocalId || ""}
