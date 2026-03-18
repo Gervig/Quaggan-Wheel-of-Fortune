@@ -10,6 +10,9 @@ import QuagFace from "../images/QuagFace.webp";
 import QuagDead from "../images/QuagDead.webp";
 import QuagAwks from "../images/QuagAwks.webp";
 import QuagganKeyboard from "../images/KeyboardQuaggan.png";
+import QuagganSanta from "../images/QuagSanta.png";
+import QuagganFacepalm from "../images/QuagFacepalm.png";
+import QuagganFrench from "../images/FrenchQuaggan.png";
 
 export const SUCCESS_EMOJIS = [QuagFingerguns, QuagHi, QuagHigh5, QuagThumbsUP];
 export const FAILURE_EMOJIS = [
@@ -21,9 +24,11 @@ export const FAILURE_EMOJIS = [
   QuagDead,
   QuagAwks,
   QuagganKeyboard,
+  QuagganFacepalm,
 ];
+export const OTHER_EMOJIS = [QuagganSanta, QuagganFrench];
 
-const ALL_EMOJIS = [...SUCCESS_EMOJIS, ...FAILURE_EMOJIS];
+const ALL_EMOJIS = [...SUCCESS_EMOJIS, ...FAILURE_EMOJIS, ...OTHER_EMOJIS];
 
 const hashString = (value) => {
   const text = String(value || "");

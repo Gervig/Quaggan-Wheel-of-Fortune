@@ -28,6 +28,8 @@ import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
 import { createDefaultLabelFilters } from "./utils/itemFilters";
+import DancingBlueQuaggan from "./images/Dancing Blue Quaggan.gif"
+import DancingPinkQuaggan from "./images/Dancing Pink Quaggan.gif"
 
 const cloneItems = (items) => items.map((item) => ({ ...item }));
 
@@ -553,7 +555,7 @@ function AppContent() {
                     />
                   </div>
                   <div className="center-panel">
-                    <TitleBanner title="Quaggan Wheel" subtitle="Fortune" />
+                    <TitleBanner title="Quaggan Wheel" subtitle="Fortune" leftGif={DancingPinkQuaggan} rightGif={DancingBlueQuaggan}/>
                     <div className="wheel-wrapper">
                       <Wheel
                         names={names}
