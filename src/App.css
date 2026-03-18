@@ -32,6 +32,9 @@
 }
 
 .name-item-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
   flex-grow: 1;
   min-width: 0;
   max-width: 180px;
@@ -39,7 +42,40 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: block;
+}
+
+.name-item-emoji {
+  flex: 0 0 auto;
+}
+
+.name-item-emoji-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  flex: 0 0 auto;
+}
+
+.name-item-emoji-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.name-item-emoji-btn:focus-visible {
+  outline: 1px solid rgba(144, 224, 239, 0.8);
+  outline-offset: 2px;
+}
+
+.name-item-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .items-scroll-area {

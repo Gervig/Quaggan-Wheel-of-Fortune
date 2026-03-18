@@ -1,6 +1,18 @@
 import React, { useState } from 'react';
+import QuagganEmoji from './QuagganEmoji.jsx';
+import { useWheelSettings } from '../context/WheelSettingsContext';
 
-function NamesPanel({ names, setNames, input, setInput, handleAddName, disabled }) {
+function NamesPanel({
+  names,
+  setNames,
+  getNameEmojiSeed,
+  onRerollNameEmoji,
+  input,
+  setInput,
+  handleAddName,
+  disabled,
+}) {
+  const { settings } = useWheelSettings();
   const [editingIdx, setEditingIdx] = useState(null);
   const [undoList, setUndoList] = useState(null);
   const [undoVisible, setUndoVisible] = useState(false);
@@ -86,6 +98,9 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName, disabled 
               onRemove={() => setNames(names.filter((_, i) => i !== idx))}
               onStartEdit={() => setEditingIdx(idx)}
               onCancel={() => setEditingIdx(null)}
+              showQuagganEmojis={Boolean(settings?.showQuagganEmojis)}
+              emojiSeed={getNameEmojiSeed ? getNameEmojiSeed(name, idx) : `${name}-${idx}`}
+              onRerollEmoji={() => onRerollNameEmoji?.(name, idx)}
             />
           ))}
         </ul>
@@ -104,7 +119,18 @@ function NamesPanel({ names, setNames, input, setInput, handleAddName, disabled 
   );
 }
 
-function NameItem({ name, isEditing, onEdit, onRemove, onStartEdit, onCancel, disabled }) {
+function NameItem({
+  name,
+  isEditing,
+  onEdit,
+  onRemove,
+  onStartEdit,
+  onCancel,
+  disabled,
+  showQuagganEmojis,
+  emojiSeed,
+  onRerollEmoji,
+}) {
   const [editValue, setEditValue] = useState(name);
   const inputRef = React.useRef(null);
   const rowRef = React.useRef(null);
@@ -156,7 +182,27 @@ function NameItem({ name, isEditing, onEdit, onRemove, onStartEdit, onCancel, di
         </>
       ) : (
         <>
-          <span className="name-item-text">{name}</span>
+          <span className="name-item-text">
+            {showQuagganEmojis ? (
+              <button
+                type="button"
+                className="name-item-emoji-btn"
+                onClick={onRerollEmoji}
+                disabled={disabled}
+                title="Set a new random quaggan"
+              >
+                <QuagganEmoji
+                  type="all"
+                  inline
+                  size={22}
+                  className="name-item-emoji"
+                  style={{ marginRight: 8 }}
+                  key={`emoji-${emojiSeed}`}
+                />
+              </button>
+            ) : null}
+            <span className="name-item-value">{name}</span>
+          </span>
           <div className="name-item-actions">
             <button className="names-btn secondary" onClick={onStartEdit} disabled={disabled}>Edit</button>
             <button className="names-btn secondary" onClick={onRemove} disabled={disabled}>Remove</button>

@@ -2,11 +2,13 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { fitText } from "../utils/textFitUtils";
 import { useWheelSettings } from "../context/WheelSettingsContext";
 import { getNormalizedSpinProgress } from "../config/wheelConfig";
+import { pickQuagganEmoji } from "../utils/quagganEmojiPool";
 
 // TODO: make pointer its own component with extra logic such as animations, sounds, etc.
 
 function Wheel({
   names,
+  getNameEmojiSeed,
   spinning,
   onSpinEnd,
   winnerIndex,
@@ -312,6 +314,16 @@ function Wheel({
               const y = 300 + textRadius * Math.sin(radians);
               const radialAngle = angle + sliceAngle / 2 - 90;
               const isWinner = idx === currentWinningIndex;
+              const emojiSrc = settings.showQuagganEmojis
+                ? pickQuagganEmoji({
+                    type: "all",
+                    seed: getNameEmojiSeed ? getNameEmojiSeed(name, idx) : `${name}-${idx}`,
+                  })
+                : "";
+              const emojiRadius = 190;
+              const emojiSize = 24;
+              const emojiX = 300 + emojiRadius * Math.cos(radians);
+              const emojiY = 300 + emojiRadius * Math.sin(radians);
               const { fontSize: sliceFontSize, lines } = getSliceTextProps(
                 name,
                 sliceAngle,
@@ -334,6 +346,18 @@ function Wheel({
                     stroke="rgba(100, 200, 255, 0.25)"
                     strokeWidth="1"
                   />
+                  {emojiSrc ? (
+                    <image
+                      href={emojiSrc}
+                      xlinkHref={emojiSrc}
+                      x={emojiX - emojiSize / 2}
+                      y={emojiY - emojiSize / 2}
+                      width={emojiSize}
+                      height={emojiSize}
+                      preserveAspectRatio="xMidYMid meet"
+                      transform={`rotate(${-rotation} ${emojiX} ${emojiY})`}
+                    />
+                  ) : null}
                   <text
                     x={x}
                     // Slight downward offset so text sits nicer in the slice

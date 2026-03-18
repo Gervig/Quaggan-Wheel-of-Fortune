@@ -76,6 +76,7 @@ function AppContent() {
   const [muted, setMuted] = useState(false);
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [nameEmojiVersions, setNameEmojiVersions] = useState({});
   const [winners, setWinners] = useState([]);
   const [assigningWinnerId, setAssigningWinnerId] = useState(null);
   const [pendingCraftingAssignment, setPendingCraftingAssignment] = useState(null);
@@ -110,6 +111,22 @@ function AppContent() {
   const currentWinnerName = winnerNameSnapshot;
   const assigningWinner = winners.find((winner) => winner.id === assigningWinnerId) || null;
   const canSubmitGiveaway = isLoggedIn && facade.hasAnyRole(["ADMIN", "LEADER"]);
+
+  const getNameEmojiKey = (name, index) => `${index}:${String(name || "").trim().toLowerCase()}`;
+
+  const getNameEmojiSeed = (name, index) => {
+    const key = getNameEmojiKey(name, index);
+    const version = nameEmojiVersions[key] || 0;
+    return `${key}:${version}`;
+  };
+
+  const rerollNameEmoji = (name, index) => {
+    const key = getNameEmojiKey(name, index);
+    setNameEmojiVersions((previous) => ({
+      ...previous,
+      [key]: (previous[key] || 0) + 1,
+    }));
+  };
 
   const showWheelStatus = (message, tone = "success", timeoutMs = 1600, options = {}) => {
     if (wheelStatusTimeoutRef.current) {
@@ -146,6 +163,21 @@ function AppContent() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    setNameEmojiVersions((previous) => {
+      const validKeys = new Set(names.map((name, index) => getNameEmojiKey(name, index)));
+      const next = {};
+
+      Object.entries(previous).forEach(([key, value]) => {
+        if (validKeys.has(key)) {
+          next[key] = value;
+        }
+      });
+
+      return next;
+    });
+  }, [names]);
 
   const handleAddName = (e) => {
     e.preventDefault();
@@ -525,6 +557,7 @@ function AppContent() {
                     <div className="wheel-wrapper">
                       <Wheel
                         names={names}
+                        getNameEmojiSeed={getNameEmojiSeed}
                         spinning={spinning}
                         onSpinEnd={handleSpinEnd}
                         winnerIndex={winnerIndex}
@@ -585,6 +618,8 @@ function AppContent() {
                     <NamesPanel
                       names={names}
                       setNames={setNames}
+                      getNameEmojiSeed={getNameEmojiSeed}
+                      onRerollNameEmoji={rerollNameEmoji}
                       input={input}
                       setInput={setInput}
                       handleAddName={handleAddName}
