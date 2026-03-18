@@ -32,6 +32,9 @@
 }
 
 .name-item-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
   flex-grow: 1;
   min-width: 0;
   max-width: 180px;
@@ -39,7 +42,40 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  display: block;
+}
+
+.name-item-emoji {
+  flex: 0 0 auto;
+}
+
+.name-item-emoji-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  border-radius: 6px;
+  flex: 0 0 auto;
+}
+
+.name-item-emoji-btn:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.name-item-emoji-btn:focus-visible {
+  outline: 1px solid rgba(144, 224, 239, 0.8);
+  outline-offset: 2px;
+}
+
+.name-item-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .items-scroll-area {
@@ -382,6 +418,60 @@
   z-index: 1000;
 }
 
+.wheel-status-message {
+  position: fixed;
+  left: calc(50%);
+  bottom: 114px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: min(620px, calc(100vw - 36px));
+  min-height: 52px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(80, 160, 220, 0.34);
+  background: rgba(7, 22, 46, 0.94);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+  color: rgba(214, 232, 255, 0.95);
+  z-index: 1010;
+  pointer-events: none;
+}
+
+.wheel-status-message-success {
+  border-color: rgba(90, 210, 150, 0.34);
+  color: #caffdf;
+}
+
+.wheel-status-message-error {
+  border-color: rgba(220, 90, 90, 0.4);
+  color: #ffd6d6;
+}
+
+.wheel-status-message-emoji {
+  flex: 0 0 auto;
+}
+
+.wheel-status-message-item-icon {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1px solid rgba(144, 224, 239, 0.45);
+  background: rgba(8, 24, 50, 0.9);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+  flex: 0 0 auto;
+}
+
+.wheel-status-message-text {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+  word-break: break-word;
+}
+
 .winner-assignment-overlay {
   position: fixed;
   inset: 0;
@@ -483,6 +573,17 @@
   font-size: 11px;
   font-weight: 700;
   color: rgba(214, 232, 255, 0.92);
+}
+
+.post-giveaway-popup-message-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.post-giveaway-popup-emoji {
+  flex: 0 0 auto;
 }
 
 .post-giveaway-status-success {
@@ -1070,6 +1171,17 @@ body {
     bottom: auto;
     transform: none;
     z-index: auto;
+  }
+
+  .wheel-status-message {
+    position: static;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    margin-top: 6px;
+    margin-bottom: 8px;
+    max-width: 100%;
+    align-self: center;
   }
 
   .post-giveaway-panel {

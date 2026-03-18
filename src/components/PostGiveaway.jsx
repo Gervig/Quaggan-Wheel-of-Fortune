@@ -1,4 +1,5 @@
 import Spinner from "./Spinner.jsx";
+import QuagganEmoji from "./QuagganEmoji.jsx";
 
 export default function PostGiveaway({
   disabled,
@@ -14,7 +15,10 @@ export default function PostGiveaway({
           <div className="post-giveaway-spinner-wrap">
             <Spinner compact size={68} />
           </div>
-          <div className="post-giveaway-popup-text">Submitting giveaway</div>
+          <div className="post-giveaway-popup-message-row">
+            <QuagganEmoji type="success" inline size={36} className="post-giveaway-popup-emoji" />
+            <div className="post-giveaway-popup-text">Submitting giveaway</div>
+          </div>
         </div>
       )}
 
@@ -23,7 +27,15 @@ export default function PostGiveaway({
           className={`post-giveaway-popup post-giveaway-status post-giveaway-status-${statusTone}`}
           aria-live="polite"
         >
-          {statusMessage}
+          <div className="post-giveaway-popup-message-row">
+            <QuagganEmoji
+              type={statusTone === "error" ? "failure" : "success"}
+              inline
+              size={36}
+              className="post-giveaway-popup-emoji"
+            />
+            <div className="post-giveaway-popup-text">{statusMessage}</div>
+          </div>
         </div>
       )}
 

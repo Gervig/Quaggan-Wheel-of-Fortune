@@ -31,6 +31,11 @@ const TOGGLE_FIELDS = [
     label: "Edge Bias",
     helperText: "Favor landing near slice edges for more suspenseful finishes.",
   },
+  {
+    key: "showQuagganEmojis",
+    label: "Show Quaggan Emojis",
+    helperText: "Render random quaggan emoji icons next to names and on the wheel.",
+  },
 ];
 
 export default function SettingsModal({ visible, onClose }) {

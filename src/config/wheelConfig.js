@@ -19,6 +19,7 @@ export const DEFAULTS = {
   maxDurationMs: 20000,
   decelerationCoefficient: 3,
   edgeBias: false,
+  showQuagganEmojis: true,
   winnerDelayMs: 0,     // pause before winner menu opens
   spinSoundMuteDurationMs: 2000,
 };
@@ -53,6 +54,7 @@ export const sanitizeSettings = (s) => {
     b.decelerationCoefficient.max,
   );
   const edgeBias = Boolean(s?.edgeBias ?? d.edgeBias);
+  const showQuagganEmojis = Boolean(s?.showQuagganEmojis ?? d.showQuagganEmojis);
   const winnerDelayMs = clamp(s?.winnerDelayMs ?? d.winnerDelayMs, b.winnerDelay.min, b.winnerDelay.max);
   const maxSpinSoundMuteDurationMs = getMaxSpinSoundMuteDurationMs({ maxDurationMs });
   const spinSoundMuteDurationMs = clamp(
@@ -67,6 +69,7 @@ export const sanitizeSettings = (s) => {
     maxDurationMs,
     decelerationCoefficient,
     edgeBias,
+    showQuagganEmojis,
     winnerDelayMs,
     spinSoundMuteDurationMs,
   };

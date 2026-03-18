@@ -7,6 +7,7 @@ import WinnerMenu from "./components/WinnerMenu.jsx";
 import ItemsPanel from "./components/ItemsPanel.jsx";
 import WinnersPanel from "./components/WinnersPanel.jsx";
 import PostGiveaway from "./components/PostGiveaway.jsx";
+import WheelStatusMessage from "./components/WheelStatusMessage.jsx";
 import MuteButton from "./components/MuteButton.jsx";
 import TitleBanner from "./components/TitleBanner.jsx";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
@@ -75,6 +76,7 @@ function AppContent() {
   const [muted, setMuted] = useState(false);
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [nameEmojiVersions, setNameEmojiVersions] = useState({});
   const [winners, setWinners] = useState([]);
   const [assigningWinnerId, setAssigningWinnerId] = useState(null);
   const [pendingCraftingAssignment, setPendingCraftingAssignment] = useState(null);
@@ -83,12 +85,14 @@ function AppContent() {
   const [isGiveawayTitleModalOpen, setIsGiveawayTitleModalOpen] = useState(false);
   const [isSubmittingGiveaway, setIsSubmittingGiveaway] = useState(false);
   const [giveawayStatus, setGiveawayStatus] = useState({ message: "", tone: "neutral" });
+  const [wheelStatus, setWheelStatus] = useState({ message: "", tone: "success", iconSrc: "", iconAlt: "" });
   const [itemLabelFilters, setItemLabelFilters] = useState(() => ({
     ...createDefaultLabelFilters(),
     Skins: 1,
     Tonics: 1,
   }));
   const nextWinnerIdRef = useRef(1);
+  const wheelStatusTimeoutRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
   const {
@@ -108,12 +112,72 @@ function AppContent() {
   const assigningWinner = winners.find((winner) => winner.id === assigningWinnerId) || null;
   const canSubmitGiveaway = isLoggedIn && facade.hasAnyRole(["ADMIN", "LEADER"]);
 
+  const getNameEmojiKey = (name, index) => `${index}:${String(name || "").trim().toLowerCase()}`;
+
+  const getNameEmojiSeed = (name, index) => {
+    const key = getNameEmojiKey(name, index);
+    const version = nameEmojiVersions[key] || 0;
+    return `${key}:${version}`;
+  };
+
+  const rerollNameEmoji = (name, index) => {
+    const key = getNameEmojiKey(name, index);
+    setNameEmojiVersions((previous) => ({
+      ...previous,
+      [key]: (previous[key] || 0) + 1,
+    }));
+  };
+
+  const showWheelStatus = (message, tone = "success", timeoutMs = 1600, options = {}) => {
+    if (wheelStatusTimeoutRef.current) {
+      clearTimeout(wheelStatusTimeoutRef.current);
+      wheelStatusTimeoutRef.current = null;
+    }
+
+    setWheelStatus({
+      message,
+      tone,
+      iconSrc: options.iconSrc || "",
+      iconAlt: options.iconAlt || "",
+    });
+
+    if (timeoutMs > 0) {
+      wheelStatusTimeoutRef.current = setTimeout(() => {
+        setWheelStatus({ message: "", tone: "success", iconSrc: "", iconAlt: "" });
+        wheelStatusTimeoutRef.current = null;
+      }, timeoutMs);
+    }
+  };
+
   // When navigating to /register, default to showing the register form
   useEffect(() => {
     if (location.pathname === "/register") {
       setShowRegisterLogin(false);
     }
   }, [location.pathname]);
+
+  useEffect(() => {
+    return () => {
+      if (wheelStatusTimeoutRef.current) {
+        clearTimeout(wheelStatusTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    setNameEmojiVersions((previous) => {
+      const validKeys = new Set(names.map((name, index) => getNameEmojiKey(name, index)));
+      const next = {};
+
+      Object.entries(previous).forEach(([key, value]) => {
+        if (validKeys.has(key)) {
+          next[key] = value;
+        }
+      });
+
+      return next;
+    });
+  }, [names]);
 
   const handleAddName = (e) => {
     e.preventDefault();
@@ -292,6 +356,15 @@ function AppContent() {
     });
 
     setIsAddItemWindowOpen(false);
+    showWheelStatus(
+      `Successfully added ${selectedItem.name || "item"}`,
+      "success",
+      1600,
+      {
+        iconSrc: selectedItem.icon || "",
+        iconAlt: selectedItem.name ? `${selectedItem.name} icon` : "Added item icon",
+      },
+    );
   };
 
   // Spin again from winner menu
@@ -476,6 +549,7 @@ function AppContent() {
                       onResetItems={handleResetItems}
                       onUpdateItems={loadItems}
                       onAddItemRequest={() => setIsAddItemWindowOpen(true)}
+                      onNotify={showWheelStatus}
                     />
                   </div>
                   <div className="center-panel">
@@ -483,6 +557,7 @@ function AppContent() {
                     <div className="wheel-wrapper">
                       <Wheel
                         names={names}
+                        getNameEmojiSeed={getNameEmojiSeed}
                         spinning={spinning}
                         onSpinEnd={handleSpinEnd}
                         winnerIndex={winnerIndex}
@@ -497,6 +572,12 @@ function AppContent() {
                         disabled={!!spinning || showWinnerMenu || names.length === 0}
                       />
                     </div>
+                    <WheelStatusMessage
+                      message={wheelStatus.message}
+                      tone={wheelStatus.tone}
+                      iconSrc={wheelStatus.iconSrc}
+                      iconAlt={wheelStatus.iconAlt}
+                    />
                     <div className="giveaway-submit-row">
                       <WinnersPanel
                         winners={winners}
@@ -537,6 +618,8 @@ function AppContent() {
                     <NamesPanel
                       names={names}
                       setNames={setNames}
+                      getNameEmojiSeed={getNameEmojiSeed}
+                      onRerollNameEmoji={rerollNameEmoji}
                       input={input}
                       setInput={setInput}
                       handleAddName={handleAddName}
