@@ -417,6 +417,17 @@
   flex: 0 0 auto;
 }
 
+.wheel-status-message-item-icon {
+  width: 34px;
+  height: 34px;
+  object-fit: contain;
+  border-radius: 6px;
+  border: 1px solid rgba(144, 224, 239, 0.45);
+  background: rgba(8, 24, 50, 0.9);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+  flex: 0 0 auto;
+}
+
 .wheel-status-message-text {
   font-size: 14px;
   font-weight: 800;

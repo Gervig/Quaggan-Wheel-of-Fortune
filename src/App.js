@@ -84,7 +84,7 @@ function AppContent() {
   const [isGiveawayTitleModalOpen, setIsGiveawayTitleModalOpen] = useState(false);
   const [isSubmittingGiveaway, setIsSubmittingGiveaway] = useState(false);
   const [giveawayStatus, setGiveawayStatus] = useState({ message: "", tone: "neutral" });
-  const [wheelStatus, setWheelStatus] = useState({ message: "", tone: "success" });
+  const [wheelStatus, setWheelStatus] = useState({ message: "", tone: "success", iconSrc: "", iconAlt: "" });
   const [itemLabelFilters, setItemLabelFilters] = useState(() => ({
     ...createDefaultLabelFilters(),
     Skins: 1,
@@ -111,17 +111,22 @@ function AppContent() {
   const assigningWinner = winners.find((winner) => winner.id === assigningWinnerId) || null;
   const canSubmitGiveaway = isLoggedIn && facade.hasAnyRole(["ADMIN", "LEADER"]);
 
-  const showWheelStatus = (message, tone = "success", timeoutMs = 1600) => {
+  const showWheelStatus = (message, tone = "success", timeoutMs = 1600, options = {}) => {
     if (wheelStatusTimeoutRef.current) {
       clearTimeout(wheelStatusTimeoutRef.current);
       wheelStatusTimeoutRef.current = null;
     }
 
-    setWheelStatus({ message, tone });
+    setWheelStatus({
+      message,
+      tone,
+      iconSrc: options.iconSrc || "",
+      iconAlt: options.iconAlt || "",
+    });
 
     if (timeoutMs > 0) {
       wheelStatusTimeoutRef.current = setTimeout(() => {
-        setWheelStatus({ message: "", tone: "success" });
+        setWheelStatus({ message: "", tone: "success", iconSrc: "", iconAlt: "" });
         wheelStatusTimeoutRef.current = null;
       }, timeoutMs);
     }
@@ -319,7 +324,15 @@ function AppContent() {
     });
 
     setIsAddItemWindowOpen(false);
-    showWheelStatus(`Successfully added ${selectedItem.name || "item"}`, "success");
+    showWheelStatus(
+      `Successfully added ${selectedItem.name || "item"}`,
+      "success",
+      1600,
+      {
+        iconSrc: selectedItem.icon || "",
+        iconAlt: selectedItem.name ? `${selectedItem.name} icon` : "Added item icon",
+      },
+    );
   };
 
   // Spin again from winner menu
@@ -526,7 +539,12 @@ function AppContent() {
                         disabled={!!spinning || showWinnerMenu || names.length === 0}
                       />
                     </div>
-                    <WheelStatusMessage message={wheelStatus.message} tone={wheelStatus.tone} />
+                    <WheelStatusMessage
+                      message={wheelStatus.message}
+                      tone={wheelStatus.tone}
+                      iconSrc={wheelStatus.iconSrc}
+                      iconAlt={wheelStatus.iconAlt}
+                    />
                     <div className="giveaway-submit-row">
                       <WinnersPanel
                         winners={winners}

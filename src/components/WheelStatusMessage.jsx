@@ -1,6 +1,6 @@
 import QuagganEmoji from "./QuagganEmoji.jsx";
 
-export default function WheelStatusMessage({ message, tone = "success" }) {
+export default function WheelStatusMessage({ message, tone = "success", iconSrc = "", iconAlt = "" }) {
   if (!message) {
     return null;
   }
@@ -9,7 +9,9 @@ export default function WheelStatusMessage({ message, tone = "success" }) {
 
   return (
     <div className={`wheel-status-message wheel-status-message-${tone}`} aria-live="polite">
-      <QuagganEmoji type={emojiType} inline size={44} className="wheel-status-message-emoji" />
+      {iconSrc ? (
+        <img src={iconSrc} alt={iconAlt || "Added item icon"} className="wheel-status-message-item-icon" />
+      ) : null}
       <span className="wheel-status-message-text">{message}</span>
       <QuagganEmoji type={emojiType} inline size={44} className="wheel-status-message-emoji" />
     </div>
