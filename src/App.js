@@ -7,6 +7,7 @@ import WinnerMenu from "./components/WinnerMenu.jsx";
 import ItemsPanel from "./components/ItemsPanel.jsx";
 import WinnersPanel from "./components/WinnersPanel.jsx";
 import PostGiveaway from "./components/PostGiveaway.jsx";
+import WheelStatusMessage from "./components/WheelStatusMessage.jsx";
 import MuteButton from "./components/MuteButton.jsx";
 import TitleBanner from "./components/TitleBanner.jsx";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
@@ -83,12 +84,14 @@ function AppContent() {
   const [isGiveawayTitleModalOpen, setIsGiveawayTitleModalOpen] = useState(false);
   const [isSubmittingGiveaway, setIsSubmittingGiveaway] = useState(false);
   const [giveawayStatus, setGiveawayStatus] = useState({ message: "", tone: "neutral" });
+  const [wheelStatus, setWheelStatus] = useState({ message: "", tone: "success" });
   const [itemLabelFilters, setItemLabelFilters] = useState(() => ({
     ...createDefaultLabelFilters(),
     Skins: 1,
     Tonics: 1,
   }));
   const nextWinnerIdRef = useRef(1);
+  const wheelStatusTimeoutRef = useRef(null);
   const navigate = useNavigate();
   const location = useLocation();
   const {
@@ -108,12 +111,36 @@ function AppContent() {
   const assigningWinner = winners.find((winner) => winner.id === assigningWinnerId) || null;
   const canSubmitGiveaway = isLoggedIn && facade.hasAnyRole(["ADMIN", "LEADER"]);
 
+  const showWheelStatus = (message, tone = "success", timeoutMs = 1600) => {
+    if (wheelStatusTimeoutRef.current) {
+      clearTimeout(wheelStatusTimeoutRef.current);
+      wheelStatusTimeoutRef.current = null;
+    }
+
+    setWheelStatus({ message, tone });
+
+    if (timeoutMs > 0) {
+      wheelStatusTimeoutRef.current = setTimeout(() => {
+        setWheelStatus({ message: "", tone: "success" });
+        wheelStatusTimeoutRef.current = null;
+      }, timeoutMs);
+    }
+  };
+
   // When navigating to /register, default to showing the register form
   useEffect(() => {
     if (location.pathname === "/register") {
       setShowRegisterLogin(false);
     }
   }, [location.pathname]);
+
+  useEffect(() => {
+    return () => {
+      if (wheelStatusTimeoutRef.current) {
+        clearTimeout(wheelStatusTimeoutRef.current);
+      }
+    };
+  }, []);
 
   const handleAddName = (e) => {
     e.preventDefault();
@@ -292,6 +319,7 @@ function AppContent() {
     });
 
     setIsAddItemWindowOpen(false);
+    showWheelStatus(`Successfully added ${selectedItem.name || "item"}`, "success");
   };
 
   // Spin again from winner menu
@@ -476,6 +504,7 @@ function AppContent() {
                       onResetItems={handleResetItems}
                       onUpdateItems={loadItems}
                       onAddItemRequest={() => setIsAddItemWindowOpen(true)}
+                      onNotify={showWheelStatus}
                     />
                   </div>
                   <div className="center-panel">
@@ -497,6 +526,7 @@ function AppContent() {
                         disabled={!!spinning || showWinnerMenu || names.length === 0}
                       />
                     </div>
+                    <WheelStatusMessage message={wheelStatus.message} tone={wheelStatus.tone} />
                     <div className="giveaway-submit-row">
                       <WinnersPanel
                         winners={winners}

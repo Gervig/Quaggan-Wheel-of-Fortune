@@ -119,10 +119,10 @@ function ItemsPanel({
   onResetItems,
   onUpdateItems,
   onAddItemRequest,
+  onNotify,
 }) {
   const [hovered, setHovered] = useState(null);
   const [hoveredRect, setHoveredRect] = useState(null);
-  const [popup, setPopup] = useState("");
   const [chatLinkBatches, setChatLinkBatches] = useState(null);
   const [showBatchPopup, setShowBatchPopup] = useState(false);
   const [copyButtonRect, setCopyButtonRect] = useState(null);
@@ -162,8 +162,7 @@ function ItemsPanel({
     const links = buildAggregatedItemLinks(filteredItems);
 
     if (!links.length) {
-      setPopup("No chat links to copy!");
-      setTimeout(() => setPopup(""), 1200);
+      onNotify?.("No chat links to copy!", "error");
       return;
     }
 
@@ -171,8 +170,7 @@ function ItemsPanel({
 
     if (fullMessage.length <= MESSAGE_CHAR_LIMIT) {
       navigator.clipboard.writeText(fullMessage);
-      setPopup("All chat links copied!");
-      setTimeout(() => setPopup(""), 1200);
+      onNotify?.("All chat links copied!", "success");
       return;
     }
 
@@ -180,8 +178,7 @@ function ItemsPanel({
 
     if (batches.length === 1) {
       navigator.clipboard.writeText(batches[0].join("\n"));
-      setPopup("Chat links copied (single long batch)!");
-      setTimeout(() => setPopup(""), 1200);
+      onNotify?.("Chat links copied (single long batch)!", "success");
       return;
     }
 
@@ -195,10 +192,9 @@ function ItemsPanel({
     if (!chatLinkBatches || !chatLinkBatches[index]) return;
     const text = chatLinkBatches[index].join("\n");
     navigator.clipboard.writeText(text);
-    setPopup(`Batch ${index + 1} copied!`);
+    onNotify?.(`Batch ${index + 1} copied!`, "success");
     setShowBatchPopup(false);
     setChatLinkBatches(null);
-    setTimeout(() => setPopup(""), 1200);
   };
 
   const handleCloseBatchPopup = () => {
@@ -208,14 +204,12 @@ function ItemsPanel({
 
   const handleReset = () => {
     onResetItems?.();
-    setPopup("Items reset!");
-    setTimeout(() => setPopup(""), 1200);
+    onNotify?.("Items reset!", "success");
   };
 
   const handleUpdate = async () => {
     await onUpdateItems?.();
-    setPopup("Items updated from server!");
-    setTimeout(() => setPopup(""), 1200);
+    onNotify?.("Items updated from server!", "success");
   };
 
   const handleAddItem = () => {
@@ -261,12 +255,11 @@ function ItemsPanel({
     if (!inspectedItem) return;
     const link = getBestItemLink(inspectedItem);
     if (!link) {
-      setPopup("No chat link to copy for this item!");
+      onNotify?.("No chat link to copy for this item!", "error");
     } else {
       navigator.clipboard.writeText(link);
-      setPopup("Chat link copied to clipboard!");
+      onNotify?.("Chat link copied to clipboard!", "success");
     }
-    setTimeout(() => setPopup(""), 1200);
   };
 
   // Fetch GW2 wiki image for hovered or inspected item via gw2WikiService
@@ -612,13 +605,6 @@ function ItemsPanel({
             </div>,
             document.body
           )}
-
-        {/* Popup toast */}
-        {popup && (
-          <div style={{ position: "fixed", left: "50%", bottom: 32, transform: "translateX(-50%)", background: "#222", color: "#fff", padding: "10px 24px", borderRadius: 8, fontWeight: "bold", fontSize: 16, zIndex: 9999, boxShadow: "0 2px 8px #0008", pointerEvents: "none" }}>
-            {popup}
-          </div>
-        )}
       </div>
 
       {/* Actions - now outside items-panel, keep above overlay */}
