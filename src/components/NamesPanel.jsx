@@ -193,11 +193,11 @@ function NameItem({
               >
                 <QuagganEmoji
                   type="all"
+                  seed={emojiSeed}
                   inline
                   size={22}
                   className="name-item-emoji"
                   style={{ marginRight: 8 }}
-                  key={`emoji-${emojiSeed}`}
                 />
               </button>
             ) : null}

@@ -1,8 +1,13 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { pickQuagganEmoji } from "../utils/quagganEmojiPool";
 
-export default function QuagganEmoji({ type, inline = false, size = 96, className = "", style }) {
-  const [src] = useState(() => pickQuagganEmoji({ type: type || "failure" }));
+export default function QuagganEmoji({ type, seed, inline = false, size = 96, className = "", style }) {
+  const [fallbackSeed] = useState(() => `quag-${Math.random().toString(36).slice(2)}`);
+
+  const src = useMemo(
+    () => pickQuagganEmoji({ type: type || "failure", seed: seed ?? fallbackSeed }),
+    [type, seed, fallbackSeed],
+  );
 
   const baseStyle = {
     display: "block",
