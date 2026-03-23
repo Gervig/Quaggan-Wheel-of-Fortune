@@ -321,7 +321,7 @@ function Wheel({
                   })
                 : "";
               const emojiRadius = 190;
-              const emojiSize = 24;
+              const emojiSize = 40;
               const emojiX = 300 + emojiRadius * Math.cos(radians);
               const emojiY = 300 + emojiRadius * Math.sin(radians);
               const { fontSize: sliceFontSize, lines } = getSliceTextProps(

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
@@ -6,6 +6,10 @@ import Spinner from "../components/Spinner.jsx";
 import NavigationRow from "../components/NavigationRow.jsx";
 import DeleteConfirmationWindow from "../components/DeleteConfirmationWindow.jsx";
 import QuagganEmoji from "../components/QuagganEmoji.jsx";
+import ParticipantWindow from "../components/ParticipantWindow.jsx";
+import GoldCoin from "../images/Gold_coin.png";
+import SilverCoin from "../images/Silver_coin.png";
+import CopperCoin from "../images/Copper_coin.png";
 
 const rarityColors = {
   Basic: "#dce7ef",
@@ -482,6 +486,426 @@ function SyncTab({
   );
 }
 
+function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }) {
+  const [searchTerm, setSearchTerm] = useState("");
+  const [sortConfig, setSortConfig] = useState({ key: "wins", direction: "desc" });
+  const [selectedParticipantKey, setSelectedParticipantKey] = useState("");
+
+  const statsRows = useMemo(() => {
+    const participantMap = new Map();
+
+    const ensureParticipant = (participantKey, displayName) => {
+      if (!participantMap.has(participantKey)) {
+        participantMap.set(participantKey, {
+          key: participantKey,
+          name: displayName,
+          gamesParticipated: 0,
+          wins: 0,
+          gamesSet: new Set(),
+          prizes: [],
+        });
+      }
+      return participantMap.get(participantKey);
+    };
+
+    (historyGames || []).forEach((game) => {
+      const participants = Array.isArray(game?.participants) ? game.participants : [];
+      const results = Array.isArray(game?.results) ? game.results : [];
+      const gameSeen = new Set();
+      const nameToKey = new Map();
+
+      participants.forEach((participant) => {
+        const displayName = (participant?.displayName || participant?.name || "Unknown participant").trim();
+        const normalizedName = displayName.toLowerCase();
+        const participantKey = participant?.id ? `id:${participant.id}` : `name:${normalizedName}`;
+        const entry = ensureParticipant(participantKey, displayName || "Unknown participant");
+        const gameTitle = game?.title || `Game ${getGameId(game) || "unknown"}`;
+
+        if (!gameSeen.has(participantKey)) {
+          entry.gamesParticipated += 1;
+          gameSeen.add(participantKey);
+        }
+        entry.gamesSet.add(gameTitle);
+
+        if (!nameToKey.has(normalizedName)) {
+          nameToKey.set(normalizedName, participantKey);
+        }
+      });
+
+      results.forEach((result) => {
+        const winnerName = (result?.participantName || "").trim();
+        if (!winnerName) return;
+
+        const normalizedWinnerName = winnerName.toLowerCase();
+        const participantKey = nameToKey.get(normalizedWinnerName) || `name:${normalizedWinnerName}`;
+        const entry = ensureParticipant(participantKey, winnerName);
+        const gameTitle = game?.title || `Game ${getGameId(game) || "unknown"}`;
+
+        entry.wins += 1;
+        entry.prizes.push({
+          itemId: result?.item?.id,
+          itemName: result?.item?.name || "Unknown item",
+          icon: result?.item?.icon || "",
+          quantity: result?.quantity || 1,
+          gameTitle,
+        });
+        entry.gamesSet.add(gameTitle);
+
+        if (!gameSeen.has(participantKey)) {
+          entry.gamesParticipated += 1;
+          gameSeen.add(participantKey);
+        }
+      });
+    });
+
+    const totalGames = (historyGames || []).length;
+
+    const ranked = Array.from(participantMap.values())
+      .map((row) => {
+        const attendance = totalGames > 0 ? (row.gamesParticipated / totalGames) * 100 : 0;
+        const winRate = row.gamesParticipated > 0 ? (row.wins / row.gamesParticipated) * 100 : 0;
+        return {
+          ...row,
+          attendance,
+          winRate,
+          games: Array.from(row.gamesSet),
+        };
+      })
+      .sort((a, b) => {
+        if (b.wins !== a.wins) return b.wins - a.wins;
+        if (a.gamesParticipated !== b.gamesParticipated) return a.gamesParticipated - b.gamesParticipated;
+        return a.name.localeCompare(b.name);
+      })
+      .map((row, index) => ({ ...row, rank: index + 1 }));
+
+    return {
+      totalGames,
+      ranked,
+      podium: ranked.slice(0, 3),
+    };
+  }, [historyGames]);
+
+  const visibleRows = useMemo(() => {
+    const filtered = statsRows.ranked.filter((row) =>
+      row.name.toLowerCase().includes(searchTerm.trim().toLowerCase())
+    );
+
+    const sorted = [...filtered].sort((a, b) => {
+      const { key, direction } = sortConfig;
+      const multiplier = direction === "asc" ? 1 : -1;
+
+      if (key === "name") {
+        return a.name.localeCompare(b.name) * multiplier;
+      }
+
+      return ((a[key] || 0) - (b[key] || 0)) * multiplier;
+    });
+
+    return sorted;
+  }, [searchTerm, sortConfig, statsRows.ranked]);
+
+  const selectedParticipant = useMemo(
+    () => statsRows.ranked.find((row) => row.key === selectedParticipantKey) || null,
+    [selectedParticipantKey, statsRows.ranked],
+  );
+
+  const podiumRows = useMemo(() => {
+    const first = statsRows.podium.find((row) => row.rank === 1);
+    const second = statsRows.podium.find((row) => row.rank === 2);
+    const third = statsRows.podium.find((row) => row.rank === 3);
+    return [second, first, third].filter(Boolean);
+  }, [statsRows.podium]);
+
+  const handleSort = (key) => {
+    setSortConfig((current) => {
+      if (current.key === key) {
+        return {
+          key,
+          direction: current.direction === "asc" ? "desc" : "asc",
+        };
+      }
+      return { key, direction: key === "name" ? "asc" : "desc" };
+    });
+  };
+
+  const formatPercent = (value) => `${value.toFixed(1)}%`;
+
+  const renderSortLabel = (label, key) => {
+    const isActive = sortConfig.key === key;
+    const arrow = isActive ? (sortConfig.direction === "asc" ? " ↑" : " ↓") : "";
+    return `${label}${arrow}`;
+  };
+
+  const coinByRank = {
+    1: GoldCoin,
+    2: SilverCoin,
+    3: CopperCoin,
+  };
+
+  const podiumStyleByRank = {
+    1: {
+      pedestalHeight: 126,
+      pedestalColor: "linear-gradient(180deg, rgba(240,190,70,0.92), rgba(144,104,12,0.95))",
+      border: "1px solid rgba(255, 221, 140, 0.65)",
+    },
+    2: {
+      pedestalHeight: 98,
+      pedestalColor: "linear-gradient(180deg, rgba(192,208,224,0.9), rgba(90,108,128,0.95))",
+      border: "1px solid rgba(216, 230, 255, 0.6)",
+    },
+    3: {
+      pedestalHeight: 80,
+      pedestalColor: "linear-gradient(180deg, rgba(198,126,84,0.9), rgba(110,60,28,0.96))",
+      border: "1px solid rgba(230, 170, 130, 0.55)",
+    },
+  };
+
+  return (
+    <>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: 12,
+          marginBottom: 14,
+          flexWrap: "wrap",
+        }}
+      >
+        <div>
+          <h3 style={{ margin: 0, color: "#40e8ff" }}>Participant Statistics</h3>
+          <p className="login-help-text" style={{ margin: "6px 0 0" }}>
+            Stats across {statsRows.totalGames} total giveaway games.
+          </p>
+        </div>
+
+        <button className="names-btn primary" onClick={onRefresh} disabled={historyLoading}>
+          Refresh statistics
+        </button>
+      </div>
+
+      {historyLoading ? (
+        <>
+          <Spinner />
+          <p className="login-help-text" style={{ textAlign: "center", marginTop: -8 }}>
+            Loading participant statistics
+          </p>
+        </>
+      ) : null}
+
+      {historyError ? (
+        <>
+          <pre
+            className="register-error"
+            style={{
+              whiteSpace: "pre-wrap",
+              marginTop: 8,
+              background: "rgba(120, 20, 20, 0.5)",
+              padding: 10,
+              borderRadius: 10,
+            }}
+          >
+            {historyError}
+          </pre>
+          <QuagganEmoji type="failure" />
+        </>
+      ) : null}
+
+      {!historyLoading && !historyError && statsRows.ranked.length === 0 ? (
+        <div
+          style={{
+            borderRadius: 16,
+            border: "1px dashed rgba(144,224,239,0.35)",
+            background: "rgba(8, 24, 50, 0.55)",
+            padding: 22,
+            textAlign: "center",
+            color: "rgba(224,247,250,0.78)",
+          }}
+        >
+          No participant data available yet.
+        </div>
+      ) : null}
+
+      {!historyLoading && !historyError && statsRows.ranked.length > 0 ? (
+        <>
+          <div
+            style={{
+              marginBottom: 16,
+              borderRadius: 18,
+              padding: 14,
+              background: "linear-gradient(180deg, rgba(8, 24, 50, 0.92), rgba(5, 16, 34, 0.88))",
+              border: "1px solid rgba(80, 180, 255, 0.24)",
+            }}
+          >
+            <div style={{ fontWeight: 700, color: "#90e0ef", marginBottom: 10 }}>Top Winners Podium</div>
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(3, minmax(160px, 1fr))",
+                alignItems: "end",
+                gap: 10,
+              }}
+            >
+              {podiumRows.map((row) => {
+                const rankStyles = podiumStyleByRank[row.rank] || podiumStyleByRank[3];
+                return (
+                  <div key={row.key} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                    <div style={{ position: "relative", marginBottom: 6 }}>
+                      <QuagganEmoji type="success" seed={`podium-${row.key}`} size={86} />
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 8,
+                        fontSize: 18,
+                        fontWeight: 800,
+                        color: "#e8f8ff",
+                        textAlign: "center",
+                        lineHeight: 1.2,
+                        maxWidth: "100%",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                      title={row.name}
+                    >
+                      {coinByRank[row.rank] ? (
+                        <img
+                          src={coinByRank[row.rank]}
+                          alt=""
+                          style={{ width: 22, height: 22, objectFit: "contain", flexShrink: 0 }}
+                        />
+                      ) : null}
+                      {row.name}
+                    </div>
+                    <div
+                      style={{
+                        marginTop: 8,
+                        width: "100%",
+                        maxWidth: 220,
+                        height: rankStyles.pedestalHeight,
+                        borderRadius: "12px 12px 0 0",
+                        background: rankStyles.pedestalColor,
+                        border: rankStyles.border,
+                        borderBottom: "none",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 4,
+                        boxShadow: "0 10px 18px rgba(0, 0, 0, 0.28)",
+                      }}
+                    >
+                      <div style={{ fontSize: 36, fontWeight: 900, color: "rgba(255,255,255,0.85)", lineHeight: 1 }}>
+                        {row.rank}
+                      </div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,0.95)" }}>
+                        {row.wins} total wins
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ marginBottom: 10 }}>
+            <input
+              type="text"
+              className="login-input"
+              placeholder="Search participants by name"
+              value={searchTerm}
+              onChange={(event) => setSearchTerm(event.target.value)}
+            />
+          </div>
+
+          <div
+            style={{
+              borderRadius: 14,
+              border: "1px solid rgba(144,224,239,0.24)",
+              overflowX: "auto",
+              background: "rgba(6, 18, 38, 0.75)",
+            }}
+          >
+            <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 860 }}>
+              <thead>
+                <tr style={{ background: "rgba(14, 44, 78, 0.75)" }}>
+                  <th style={{ padding: 10, textAlign: "left" }}>
+                    <button className="names-btn secondary" onClick={() => handleSort("rank")}>
+                      {renderSortLabel("Ranking", "rank")}
+                    </button>
+                  </th>
+                  <th style={{ padding: 10, textAlign: "left" }}>
+                    <button className="names-btn secondary" onClick={() => handleSort("name")}>
+                      {renderSortLabel("Name", "name")}
+                    </button>
+                  </th>
+                  <th style={{ padding: 10, textAlign: "right" }}>
+                    <button className="names-btn secondary" onClick={() => handleSort("gamesParticipated")}>
+                      {renderSortLabel("Games", "gamesParticipated")}
+                    </button>
+                  </th>
+                  <th style={{ padding: 10, textAlign: "right" }}>
+                    <button className="names-btn secondary" onClick={() => handleSort("attendance")}>
+                      {renderSortLabel("Attendance", "attendance")}
+                    </button>
+                  </th>
+                  <th style={{ padding: 10, textAlign: "right" }}>
+                    <button className="names-btn secondary" onClick={() => handleSort("winRate")}>
+                      {renderSortLabel("Win Rate", "winRate")}
+                    </button>
+                  </th>
+                  <th style={{ padding: 10, textAlign: "right" }}>
+                    <button className="names-btn secondary" onClick={() => handleSort("wins")}>
+                      {renderSortLabel("Total Wins", "wins")}
+                    </button>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleRows.map((row) => (
+                  <tr
+                    key={row.key}
+                    onClick={() => setSelectedParticipantKey(row.key)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setSelectedParticipantKey(row.key);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    title="Open participant details"
+                    style={{
+                      borderTop: "1px solid rgba(144,224,239,0.12)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <td style={{ padding: 10, color: "#dff8ff", fontWeight: 700 }}>#{row.rank}</td>
+                    <td style={{ padding: 10, color: "#eefbff", fontWeight: 700 }}>{row.name}</td>
+                    <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{row.gamesParticipated}</td>
+                    <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.attendance)}</td>
+                    <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.winRate)}</td>
+                    <td style={{ padding: 10, textAlign: "right", color: "#ffea9a", fontWeight: 700 }}>{row.wins}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <ParticipantWindow
+            visible={!!selectedParticipant}
+            participant={selectedParticipant}
+            onClose={() => setSelectedParticipantKey("")}
+          />
+        </>
+      ) : null}
+    </>
+  );
+}
+
 function AdminPage() {
   const { isLoggedIn, username } = useAuth();
   const location = useLocation();
@@ -498,7 +922,11 @@ function AdminPage() {
   const [deleteSucceeded, setDeleteSucceeded] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [deleteProcessing, setDeleteProcessing] = useState(false);
-  const activeTab = location.pathname.endsWith("/sync") ? "sync" : "history";
+  const activeTab = location.pathname.endsWith("/sync")
+    ? "sync"
+    : location.pathname.endsWith("/statistics")
+    ? "statistics"
+    : "history";
   const canManageGames = facade.hasAnyRole(["ADMIN", "LEADER"]);
 
   useEffect(() => {
@@ -550,7 +978,11 @@ function AdminPage() {
       return;
     }
 
-    if (normalizedPath !== "/admin/history" && normalizedPath !== "/admin/sync") {
+    if (
+      normalizedPath !== "/admin/history" &&
+      normalizedPath !== "/admin/statistics" &&
+      normalizedPath !== "/admin/sync"
+    ) {
       navigate("/admin/history", { replace: true });
     }
   }, [hasAccess, location.pathname, navigate]);
@@ -570,7 +1002,7 @@ function AdminPage() {
   };
 
   useEffect(() => {
-    if (!hasAccess || activeTab !== "history") return;
+    if (!hasAccess || (activeTab !== "history" && activeTab !== "statistics")) return;
     loadHistory();
   }, [hasAccess, activeTab]);
 
@@ -622,6 +1054,12 @@ function AdminPage() {
             >
               History
             </TabButton>
+            <TabButton
+              active={activeTab === "statistics"}
+              onClick={() => navigate("/admin/statistics")}
+            >
+              Statistics
+            </TabButton>
             <TabButton active={activeTab === "sync"} onClick={() => navigate("/admin/sync")}>
               Sync
             </TabButton>
@@ -639,6 +1077,13 @@ function AdminPage() {
                 setDeleteTargetGame(game);
               }}
               onUpdateGame={handleUpdateGame}
+            />
+          ) : activeTab === "statistics" ? (
+            <StatisticsTab
+              historyGames={historyGames}
+              historyLoading={historyLoading}
+              historyError={historyError}
+              onRefresh={loadHistory}
             />
           ) : (
             <SyncTab
