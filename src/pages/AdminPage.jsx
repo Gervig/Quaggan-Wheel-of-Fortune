@@ -6,6 +6,10 @@ import Spinner from "../components/Spinner.jsx";
 import NavigationRow from "../components/NavigationRow.jsx";
 import DeleteConfirmationWindow from "../components/DeleteConfirmationWindow.jsx";
 import QuagganEmoji from "../components/QuagganEmoji.jsx";
+import ParticipantWindow from "../components/ParticipantWindow.jsx";
+import GoldCoin from "../images/Gold_coin.png";
+import SilverCoin from "../images/Silver_coin.png";
+import CopperCoin from "../images/Copper_coin.png";
 
 const rarityColors = {
   Basic: "#dce7ef",
@@ -485,6 +489,7 @@ function SyncTab({
 function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [sortConfig, setSortConfig] = useState({ key: "wins", direction: "desc" });
+  const [selectedParticipantKey, setSelectedParticipantKey] = useState("");
 
   const statsRows = useMemo(() => {
     const participantMap = new Map();
@@ -496,6 +501,8 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
           name: displayName,
           gamesParticipated: 0,
           wins: 0,
+          gamesSet: new Set(),
+          prizes: [],
         });
       }
       return participantMap.get(participantKey);
@@ -512,11 +519,13 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
         const normalizedName = displayName.toLowerCase();
         const participantKey = participant?.id ? `id:${participant.id}` : `name:${normalizedName}`;
         const entry = ensureParticipant(participantKey, displayName || "Unknown participant");
+        const gameTitle = game?.title || `Game ${getGameId(game) || "unknown"}`;
 
         if (!gameSeen.has(participantKey)) {
           entry.gamesParticipated += 1;
           gameSeen.add(participantKey);
         }
+        entry.gamesSet.add(gameTitle);
 
         if (!nameToKey.has(normalizedName)) {
           nameToKey.set(normalizedName, participantKey);
@@ -530,8 +539,17 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
         const normalizedWinnerName = winnerName.toLowerCase();
         const participantKey = nameToKey.get(normalizedWinnerName) || `name:${normalizedWinnerName}`;
         const entry = ensureParticipant(participantKey, winnerName);
+        const gameTitle = game?.title || `Game ${getGameId(game) || "unknown"}`;
 
         entry.wins += 1;
+        entry.prizes.push({
+          itemId: result?.item?.id,
+          itemName: result?.item?.name || "Unknown item",
+          icon: result?.item?.icon || "",
+          quantity: result?.quantity || 1,
+          gameTitle,
+        });
+        entry.gamesSet.add(gameTitle);
 
         if (!gameSeen.has(participantKey)) {
           entry.gamesParticipated += 1;
@@ -550,6 +568,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
           ...row,
           attendance,
           winRate,
+          games: Array.from(row.gamesSet),
         };
       })
       .sort((a, b) => {
@@ -585,6 +604,18 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
     return sorted;
   }, [searchTerm, sortConfig, statsRows.ranked]);
 
+  const selectedParticipant = useMemo(
+    () => statsRows.ranked.find((row) => row.key === selectedParticipantKey) || null,
+    [selectedParticipantKey, statsRows.ranked],
+  );
+
+  const podiumRows = useMemo(() => {
+    const first = statsRows.podium.find((row) => row.rank === 1);
+    const second = statsRows.podium.find((row) => row.rank === 2);
+    const third = statsRows.podium.find((row) => row.rank === 3);
+    return [second, first, third].filter(Boolean);
+  }, [statsRows.podium]);
+
   const handleSort = (key) => {
     setSortConfig((current) => {
       if (current.key === key) {
@@ -603,6 +634,30 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
     const isActive = sortConfig.key === key;
     const arrow = isActive ? (sortConfig.direction === "asc" ? " ↑" : " ↓") : "";
     return `${label}${arrow}`;
+  };
+
+  const coinByRank = {
+    1: GoldCoin,
+    2: SilverCoin,
+    3: CopperCoin,
+  };
+
+  const podiumStyleByRank = {
+    1: {
+      pedestalHeight: 126,
+      pedestalColor: "linear-gradient(180deg, rgba(240,190,70,0.92), rgba(144,104,12,0.95))",
+      border: "1px solid rgba(255, 221, 140, 0.65)",
+    },
+    2: {
+      pedestalHeight: 98,
+      pedestalColor: "linear-gradient(180deg, rgba(192,208,224,0.9), rgba(90,108,128,0.95))",
+      border: "1px solid rgba(216, 230, 255, 0.6)",
+    },
+    3: {
+      pedestalHeight: 80,
+      pedestalColor: "linear-gradient(180deg, rgba(198,126,84,0.9), rgba(110,60,28,0.96))",
+      border: "1px solid rgba(230, 170, 130, 0.55)",
+    },
   };
 
   return (
@@ -683,22 +738,79 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
             }}
           >
             <div style={{ fontWeight: 700, color: "#90e0ef", marginBottom: 10 }}>Top Winners Podium</div>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 10 }}>
-              {statsRows.podium.map((row) => (
-                <div
-                  key={row.key}
-                  style={{
-                    borderRadius: 14,
-                    padding: 12,
-                    background: "rgba(10, 28, 55, 0.78)",
-                    border: "1px solid rgba(144,224,239,0.2)",
-                  }}
-                >
-                  <div style={{ fontSize: 13, color: "rgba(214,232,255,0.74)" }}>#{row.rank}</div>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: "#b9f1ff", marginTop: 4 }}>{row.name}</div>
-                  <div style={{ fontSize: 14, color: "#ffea9a", marginTop: 6 }}>{row.wins} wins</div>
-                </div>
-              ))}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(3, minmax(160px, 1fr))",
+                alignItems: "end",
+                gap: 10,
+              }}
+            >
+              {podiumRows.map((row) => {
+                const rankStyles = podiumStyleByRank[row.rank] || podiumStyleByRank[3];
+                return (
+                  <div key={row.key} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+                    <div style={{ position: "relative", marginBottom: 6 }}>
+                      <QuagganEmoji type="success" seed={`podium-${row.key}`} size={86} />
+                      {coinByRank[row.rank] ? (
+                        <img
+                          src={coinByRank[row.rank]}
+                          alt=""
+                          style={{
+                            position: "absolute",
+                            right: -8,
+                            top: -10,
+                            width: 34,
+                            height: 34,
+                            objectFit: "contain",
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                    <div
+                      style={{
+                        fontSize: 18,
+                        fontWeight: 800,
+                        color: "#e8f8ff",
+                        textAlign: "center",
+                        lineHeight: 1.2,
+                        maxWidth: "100%",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                      }}
+                      title={row.name}
+                    >
+                      {row.name}
+                    </div>
+                    <div
+                      style={{
+                        marginTop: 8,
+                        width: "100%",
+                        maxWidth: 220,
+                        height: rankStyles.pedestalHeight,
+                        borderRadius: "12px 12px 0 0",
+                        background: rankStyles.pedestalColor,
+                        border: rankStyles.border,
+                        borderBottom: "none",
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 4,
+                        boxShadow: "0 10px 18px rgba(0, 0, 0, 0.28)",
+                      }}
+                    >
+                      <div style={{ fontSize: 36, fontWeight: 900, color: "rgba(255,255,255,0.85)", lineHeight: 1 }}>
+                        {row.rank}
+                      </div>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,0.95)" }}>
+                        {row.wins} total wins
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -759,7 +871,16 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
                 {visibleRows.map((row) => (
                   <tr key={row.key} style={{ borderTop: "1px solid rgba(144,224,239,0.12)" }}>
                     <td style={{ padding: 10, color: "#dff8ff", fontWeight: 700 }}>#{row.rank}</td>
-                    <td style={{ padding: 10, color: "#eefbff" }}>{row.name}</td>
+                    <td style={{ padding: 10 }}>
+                      <button
+                        className="names-btn secondary"
+                        style={{ minWidth: 0, width: "100%", textAlign: "left", padding: "6px 10px" }}
+                        onClick={() => setSelectedParticipantKey(row.key)}
+                        title="Open participant details"
+                      >
+                        {row.name}
+                      </button>
+                    </td>
                     <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{row.gamesParticipated}</td>
                     <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.attendance)}</td>
                     <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.winRate)}</td>
@@ -769,6 +890,12 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
               </tbody>
             </table>
           </div>
+
+          <ParticipantWindow
+            visible={!!selectedParticipant}
+            participant={selectedParticipant}
+            onClose={() => setSelectedParticipantKey("")}
+          />
         </>
       ) : null}
     </>
