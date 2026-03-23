@@ -752,25 +752,13 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
                   <div key={row.key} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                     <div style={{ position: "relative", marginBottom: 6 }}>
                       <QuagganEmoji type="success" seed={`podium-${row.key}`} size={86} />
-                      {coinByRank[row.rank] ? (
-                        <img
-                          src={coinByRank[row.rank]}
-                          alt=""
-                          style={{
-                            position: "absolute",
-                            left: "50%",
-                            bottom: -6,
-                            transform: "translateX(-50%)",
-                            width: 34,
-                            height: 34,
-                            objectFit: "contain",
-                            zIndex: 2,
-                          }}
-                        />
-                      ) : null}
                     </div>
                     <div
                       style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 8,
                         fontSize: 18,
                         fontWeight: 800,
                         color: "#e8f8ff",
@@ -783,6 +771,13 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
                       }}
                       title={row.name}
                     >
+                      {coinByRank[row.rank] ? (
+                        <img
+                          src={coinByRank[row.rank]}
+                          alt=""
+                          style={{ width: 22, height: 22, objectFit: "contain", flexShrink: 0 }}
+                        />
+                      ) : null}
                       {row.name}
                     </div>
                     <div
