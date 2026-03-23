@@ -758,11 +758,13 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
                           alt=""
                           style={{
                             position: "absolute",
-                            right: -8,
-                            top: -10,
+                            left: "50%",
+                            bottom: -6,
+                            transform: "translateX(-50%)",
                             width: 34,
                             height: 34,
                             objectFit: "contain",
+                            zIndex: 2,
                           }}
                         />
                       ) : null}
@@ -869,18 +871,25 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
               </thead>
               <tbody>
                 {visibleRows.map((row) => (
-                  <tr key={row.key} style={{ borderTop: "1px solid rgba(144,224,239,0.12)" }}>
+                  <tr
+                    key={row.key}
+                    onClick={() => setSelectedParticipantKey(row.key)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setSelectedParticipantKey(row.key);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    title="Open participant details"
+                    style={{
+                      borderTop: "1px solid rgba(144,224,239,0.12)",
+                      cursor: "pointer",
+                    }}
+                  >
                     <td style={{ padding: 10, color: "#dff8ff", fontWeight: 700 }}>#{row.rank}</td>
-                    <td style={{ padding: 10 }}>
-                      <button
-                        className="names-btn secondary"
-                        style={{ minWidth: 0, width: "100%", textAlign: "left", padding: "6px 10px" }}
-                        onClick={() => setSelectedParticipantKey(row.key)}
-                        title="Open participant details"
-                      >
-                        {row.name}
-                      </button>
-                    </td>
+                    <td style={{ padding: 10, color: "#eefbff", fontWeight: 700 }}>{row.name}</td>
                     <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{row.gamesParticipated}</td>
                     <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.attendance)}</td>
                     <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.winRate)}</td>
