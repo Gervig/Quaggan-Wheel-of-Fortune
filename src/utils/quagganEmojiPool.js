@@ -1,34 +1,48 @@
-import QuagFingerguns from "../images/QuagFingerguns.webp";
-import QuagHi from "../images/QuagHi.webp";
-import QuagHigh5 from "../images/QuagHigh5.webp";
-import QuagThumbsUP from "../images/QuagThumbsUP.webp";
-import QuagWhistle from "../images/QuagWhistle.webp";
-import QuagStress from "../images/QuagStress.webp";
-import QuagShrug from "../images/QuagShrug.webp";
-import QuagSendHelp from "../images/QuagSendHelp.webp";
-import QuagFace from "../images/QuagFace.webp";
-import QuagDead from "../images/QuagDead.webp";
-import QuagAwks from "../images/QuagAwks.webp";
-import QuagganKeyboard from "../images/KeyboardQuaggan.png";
-import QuagganSanta from "../images/QuagSanta.png";
-import QuagganFacepalm from "../images/QuagFacepalm.png";
-import QuagganFrench from "../images/FrenchQuaggan.png";
+// Dynamically load all emoji images from QuagganEmojis folder structure
+// Images are organized by category in subfolders
+const emojiContext = require.context(
+  "../images/QuagganEmojis",
+  true,
+  /\.(webp|png|gif)$/
+);
 
-export const SUCCESS_EMOJIS = [QuagFingerguns, QuagHi, QuagHigh5, QuagThumbsUP];
-export const FAILURE_EMOJIS = [
-  QuagWhistle,
-  QuagStress,
-  QuagShrug,
-  QuagSendHelp,
-  QuagFace,
-  QuagDead,
-  QuagAwks,
-  QuagganKeyboard,
-  QuagganFacepalm,
-];
-export const OTHER_EMOJIS = [QuagganSanta, QuagganFrench];
+// Build emoji pools by category (folder name)
+const categoryPools = {};
 
-const ALL_EMOJIS = [...SUCCESS_EMOJIS, ...FAILURE_EMOJIS, ...OTHER_EMOJIS];
+emojiContext.keys().forEach((key) => {
+  // Extract category from path: ./category/image.webp -> category
+  const pathParts = key.split("/");
+  const category = pathParts[1]; // Index 0 is ".", index 1 is category
+  const imageModule = emojiContext(key);
+
+  if (!categoryPools[category]) {
+    categoryPools[category] = [];
+  }
+
+  categoryPools[category].push(imageModule.default || imageModule);
+});
+
+// Export traditional pools for backward compatibility
+export const SUCCESS_EMOJIS = categoryPools.success || [];
+export const FAILURE_EMOJIS = categoryPools.failure || [];
+export const OTHER_EMOJIS = categoryPools.other || [];
+
+const ALL_EMOJIS = Object.values(categoryPools).flat();
+
+// Export dynamic pools - any category can be accessed
+export const getEmojiPool = (categoryName) => {
+  return categoryPools[categoryName] || [];
+};
+
+// Export all available categories
+export const getAvailableCategories = () => {
+  return Object.keys(categoryPools);
+};
+
+// Export all pools for flexibility
+export const getAllPoolsMap = () => {
+  return { ...categoryPools };
+};
 
 const hashString = (value) => {
   const text = String(value || "");
