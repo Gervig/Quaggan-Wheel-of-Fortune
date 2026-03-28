@@ -313,6 +313,12 @@ function Wheel({
               const x = 300 + textRadius * Math.cos(radians);
               const y = 300 + textRadius * Math.sin(radians);
               const radialAngle = angle + sliceAngle / 2 - 90;
+              const normalizedScreenTextAngle =
+                ((radialAngle + rotation) % 360 + 360) % 360;
+              const shouldFlipText =
+                normalizedScreenTextAngle > 90 &&
+                normalizedScreenTextAngle < 270;
+              const textRotation = radialAngle + (shouldFlipText ? 180 : 0);
               const isWinner = idx === currentWinningIndex;
               const emojiSrc = settings.showQuagganEmojis
                 ? pickQuagganEmoji({
@@ -370,7 +376,7 @@ function Wheel({
                     fontSize={sliceFontSize}
                     textAnchor="middle"
                     alignmentBaseline="middle"
-                    transform={`rotate(${radialAngle} ${x} ${y})`}
+                    transform={`rotate(${textRotation} ${x} ${y})`}
                     filter={isWinner ? "url(#glowBlue)" : undefined}
                     style={isWinner ? { fontWeight: "bold" } : {}}
                   >
