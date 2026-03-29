@@ -6,7 +6,7 @@
 export const BOUNDS = {
   spinCount:     { min: 3,    max: 20,   step: 1    },  // full rotations
   duration:      { min: 1000,  max: 20000, step: 500  },  // ms (total spin time)
-  wheelScale:    { min: 0.8,  max: 5,  step: 0.05 },
+  wheelScale:    { min: 0.8,  max: 1.3,  step: 0.05 },
   decelerationCoefficient: { min: 1.5, max: 5, step: 0.1 }, // higher = more aggressive slowdown near the end
   winnerDelay:   { min: 0,    max: 2000, step: 100  },  // ms pause before menu
   spinSoundMuteDuration: { min: 0, max: 18000, step: 100 }, // ms of muted pointer sound at spin start
@@ -18,7 +18,7 @@ export const DEFAULTS = {
   maxSpins: 10,
   minDurationMs: 10000,
   maxDurationMs: 20000,
-  wheelScale: 1.25,
+  wheelScale: 1.3,
   decelerationCoefficient: 3,
   edgeBias: false,
   showQuagganEmojis: true,
