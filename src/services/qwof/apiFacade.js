@@ -247,7 +247,7 @@ const postGame = (game) => {
 };
 
 const getGames = () => {
-  const options = makeOptions("GET", true);
+  const options = makeOptions("GET", false);
   return fetch(BASE_URL + "qwof/game", options).then(handleHttpErrors);
 };
 
