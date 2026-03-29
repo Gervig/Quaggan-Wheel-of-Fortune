@@ -824,15 +824,15 @@ function AdminPage({
   }, []);
 
   useEffect(() => {
-    if (!isLoggedIn) {
-      navigate("/");
-      return;
-    }
-    const allowed = requiredRoles.length === 0 || facade.hasAnyRole(requiredRoles);
-    if (!allowed) {
-      navigate("/");
-    } else {
+    // Public pages (requiredRoles.length === 0) don't need authentication
+    const isPublicPage = requiredRoles.length === 0;
+    const hasRequiredRole = isLoggedIn && facade.hasAnyRole(requiredRoles);
+    const allowed = isPublicPage || hasRequiredRole;
+
+    if (allowed) {
       setHasAccess(true);
+    } else {
+      navigate("/");
     }
   }, [isLoggedIn, navigate, requiredRoles]);
 
