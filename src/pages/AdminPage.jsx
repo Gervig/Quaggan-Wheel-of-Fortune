@@ -490,9 +490,18 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
   const [searchTerm, setSearchTerm] = useState("");
   const [sortConfig, setSortConfig] = useState({ key: "wins", direction: "desc" });
   const [selectedParticipantKey, setSelectedParticipantKey] = useState("");
+  const [podiumSeedNonce, setPodiumSeedNonce] = useState(() => `${Date.now()}-${Math.random()}`);
 
   const statsRows = useMemo(() => {
     const participantMap = new Map();
+    const getNormalizedName = (value) => (value || "").trim().toLowerCase();
+
+    const resolveParticipantKey = ({ displayName, participantId }) => {
+      const normalizedName = getNormalizedName(displayName);
+      if (normalizedName) return `name:${normalizedName}`;
+      if (participantId) return `id:${participantId}`;
+      return "name:unknown participant";
+    };
 
     const ensureParticipant = (participantKey, displayName) => {
       if (!participantMap.has(participantKey)) {
@@ -515,11 +524,14 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
       const nameToKey = new Map();
 
       participants.forEach((participant) => {
-        const displayName = (participant?.displayName || participant?.name || "Unknown participant").trim();
-        const normalizedName = displayName.toLowerCase();
-        const participantKey = participant?.id ? `id:${participant.id}` : `name:${normalizedName}`;
+        const displayName = (participant?.displayName || participant?.name || "").trim();
+        const participantKey = resolveParticipantKey({
+          displayName,
+          participantId: participant?.id,
+        });
         const entry = ensureParticipant(participantKey, displayName || "Unknown participant");
         const gameTitle = game?.title || `Game ${getGameId(game) || "unknown"}`;
+        const normalizedName = getNormalizedName(displayName);
 
         if (!gameSeen.has(participantKey)) {
           entry.gamesParticipated += 1;
@@ -527,7 +539,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
         }
         entry.gamesSet.add(gameTitle);
 
-        if (!nameToKey.has(normalizedName)) {
+        if (normalizedName && !nameToKey.has(normalizedName)) {
           nameToKey.set(normalizedName, participantKey);
         }
       });
@@ -536,10 +548,16 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
         const winnerName = (result?.participantName || "").trim();
         if (!winnerName) return;
 
-        const normalizedWinnerName = winnerName.toLowerCase();
-        const participantKey = nameToKey.get(normalizedWinnerName) || `name:${normalizedWinnerName}`;
+        const normalizedWinnerName = getNormalizedName(winnerName);
+        const participantKey =
+          nameToKey.get(normalizedWinnerName) ||
+          resolveParticipantKey({ displayName: winnerName });
         const entry = ensureParticipant(participantKey, winnerName);
         const gameTitle = game?.title || `Game ${getGameId(game) || "unknown"}`;
+
+        if (!nameToKey.has(normalizedWinnerName)) {
+          nameToKey.set(normalizedWinnerName, participantKey);
+        }
 
         entry.wins += 1;
         entry.prizes.push({
@@ -616,6 +634,11 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
     return [second, first, third].filter(Boolean);
   }, [statsRows.podium]);
 
+  const handleRefreshStatistics = async () => {
+    setPodiumSeedNonce(`${Date.now()}-${Math.random()}`);
+    await onRefresh();
+  };
+
   const handleSort = (key) => {
     setSortConfig((current) => {
       if (current.key === key) {
@@ -679,7 +702,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
           </p>
         </div>
 
-        <button className="names-btn primary" onClick={onRefresh} disabled={historyLoading}>
+        <button className="names-btn primary" onClick={handleRefreshStatistics} disabled={historyLoading}>
           Refresh statistics
         </button>
       </div>
@@ -751,7 +774,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
                 return (
                   <div key={row.key} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                     <div style={{ position: "relative", marginBottom: 6 }}>
-                      <QuagganEmoji type="success" seed={`podium-${row.key}`} size={86} />
+                      <QuagganEmoji type="success" seed={`podium-${row.key}-${podiumSeedNonce}`} size={86} />
                     </div>
                     <div
                       style={{
