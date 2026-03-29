@@ -13,15 +13,84 @@ const DATE_CANDIDATE_FIELDS = [
   "timestamp",
 ];
 
+function toValidDate(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed;
+}
+
+function parseSlashOrDashDate(text) {
+  const match = text.match(
+    /(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)?)?/i,
+  );
+  if (!match) return null;
+
+  let first = Number(match[1]);
+  let second = Number(match[2]);
+  let year = Number(match[3]);
+  let hour = Number(match[4] || 0);
+  const minute = Number(match[5] || 0);
+  const secondPart = Number(match[6] || 0);
+  const meridiem = (match[7] || "").toUpperCase();
+
+  if (year < 100) {
+    year += 2000;
+  }
+
+  let month = first;
+  let day = second;
+
+  // If one side cannot be a month, use day/month interpretation.
+  if (first > 12 && second <= 12) {
+    day = first;
+    month = second;
+  }
+
+  if (meridiem === "PM" && hour < 12) hour += 12;
+  if (meridiem === "AM" && hour === 12) hour = 0;
+
+  const candidate = new Date(year, month - 1, day, hour, minute, secondPart);
+  if (
+    candidate.getFullYear() !== year ||
+    candidate.getMonth() !== month - 1 ||
+    candidate.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return candidate;
+}
+
+function extractDateFromText(text) {
+  if (!text || typeof text !== "string") return null;
+
+  const direct = toValidDate(text);
+  if (direct) return direct;
+
+  const withoutPrefix = text.replace(/^giveaway\s*/i, "").trim();
+  const fromWithoutPrefix = toValidDate(withoutPrefix);
+  if (fromWithoutPrefix) return fromWithoutPrefix;
+
+  const isoMatch = text.match(/\d{4}-\d{1,2}-\d{1,2}(?:[ T]\d{1,2}:\d{2}(?::\d{2})?)?/);
+  if (isoMatch) {
+    const fromIso = toValidDate(isoMatch[0]);
+    if (fromIso) return fromIso;
+  }
+
+  return parseSlashOrDashDate(text);
+}
+
 function resolveGameDate(game) {
   for (const field of DATE_CANDIDATE_FIELDS) {
     const candidate = game?.[field];
-    if (!candidate) continue;
-    const parsed = new Date(candidate);
-    if (!Number.isNaN(parsed.getTime())) {
-      return parsed;
-    }
+    const parsed = toValidDate(candidate);
+    if (parsed) return parsed;
   }
+
+  const titleDate = extractDateFromText(game?.title || game?.name || "");
+  if (titleDate) return titleDate;
+
   return null;
 }
 
