@@ -25,7 +25,9 @@ import SettingsModal from "./components/SettingsModal.jsx";
 import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
 import GiveawayTitleModal from "./components/GiveawayTitleModal.jsx";
 import ItemSelectWindow from "./components/ItemSelectWindow.jsx";
+import MissionSetupWindow from "./components/MissionSetupWindow.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
+import { useWheelSettings } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
 import { createDefaultLabelFilters } from "./utils/itemFilters";
@@ -70,6 +72,7 @@ const getUniqueParticipantNames = (names, winners) => {
 
 function AppContent() {
   const { isLoggedIn, username } = useAuth();
+  const { setSettings } = useWheelSettings();
   const [names, setNames] = useState([]);
   const [input, setInput] = useState("");
   const [spinning, setSpinning] = useState(false);
@@ -79,7 +82,9 @@ function AppContent() {
   const [muted, setMuted] = useState(false);
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showMissionSetup, setShowMissionSetup] = useState(false);
   const [nameEmojiVersions, setNameEmojiVersions] = useState({});
+  const [nameIconByNormalizedName, setNameIconByNormalizedName] = useState({});
   const [winners, setWinners] = useState([]);
   const [assigningWinnerId, setAssigningWinnerId] = useState(null);
   const [pendingCraftingAssignment, setPendingCraftingAssignment] = useState(null);
@@ -129,6 +134,48 @@ function AppContent() {
       ...previous,
       [key]: (previous[key] || 0) + 1,
     }));
+  };
+
+  const getNameIconSrc = (name) => {
+    const normalizedName = String(name || "").trim().toLowerCase();
+    if (!normalizedName) return "";
+    return nameIconByNormalizedName[normalizedName] || "";
+  };
+
+  const handlePopulateMissionSetup = ({ entries, useQuagganEmojis }) => {
+    if (!Array.isArray(entries) || entries.length === 0) return;
+
+    const nextNames = entries
+      .map((entry) => String(entry?.name || "").trim())
+      .filter(Boolean);
+
+    if (!nextNames.length) return;
+
+    const nextIconMap = entries.reduce((acc, entry) => {
+      const normalizedName = String(entry?.name || "").trim().toLowerCase();
+      if (!normalizedName) return acc;
+      acc[normalizedName] = String(entry?.iconSrc || "");
+      return acc;
+    }, {});
+
+    setNames(nextNames);
+    setInput("");
+    setWinnerIndex(null);
+    setWinnerNameSnapshot("");
+    setShowWinnerMenu(false);
+    setWinners([]);
+    setAssigningWinnerId(null);
+    setPendingCraftingAssignment(null);
+    setGiveawayStatus({ message: "", tone: "neutral" });
+
+    if (useQuagganEmojis) {
+      setSettings({ showQuagganEmojis: true });
+      setNameIconByNormalizedName({});
+      return;
+    }
+
+    setSettings({ showQuagganEmojis: false });
+    setNameIconByNormalizedName(nextIconMap);
   };
 
   const showWheelStatus = (message, tone = "success", timeoutMs = 1600, options = {}) => {
@@ -561,6 +608,7 @@ function AppContent() {
                       <Wheel
                         names={names}
                         getNameEmojiSeed={getNameEmojiSeed}
+                        getNameIconSrc={getNameIconSrc}
                         spinning={spinning}
                         onSpinEnd={handleSpinEnd}
                         winnerIndex={winnerIndex}
@@ -614,6 +662,12 @@ function AppContent() {
                   </div>
                   <div className="side-panel right-panel">
                     <div className="login-header-row">
+                        <button
+                          className="names-btn secondary"
+                          onClick={() => setShowMissionSetup(true)}
+                        >
+                          Mission Setup
+                        </button>
                       <button
                         className="names-btn secondary"
                         onClick={() => navigate("/public/history")}
@@ -628,6 +682,7 @@ function AppContent() {
                       names={names}
                       setNames={setNames}
                       getNameEmojiSeed={getNameEmojiSeed}
+                      getNameIconSrc={getNameIconSrc}
                       onRerollNameEmoji={rerollNameEmoji}
                       input={input}
                       setInput={setInput}
@@ -664,6 +719,12 @@ function AppContent() {
           <Route path="/users/:username" element={<UserPage />} />
           {/* Future routes for account, etc. */}
         </Routes>
+        <MissionSetupWindow
+          visible={showMissionSetup}
+          onClose={() => setShowMissionSetup(false)}
+          onPopulate={handlePopulateMissionSetup}
+          disabled={Boolean(spinning)}
+        />
         <SettingsModal visible={showSettings} onClose={() => setShowSettings(false)} />
       </div>
   );

@@ -6,6 +6,7 @@ function NamesPanel({
   names,
   setNames,
   getNameEmojiSeed,
+  getNameIconSrc,
   onRerollNameEmoji,
   input,
   setInput,
@@ -100,6 +101,7 @@ function NamesPanel({
               onCancel={() => setEditingIdx(null)}
               showQuagganEmojis={Boolean(settings?.showQuagganEmojis)}
               emojiSeed={getNameEmojiSeed ? getNameEmojiSeed(name, idx) : `${name}-${idx}`}
+              nameIconSrc={getNameIconSrc ? getNameIconSrc(name, idx) : ""}
               onRerollEmoji={() => onRerollNameEmoji?.(name, idx)}
             />
           ))}
@@ -129,6 +131,7 @@ function NameItem({
   disabled,
   showQuagganEmojis,
   emojiSeed,
+  nameIconSrc,
   onRerollEmoji,
 }) {
   const [editValue, setEditValue] = useState(name);
@@ -200,6 +203,8 @@ function NameItem({
                   style={{ marginRight: 8 }}
                 />
               </button>
+            ) : nameIconSrc ? (
+              <img src={nameIconSrc} alt={`${name} icon`} className="name-item-custom-icon" />
             ) : null}
             <span className="name-item-value">{name}</span>
           </span>
