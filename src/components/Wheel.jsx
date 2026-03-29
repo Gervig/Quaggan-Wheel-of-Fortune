@@ -413,7 +413,7 @@ function Wheel({
         <div
           style={{
             position: "absolute",
-            left: "calc(100% + 8px)",
+            left: "calc(95.333% + 6px)",
             top: "50%",
             transform: "translateY(-50%)",
             width: 180,
