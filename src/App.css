@@ -406,11 +406,8 @@
 
   width: clamp(500px, 62vh, 700px);
   aspect-ratio: 1 / 1;
-
-  margin: 0 auto;
-  margin-top: calc(4% * var(--wheel-scale, 1));
-
-  transform: scale(var(--wheel-scale, 1));
+  transform: translateY(calc(5px + (var(--wheel-scale, 1) - 1) * 80px))
+    scale(var(--wheel-scale, 1));
   transform-origin: center center;
 }
 
