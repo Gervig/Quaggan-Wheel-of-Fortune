@@ -19,6 +19,7 @@ import NavigationRow from "./components/NavigationRow.jsx";
 import AdminPage from "./pages/AdminPage.jsx";
 import GamePage from "./pages/GamePage.jsx";
 import UserPage from "./pages/UserPage.jsx";
+import PublicPage from "./pages/PublicPage.jsx";
 import SettingsButton from "./components/SettingsButton.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
@@ -613,6 +614,12 @@ function AppContent() {
                   </div>
                   <div className="side-panel right-panel">
                     <div className="login-header-row">
+                      <button
+                        className="names-btn secondary"
+                        onClick={() => navigate("/public/history")}
+                      >
+                        Public
+                      </button>
                       <SettingsButton onClick={() => setShowSettings(true)} />
                       <MuteButton muted={muted} setMuted={setMuted} />
                       <LoginForm />
@@ -653,6 +660,7 @@ function AppContent() {
           />
           <Route path="/game/:id" element={<GamePage />} />
           <Route path="/admin/*" element={<AdminPage />} />
+          <Route path="/public/*" element={<PublicPage />} />
           <Route path="/users/:username" element={<UserPage />} />
           {/* Future routes for account, etc. */}
         </Routes>
