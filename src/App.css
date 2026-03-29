@@ -204,7 +204,11 @@
   margin-bottom: 10px;
   border-radius: 6px;
   border: 1px solid rgba(0, 180, 216, 0.45);
-  background: radial-gradient(circle at 10% 0%, rgba(5, 30, 70, 0.96), rgba(1, 10, 25, 0.96));
+  background: radial-gradient(
+    circle at 10% 0%,
+    rgba(5, 30, 70, 0.96),
+    rgba(1, 10, 25, 0.96)
+  );
   color: #e0f7fa;
   font-size: 14px;
   outline: none;
@@ -230,7 +234,11 @@
   font-size: 14px;
   cursor: pointer;
   box-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, border-color 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background 0.12s ease,
+    border-color 0.12s ease;
 }
 
 .login-btn:hover:not(:disabled) {
@@ -290,7 +298,12 @@
   font-size: 13px;
   cursor: pointer;
   box-shadow: 0 3px 9px rgba(0, 0, 0, 0.7);
-  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, border-color 0.12s ease, opacity 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    background 0.12s ease,
+    border-color 0.12s ease,
+    opacity 0.12s ease;
 }
 
 .names-btn.primary {
@@ -346,13 +359,11 @@
   background: transparent;
 }
 
-
 .left-panel {
   width: min(100%, 520px);
   justify-self: start;
   align-items: flex-start;
 }
-
 
 .right-panel {
   width: min(100%, 320px);
@@ -391,18 +402,16 @@
 
 .wheel-wrapper {
   position: relative;
-  display: inline-block;
-  width: clamp(
-    calc(500px * var(--wheel-scale, 1)),
-    calc(62vh * var(--wheel-scale, 1)),
-    calc(700px * var(--wheel-scale, 1))
-  );
-  max-width: 96vw;
-  height: auto;
+  display: block;
+
+  width: clamp(500px, 62vh, 700px);
   aspect-ratio: 1 / 1;
-  box-sizing: border-box;
-  margin-top: calc(clamp(-125px, -50vh, -20px) + ((var(--wheel-scale, 1) - 1) * 130px));
-  margin-bottom: 10px;
+
+  margin: 0 auto;
+  margin-top: calc(4% * var(--wheel-scale, 1));
+
+  transform: scale(var(--wheel-scale, 1));
+  transform-origin: center center;
 }
 
 .wheel-title {
@@ -426,7 +435,6 @@
 
 .wheel-status-message {
   position: fixed;
-  left: calc(50%);
   bottom: 114px;
   transform: translateX(-50%);
   display: inline-flex;
@@ -639,7 +647,11 @@
 }
 
 .winners-strip::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, rgba(32, 120, 200, 0.95), rgba(0, 180, 216, 0.95));
+  background: linear-gradient(
+    180deg,
+    rgba(32, 120, 200, 0.95),
+    rgba(0, 180, 216, 0.95)
+  );
   border-radius: 999px;
   border: 2px solid rgba(1, 10, 30, 0.95);
 }
@@ -666,9 +678,15 @@
   min-width: 92px;
   border-radius: 14px;
   padding: 6px 6px 6px;
-  background: linear-gradient(180deg, rgba(8, 24, 50, 0.95), rgba(5, 16, 34, 0.94));
+  background: linear-gradient(
+    180deg,
+    rgba(8, 24, 50, 0.95),
+    rgba(5, 16, 34, 0.94)
+  );
   border: 1px solid rgba(90, 170, 235, 0.24);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 10px 24px rgba(0, 0, 0, 0.26);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.03),
+    0 10px 24px rgba(0, 0, 0, 0.26);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -750,13 +768,18 @@
   justify-content: center;
   cursor: pointer;
   color: #d8f4ff;
-  transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease,
+    border-color 0.12s ease;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
 }
 
 .winner-item-slot-active {
   border-color: rgba(255, 214, 102, 0.85);
-  box-shadow: 0 0 0 2px rgba(255, 214, 102, 0.18), 0 8px 20px rgba(0, 0, 0, 0.22);
+  box-shadow:
+    0 0 0 2px rgba(255, 214, 102, 0.18),
+    0 8px 20px rgba(0, 0, 0, 0.22);
 }
 
 .winner-item-slot:hover:not(:disabled) {
@@ -917,7 +940,7 @@ body,
 .items-panel {
   background: rgba(20, 30, 60, 0.7);
   border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   padding: 24px 16px;
   margin: 0;
   box-sizing: border-box;
@@ -977,7 +1000,7 @@ body,
   width: min(100%, 320px);
   background: rgba(20, 30, 60, 0.7);
   border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   padding: 28px 18px;
   margin: 0;
   color: #e0f7fa;
@@ -1036,7 +1059,11 @@ body,
   display: flex;
   flex-direction: column;
   gap: 14px;
-  background: linear-gradient(165deg, rgba(17, 32, 61, 0.96), rgba(12, 22, 44, 0.95));
+  background: linear-gradient(
+    165deg,
+    rgba(17, 32, 61, 0.96),
+    rgba(12, 22, 44, 0.95)
+  );
   border: 1px solid rgba(116, 172, 255, 0.34);
   border-radius: 16px;
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
@@ -1200,9 +1227,9 @@ body,
 /* LoginForm and RegisterForm panel style */
 .login-panel,
 .register-panel {
-  background: rgba(20,30,60,0.7);
+  background: rgba(20, 30, 60, 0.7);
   border-radius: 16px;
-  box-shadow: 0 4px 24px rgba(0,0,0,0.4);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
   padding: 32px 24px;
   margin: 16px 24px 8px;
   color: #e0f7fa;
@@ -1233,7 +1260,7 @@ body {
   background: #0a2340;
   margin: 0;
   min-height: 100vh;
-  font-family: 'Segoe UI', Arial, sans-serif;
+  font-family: "Segoe UI", Arial, sans-serif;
   overflow-x: hidden;
 }
 
@@ -1262,10 +1289,9 @@ body {
   }
 
   .center-panel {
-    width: 100%;
-    max-width: 480px;
-    min-height: auto;
-    padding-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center; /* horizontal centering */
   }
 
   .spin-btn-row {
@@ -1273,18 +1299,18 @@ body {
     margin-top: 8px;
   }
 
-   /* Show wheel section first, then names/login, then items */
-   .center-panel {
-     order: 1;
-   }
+  /* Show wheel section first, then names/login, then items */
+  .center-panel {
+    order: 1;
+  }
 
-   .right-panel {
-     order: 2;
-   }
+  .right-panel {
+    order: 2;
+  }
 
-   .left-panel {
-     order: 3;
-   }
+  .left-panel {
+    order: 3;
+  }
 
   .items-panel,
   .names-panel,
@@ -1360,9 +1386,10 @@ body {
   }
 
   .wheel-wrapper {
-    width: min(96vw, calc(520px * var(--wheel-scale, 1)));
+    width: min(96vw, calc(clamp(360px, 70vw, 520px) * var(--wheel-scale, 1)));
     aspect-ratio: 1 / 1;
     max-height: 70vh;
+    margin-top: clamp(-18px, -2vh, -8px);
   }
 
   .spin-btn-row {
@@ -1603,9 +1630,21 @@ body {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse at 30% 60%, rgba(80, 180, 255, 0.1) 0%, transparent 50%),
-    radial-gradient(ellipse at 70% 40%, rgba(120, 220, 255, 0.08) 0%, transparent 50%),
-    radial-gradient(ellipse at 50% 100%, rgba(40, 120, 200, 0.15) 0%, transparent 40%);
+    radial-gradient(
+      ellipse at 30% 60%,
+      rgba(80, 180, 255, 0.1) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 70% 40%,
+      rgba(120, 220, 255, 0.08) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      ellipse at 50% 100%,
+      rgba(40, 120, 200, 0.15) 0%,
+      transparent 40%
+    );
   animation: qw-uwShimmer 6s ease-in-out infinite alternate;
 }
 
@@ -1690,7 +1729,11 @@ body {
   position: absolute;
   border-radius: 50%;
   border: 1.5px solid rgba(150, 220, 255, 0.4);
-  background: radial-gradient(circle at 35% 35%, rgba(200, 240, 255, 0.15), transparent 60%);
+  background: radial-gradient(
+    circle at 35% 35%,
+    rgba(200, 240, 255, 0.15),
+    transparent 60%
+  );
   animation: qw-riseUp linear infinite;
   z-index: 1;
 }
@@ -1919,11 +1962,16 @@ body {
   font-size: 34px;
   letter-spacing: 0.04em;
   color: transparent;
-  background: linear-gradient(180deg, #ffffff 0%, #b8e8ff 30%, #60c8ff 65%, #2090e0 100%);
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #b8e8ff 30%,
+    #60c8ff 65%,
+    #2090e0 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
-  filter:
-    drop-shadow(0 0 20px rgba(100, 200, 255, 0.7))
+  filter: drop-shadow(0 0 20px rgba(100, 200, 255, 0.7))
     drop-shadow(0 3px 0 rgba(0, 60, 120, 0.9));
   animation: qw-floatTxt 4s ease-in-out infinite;
   line-height: 1.05;
@@ -1943,11 +1991,16 @@ body {
   font-size: 28px;
   letter-spacing: 0.06em;
   color: transparent;
-  background: linear-gradient(180deg, #fffde0 0%, #ffe880 30%, #ffb820 65%, #e07800 100%);
+  background: linear-gradient(
+    180deg,
+    #fffde0 0%,
+    #ffe880 30%,
+    #ffb820 65%,
+    #e07800 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
-  filter:
-    drop-shadow(0 0 20px rgba(255, 180, 30, 0.7))
+  filter: drop-shadow(0 0 20px rgba(255, 180, 30, 0.7))
     drop-shadow(0 3px 0 rgba(120, 40, 0, 0.8));
   animation: qw-floatTxt 4s ease-in-out infinite 0.3s;
   line-height: 1.05;
