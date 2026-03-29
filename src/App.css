@@ -392,19 +392,14 @@
 .wheel-wrapper {
   position: relative;
   display: inline-block;
-  width: min(
-    100%,
-    clamp(
-      calc(500px * var(--wheel-scale, 1)),
-      calc(62vh * var(--wheel-scale, 1)),
-      calc(700px * var(--wheel-scale, 1))
-    )
-  );
+  width: min(100%, clamp(500px, 62vh, 700px));
   height: auto;
   aspect-ratio: 1 / 1;
   box-sizing: border-box;
   margin-top: clamp(-30px, -2.8vh, -14px);
-  margin-bottom: 10px;
+  margin-bottom: max(10px, calc(10px + ((var(--wheel-scale, 1) - 1) * 320px)));
+  transform: translateY(65px) scale(var(--wheel-scale, 1));
+  transform-origin: center center;
 }
 
 .wheel-title {
@@ -1362,7 +1357,7 @@ body {
   }
 
   .wheel-wrapper {
-    width: min(100%, calc(520px * var(--wheel-scale, 1)));
+    width: min(100%, 520px);
     aspect-ratio: 1 / 1;
     max-height: 50vh;
   }
