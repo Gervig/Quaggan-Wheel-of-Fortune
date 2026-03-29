@@ -760,7 +760,14 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
   );
 }
 
-function AdminPage() {
+function AdminPage({
+  readOnly = false,
+  allowSync = true,
+  basePath = "/admin",
+  requiredRoles = ["ADMIN", "LEADER", "OFFICER"],
+  pageTitle = "Admin Page",
+  pageDescription,
+}) {
   const { isLoggedIn, username } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -776,12 +783,19 @@ function AdminPage() {
   const [deleteSucceeded, setDeleteSucceeded] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [deleteProcessing, setDeleteProcessing] = useState(false);
-  const activeTab = location.pathname.endsWith("/sync")
-    ? "sync"
-    : location.pathname.endsWith("/statistics")
-    ? "statistics"
-    : "history";
-  const canManageGames = facade.hasAnyRole(["ADMIN", "LEADER"]);
+  const normalizedBasePath = basePath.replace(/\/+$/, "");
+  const allowManagement = !readOnly;
+  const allowedTabs = useMemo(
+    () => (allowSync ? ["history", "statistics", "sync"] : ["history", "statistics"]),
+    [allowSync],
+  );
+  const activeTab = allowedTabs.find((tab) => location.pathname.endsWith(`/${tab}`)) || "history";
+  const canManageGames = allowManagement && facade.hasAnyRole(["ADMIN", "LEADER"]);
+  const resolvedDescription =
+    pageDescription ||
+    (readOnly
+      ? `Welcome ${username}, this is a read-only giveaway overview.`
+      : `Welcome ${username}, you have admin access.`);
 
   useEffect(() => {
     const { documentElement, body } = document;
@@ -814,32 +828,30 @@ function AdminPage() {
       navigate("/");
       return;
     }
-    const allowed = facade.hasAnyRole(["ADMIN", "LEADER", "OFFICER"]);
+    const allowed = requiredRoles.length === 0 || facade.hasAnyRole(requiredRoles);
     if (!allowed) {
       navigate("/");
     } else {
       setHasAccess(true);
     }
-  }, [isLoggedIn, navigate]);
+  }, [isLoggedIn, navigate, requiredRoles]);
 
   useEffect(() => {
     if (!hasAccess) return;
 
     const normalizedPath = location.pathname.replace(/\/+$/, "");
 
-    if (normalizedPath === "/admin" || normalizedPath === "/admin/") {
-      navigate("/admin/history", { replace: true });
+    if (normalizedPath === normalizedBasePath) {
+      navigate(`${normalizedBasePath}/history`, { replace: true });
       return;
     }
 
-    if (
-      normalizedPath !== "/admin/history" &&
-      normalizedPath !== "/admin/statistics" &&
-      normalizedPath !== "/admin/sync"
-    ) {
-      navigate("/admin/history", { replace: true });
+    const validPaths = allowedTabs.map((tab) => `${normalizedBasePath}/${tab}`);
+
+    if (!validPaths.includes(normalizedPath)) {
+      navigate(`${normalizedBasePath}/history`, { replace: true });
     }
-  }, [hasAccess, location.pathname, navigate]);
+  }, [allowedTabs, hasAccess, location.pathname, navigate, normalizedBasePath]);
 
   const loadHistory = async () => {
     setHistoryLoading(true);
@@ -894,9 +906,9 @@ function AdminPage() {
       <NavigationRow className="admin-nav-row" />
       <div className="admin-route-inner">
         <div className="admin-panel">
-          <h2 className="register-title">Admin Page</h2>
+          <h2 className="register-title">{pageTitle}</h2>
           <p className="login-help-text">
-            Welcome {username}, you have admin access.
+            {resolvedDescription}
           </p>
 
           <hr style={{ margin: "16px 0", borderColor: "rgba(144,224,239,0.3)" }} />
@@ -904,19 +916,21 @@ function AdminPage() {
           <div style={{ display: "flex", gap: 8, marginBottom: 16, flexWrap: "wrap" }}>
             <TabButton
               active={activeTab === "history"}
-              onClick={() => navigate("/admin/history")}
+              onClick={() => navigate(`${normalizedBasePath}/history`)}
             >
               History
             </TabButton>
             <TabButton
               active={activeTab === "statistics"}
-              onClick={() => navigate("/admin/statistics")}
+              onClick={() => navigate(`${normalizedBasePath}/statistics`)}
             >
               Statistics
             </TabButton>
-            <TabButton active={activeTab === "sync"} onClick={() => navigate("/admin/sync")}>
-              Sync
-            </TabButton>
+            {allowSync ? (
+              <TabButton active={activeTab === "sync"} onClick={() => navigate(`${normalizedBasePath}/sync`)}>
+                Sync
+              </TabButton>
+            ) : null}
           </div>
 
           {activeTab === "history" ? (
@@ -940,16 +954,18 @@ function AdminPage() {
               onRefresh={loadHistory}
             />
           ) : (
-            <SyncTab
-              guildId={guildId}
-              setGuildId={setGuildId}
-              busyAction={busyAction}
-              setBusyAction={setBusyAction}
-              result={result}
-              setResult={setResult}
-              error={error}
-              setError={setError}
-            />
+            allowSync ? (
+              <SyncTab
+                guildId={guildId}
+                setGuildId={setGuildId}
+                busyAction={busyAction}
+                setBusyAction={setBusyAction}
+                result={result}
+                setResult={setResult}
+                error={error}
+                setError={setError}
+              />
+            ) : null
           )}
         </div>
       </div>
