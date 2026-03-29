@@ -27,7 +27,6 @@ import GiveawayTitleModal from "./components/GiveawayTitleModal.jsx";
 import ItemSelectWindow from "./components/ItemSelectWindow.jsx";
 import MissionSetupWindow from "./components/MissionSetupWindow.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
-import { useWheelSettings } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
 import { createDefaultLabelFilters } from "./utils/itemFilters";
@@ -72,7 +71,6 @@ const getUniqueParticipantNames = (names, winners) => {
 
 function AppContent() {
   const { isLoggedIn, username } = useAuth();
-  const { setSettings } = useWheelSettings();
   const [names, setNames] = useState([]);
   const [input, setInput] = useState("");
   const [spinning, setSpinning] = useState(false);
@@ -169,12 +167,10 @@ function AppContent() {
     setGiveawayStatus({ message: "", tone: "neutral" });
 
     if (useQuagganEmojis) {
-      setSettings({ showQuagganEmojis: true });
       setNameIconByNormalizedName({});
       return;
     }
 
-    setSettings({ showQuagganEmojis: false });
     setNameIconByNormalizedName(nextIconMap);
   };
 

@@ -154,7 +154,7 @@ function NameItem({
     return () => document.removeEventListener('mousedown', handleClick);
   }, [isEditing, onCancel]);
 
-  const shouldShowQuagganEmoji = showQuagganEmojis || !nameIconSrc;
+  const shouldShowQuagganEmoji = showQuagganEmojis && !nameIconSrc;
 
   return (
     <li ref={rowRef} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
@@ -188,7 +188,9 @@ function NameItem({
       ) : (
         <>
           <span className="name-item-text">
-            {shouldShowQuagganEmoji ? (
+            {nameIconSrc ? (
+              <img src={nameIconSrc} alt={`${name} icon`} className="name-item-custom-icon" />
+            ) : shouldShowQuagganEmoji ? (
               <button
                 type="button"
                 className="name-item-emoji-btn"
@@ -205,8 +207,6 @@ function NameItem({
                   style={{ marginRight: 8 }}
                 />
               </button>
-            ) : nameIconSrc ? (
-              <img src={nameIconSrc} alt={`${name} icon`} className="name-item-custom-icon" />
             ) : null}
             <span className="name-item-value">{name}</span>
           </span>
