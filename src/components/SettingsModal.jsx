@@ -7,6 +7,7 @@ const SLIDER_FIELDS = [
   { key: "maxSpins",        label: "Max Spins",        bounds: BOUNDS.spinCount,     unit: "" },
   { key: "minDurationMs",   label: "Min Duration",     bounds: BOUNDS.duration,      unit: "ms" },
   { key: "maxDurationMs",   label: "Max Duration",     bounds: BOUNDS.duration,      unit: "ms" },
+  { key: "wheelScale",      label: "Wheel Size",       bounds: BOUNDS.wheelScale,    unit: "x" },
   {
     key: "decelerationCoefficient",
     label: "Deceleration Coefficient",

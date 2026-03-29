@@ -234,9 +234,7 @@ export default function WinnersPanel({
 
         <div ref={winnersStripRef} className="winners-strip">
           {winners.length === 0 ? (
-            <div className="winners-empty-state">
-              Add a winner or use Remove &amp; spin again.
-            </div>
+            <p>No winners added yet.</p>
           ) : (
             winners.map((winner) => {
             const assignedItem = winner.item;

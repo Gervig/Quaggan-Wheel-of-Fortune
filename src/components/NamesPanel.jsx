@@ -6,6 +6,7 @@ function NamesPanel({
   names,
   setNames,
   getNameEmojiSeed,
+  getNameIconSrc,
   onRerollNameEmoji,
   input,
   setInput,
@@ -100,6 +101,7 @@ function NamesPanel({
               onCancel={() => setEditingIdx(null)}
               showQuagganEmojis={Boolean(settings?.showQuagganEmojis)}
               emojiSeed={getNameEmojiSeed ? getNameEmojiSeed(name, idx) : `${name}-${idx}`}
+              nameIconSrc={getNameIconSrc ? getNameIconSrc(name, idx) : ""}
               onRerollEmoji={() => onRerollNameEmoji?.(name, idx)}
             />
           ))}
@@ -129,6 +131,7 @@ function NameItem({
   disabled,
   showQuagganEmojis,
   emojiSeed,
+  nameIconSrc,
   onRerollEmoji,
 }) {
   const [editValue, setEditValue] = useState(name);
@@ -150,6 +153,8 @@ function NameItem({
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, [isEditing, onCancel]);
+
+  const shouldShowQuagganEmoji = showQuagganEmojis && !nameIconSrc;
 
   return (
     <li ref={rowRef} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
@@ -183,7 +188,9 @@ function NameItem({
       ) : (
         <>
           <span className="name-item-text">
-            {showQuagganEmojis ? (
+            {nameIconSrc ? (
+              <img src={nameIconSrc} alt={`${name} icon`} className="name-item-custom-icon" />
+            ) : shouldShowQuagganEmoji ? (
               <button
                 type="button"
                 className="name-item-emoji-btn"

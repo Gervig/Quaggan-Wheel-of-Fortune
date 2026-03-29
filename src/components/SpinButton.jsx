@@ -14,9 +14,14 @@ function SpinButton({ onSpin, disabled }) {
       onClick={handleSpin}
       disabled={disabled}
       style={{
-        position: "relative",
-        padding: "14px 48px",
-        fontSize: "18px",
+        position: "absolute",
+        top: "50%",
+        left: "50%",
+        transform: "translate(-50%, -50%)",
+        width: "126px",
+        height: "126px",
+        padding: "0",
+        fontSize: "28px",
         fontWeight: "700",
         letterSpacing: "0.08em",
         color: disabled ? "rgba(100, 160, 200, 0.4)" : "#d0f0ff",
@@ -24,22 +29,23 @@ function SpinButton({ onSpin, disabled }) {
           ? "rgba(10, 30, 60, 0.4)"
           : "linear-gradient(135deg, rgba(20, 70, 140, 0.85) 0%, rgba(10, 40, 90, 0.9) 100%)",
         border: `1px solid ${disabled ? "rgba(80, 140, 200, 0.2)" : "rgba(80, 180, 255, 0.45)"}`,
-        borderRadius: "50px",
+        borderRadius: "50%",
         cursor: disabled ? "not-allowed" : "pointer",
         backdropFilter: "blur(8px)",
         boxShadow: disabled
           ? "none"
-          : "0 0 20px rgba(0, 150, 255, 0.2), 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(120, 200, 255, 0.15)",
+          : "0 0 24px rgba(0, 150, 255, 0.24), 0 5px 14px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(120, 200, 255, 0.18)",
         transition: "all 0.2s ease",
         outline: "none",
         overflow: "hidden",
+        zIndex: 3,
       }}
       onMouseEnter={(e) => {
         if (!disabled) {
           e.currentTarget.style.boxShadow = "0 0 35px rgba(0, 180, 255, 0.45), 0 4px 16px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(120, 200, 255, 0.2)";
           e.currentTarget.style.borderColor = "rgba(100, 200, 255, 0.7)";
           e.currentTarget.style.color = "#ffffff";
-          e.currentTarget.style.transform = "translateY(-2px)";
+          e.currentTarget.style.transform = "translate(-50%, -50%) scale(1.03)";
         }
       }}
       onMouseLeave={(e) => {
@@ -47,18 +53,18 @@ function SpinButton({ onSpin, disabled }) {
           e.currentTarget.style.boxShadow = "0 0 20px rgba(0, 150, 255, 0.2), 0 4px 12px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(120, 200, 255, 0.15)";
           e.currentTarget.style.borderColor = "rgba(80, 180, 255, 0.45)";
           e.currentTarget.style.color = "#d0f0ff";
-          e.currentTarget.style.transform = "translateY(0)";
+          e.currentTarget.style.transform = "translate(-50%, -50%)";
         }
       }}
       onMouseDown={(e) => {
         if (!disabled) {
-          e.currentTarget.style.transform = "translateY(1px)";
+          e.currentTarget.style.transform = "translate(-50%, -50%) scale(0.98)";
           e.currentTarget.style.boxShadow = "0 0 12px rgba(0, 150, 255, 0.3), 0 2px 6px rgba(0, 0, 0, 0.4)";
         }
       }}
       onMouseUp={(e) => {
         if (!disabled) {
-          e.currentTarget.style.transform = "translateY(-2px)";
+          e.currentTarget.style.transform = "translate(-50%, -50%) scale(1.03)";
         }
       }}
     >
@@ -82,7 +88,7 @@ function SpinButton({ onSpin, disabled }) {
           100% { left: 150%; }
         }
       `}</style>
-      Spin Wheel
+      Spin
     </button>
   );
 }

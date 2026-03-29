@@ -9,6 +9,7 @@ import { pickQuagganEmoji } from "../utils/quagganEmojiPool";
 function Wheel({
   names,
   getNameEmojiSeed,
+  getNameIconSrc,
   spinning,
   onSpinEnd,
   winnerIndex,
@@ -239,7 +240,7 @@ function Wheel({
   };
 
   return (
-    <div className="panel wheel-panel">
+    <div className="panel wheel-panel" style={{ position: "relative" }}>
       <audio
         ref={pointerAudioRef}
         src={require("../sounds/coo.ogg")}
@@ -250,7 +251,7 @@ function Wheel({
         height="100%"
         viewBox="0 0 600 600"
         preserveAspectRatio="xMidYMid meet"
-        style={{ maxWidth: 720, maxHeight: 720 }}
+        style={{ display: "block", margin: "0 auto" }}
       >
         <defs>
           <radialGradient id="wheelBg" cx="50%" cy="50%" r="50%">
@@ -320,12 +321,15 @@ function Wheel({
                 normalizedScreenTextAngle < 270;
               const textRotation = radialAngle + (shouldFlipText ? 180 : 0);
               const isWinner = idx === currentWinningIndex;
-              const emojiSrc = settings.showQuagganEmojis
-                ? pickQuagganEmoji({
-                    type: "all",
-                    seed: getNameEmojiSeed ? getNameEmojiSeed(name, idx) : `${name}-${idx}`,
-                  })
-                : "";
+              const iconSrc = getNameIconSrc ? getNameIconSrc(name, idx) : "";
+              const emojiSrc = iconSrc
+                ? iconSrc
+                : settings.showQuagganEmojis
+                  ? pickQuagganEmoji({
+                      type: "all",
+                      seed: getNameEmojiSeed ? getNameEmojiSeed(name, idx) : `${name}-${idx}`,
+                    })
+                  : "";
               const emojiRadius = 190;
               const emojiSize = 40;
               const emojiX = 300 + emojiRadius * Math.cos(radians);
@@ -409,8 +413,9 @@ function Wheel({
         <div
           style={{
             position: "absolute",
-            left: "calc(50% + 300px)",
-            top: "calc(50% - 35px)",
+            left: "calc(95.333% + 6px)",
+            top: "50%",
+            transform: "translateY(-50%)",
             width: 180,
             height: 60,
             display: "flex",
