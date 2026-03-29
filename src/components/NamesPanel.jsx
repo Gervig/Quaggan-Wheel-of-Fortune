@@ -154,6 +154,8 @@ function NameItem({
     return () => document.removeEventListener('mousedown', handleClick);
   }, [isEditing, onCancel]);
 
+  const shouldShowQuagganEmoji = showQuagganEmojis || !nameIconSrc;
+
   return (
     <li ref={rowRef} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
       {isEditing ? (
@@ -186,7 +188,7 @@ function NameItem({
       ) : (
         <>
           <span className="name-item-text">
-            {showQuagganEmojis ? (
+            {shouldShowQuagganEmoji ? (
               <button
                 type="button"
                 className="name-item-emoji-btn"

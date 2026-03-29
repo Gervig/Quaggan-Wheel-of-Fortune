@@ -322,7 +322,7 @@ function Wheel({
               const textRotation = radialAngle + (shouldFlipText ? 180 : 0);
               const isWinner = idx === currentWinningIndex;
               const iconSrc = getNameIconSrc ? getNameIconSrc(name, idx) : "";
-              const emojiSrc = settings.showQuagganEmojis
+              const emojiSrc = settings.showQuagganEmojis || !iconSrc
                 ? pickQuagganEmoji({
                     type: "all",
                     seed: getNameEmojiSeed ? getNameEmojiSeed(name, idx) : `${name}-${idx}`,
