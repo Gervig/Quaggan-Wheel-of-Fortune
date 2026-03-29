@@ -240,7 +240,7 @@ function Wheel({
   };
 
   return (
-    <div className="panel wheel-panel">
+    <div className="panel wheel-panel" style={{ position: "relative" }}>
       <audio
         ref={pointerAudioRef}
         src={require("../sounds/coo.ogg")}
@@ -413,8 +413,9 @@ function Wheel({
         <div
           style={{
             position: "absolute",
-            left: "calc(50% + 300px)",
-            top: "calc(50% - 35px)",
+            left: "calc(100% + 8px)",
+            top: "50%",
+            transform: "translateY(-50%)",
             width: 180,
             height: 60,
             display: "flex",
