@@ -27,6 +27,7 @@ import GiveawayTitleModal from "./components/GiveawayTitleModal.jsx";
 import ItemSelectWindow from "./components/ItemSelectWindow.jsx";
 import MissionSetupWindow from "./components/MissionSetupWindow.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
+import { useWheelSettings } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
 import { createDefaultLabelFilters } from "./utils/itemFilters";
@@ -71,6 +72,7 @@ const getUniqueParticipantNames = (names, winners) => {
 
 function AppContent() {
   const { isLoggedIn, username } = useAuth();
+  const { settings } = useWheelSettings();
   const [names, setNames] = useState([]);
   const [input, setInput] = useState("");
   const [spinning, setSpinning] = useState(false);
@@ -441,6 +443,11 @@ function AppContent() {
     }
   };
 
+  const handleAddWinnerFromMenu = () => {
+    if (!currentWinnerName) return;
+    addWinnerEntry(currentWinnerName);
+  };
+
   const handleSubmitGiveaway = async () => {
     if (!canSubmitGiveaway || !username || isSubmittingGiveaway) return;
 
@@ -600,7 +607,7 @@ function AppContent() {
                   </div>
                   <div className="center-panel">
                     <TitleBanner title="Quaggan Wheel" subtitle="Fortune" leftGif={DancingPinkQuaggan} rightGif={DancingBlueQuaggan}/>
-                    <div className="wheel-wrapper">
+                    <div className="wheel-wrapper" style={{ "--wheel-scale": settings.wheelScale }}>
                       <Wheel
                         names={names}
                         getNameEmojiSeed={getNameEmojiSeed}
@@ -612,12 +619,12 @@ function AppContent() {
                         showWinnerMenu={showWinnerMenu}
                         muted={muted}
                       />
-                    </div>
-                    <div className="spin-btn-row">
-                      <SpinButton
-                        onSpin={handleSpin}
-                        disabled={!!spinning || showWinnerMenu || names.length === 0}
-                      />
+                      {names.length > 0 ? (
+                        <SpinButton
+                          onSpin={handleSpin}
+                          disabled={!!spinning || showWinnerMenu}
+                        />
+                      ) : null}
                     </div>
                     <WheelStatusMessage
                       message={wheelStatus.message}
@@ -651,6 +658,7 @@ function AppContent() {
                       winner={currentWinnerName}
                       onClose={handleCloseWinnerMenu}
                       onSpinAgain={handleSpinAgain}
+                      onAddWinner={handleAddWinnerFromMenu}
                       onRemoveAndSpin={handleRemoveAndSpin}
                       visible={showWinnerMenu && winnerIndex !== null}
                       muted={muted}

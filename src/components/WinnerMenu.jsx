@@ -13,6 +13,7 @@ function WinnerMenu({
   winner,
   onClose,
   onSpinAgain,
+  onAddWinner,
   onRemoveAndSpin,
   visible,
   muted,
@@ -276,6 +277,14 @@ function WinnerMenu({
               onClick={onSpinAgain}
             >
               Spin again
+            </button>
+            <button
+              style={btnStyle}
+              onMouseEnter={btnHover}
+              onMouseLeave={btnLeave}
+              onClick={onAddWinner}
+            >
+              Add name to winners
             </button>
             <button
               style={btnStyle}
