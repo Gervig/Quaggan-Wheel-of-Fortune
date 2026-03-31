@@ -513,6 +513,7 @@ function ItemsPanel({
         {!loading && viewMode === "table" && (
           <ItemsTable
             items={filteredItems}
+            assignmentMode={assignmentMode}
             onRowClick={(item) => {
               if (assignmentMode) {
                 if ((item?.count ?? 0) > 0) {

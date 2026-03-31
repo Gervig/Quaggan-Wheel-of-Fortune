@@ -11,7 +11,7 @@ function compareValues(left, right, direction) {
   return String(left || "").localeCompare(String(right || "")) * multiplier;
 }
 
-export default function ItemsTable({ items = [], onRowClick }) {
+export default function ItemsTable({ items = [], onRowClick, assignmentMode = false }) {
   const [sortBy, setSortBy] = useState("name");
   const [sortDirection, setSortDirection] = useState("asc");
 
@@ -75,11 +75,19 @@ export default function ItemsTable({ items = [], onRowClick }) {
         </thead>
         <tbody>
           {sortedItems.map((item, index) => (
-            <tr
-              key={`${item?.id ?? "item"}-${index}`}
-              onClick={() => onRowClick?.(item)}
-              style={{ cursor: onRowClick ? "pointer" : "default" }}
-            >
+            (() => {
+              const isOutOfStock = (item?.count ?? 0) <= 0;
+              const rowCursor = assignmentMode
+                ? (isOutOfStock ? "not-allowed" : "copy")
+                : (onRowClick ? "pointer" : "default");
+              const rowOpacity = isOutOfStock ? 0.45 : 1;
+
+              return (
+                <tr
+                  key={`${item?.id ?? "item"}-${index}`}
+                  onClick={() => onRowClick?.(item)}
+                  style={{ cursor: rowCursor, opacity: rowOpacity }}
+                >
               <td style={{ padding: "8px", borderTop: "1px solid rgba(144,224,239,0.2)" }}>
                 <div style={{ width: 36, height: 36, borderRadius: 8, border: "1px solid rgba(144,224,239,0.35)", background: "rgba(3, 20, 44, 0.65)", display: "flex", alignItems: "center", justifyContent: "center" }}>
                   {item.icon ? <img src={item.icon} alt={item.name || "item"} style={{ width: 28, height: 28, objectFit: "contain" }} /> : null}
@@ -94,7 +102,9 @@ export default function ItemsTable({ items = [], onRowClick }) {
               <td style={{ padding: "8px", borderTop: "1px solid rgba(144,224,239,0.2)", color: "#cfeeff" }}>
                 <CoinAmount value={item.tp_sell_price} compact />
               </td>
-            </tr>
+                </tr>
+              );
+            })()
           ))}
         </tbody>
       </table>
