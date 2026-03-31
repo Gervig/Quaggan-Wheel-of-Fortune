@@ -616,6 +616,7 @@ function GamePage() {
         visible={!!selectionTarget}
         isLoggedIn={isLoggedIn}
         mode={selectionTarget?.type === "participant" ? "participant" : "item"}
+        selectionMode="single"
         participants={participants}
         selectedParticipantId={activeResult?.participantLocalId || ""}
         selectedItemId={activeResult?.item?.id ?? null}

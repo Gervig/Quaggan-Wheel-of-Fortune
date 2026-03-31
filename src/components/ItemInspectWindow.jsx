@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import Spinner from "./Spinner.jsx";
+import CoinAmount from "./CoinAmount.jsx";
 
 /**
  * Generic inspect window / modal.
@@ -10,17 +11,32 @@ import Spinner from "./Spinner.jsx";
 function InspectWindow({
   visible,
   title,
+  itemIcon,
+  itemCount,
+  itemType,
   imageSrc,
   onClose,
   accentColor,
   fallbackText,
-   isImageLoading,
+  isImageLoading,
+  buyPrice,
+  sellPrice,
   onCopy,
   onPrev,
   onNext,
   children,
 }) {
   const borderColor = accentColor || "#234";
+  const normalizedCount = Math.max(0, Number(itemCount) || 0);
+  const normalizedBuyPrice = Math.max(0, Number(buyPrice) || 0);
+  const normalizedSellPrice = Math.max(0, Number(sellPrice) || 0);
+  const isStackType = itemType === "CraftingMaterial" || itemType === "Container";
+
+  const totalBuyPrice = normalizedBuyPrice * normalizedCount;
+  const totalSellPrice = normalizedSellPrice * normalizedCount;
+  const stackCount = 250;
+  const stackBuyPrice = normalizedBuyPrice * stackCount;
+  const stackSellPrice = normalizedSellPrice * stackCount;
 
   const handleClose = () => {
     if (typeof onClose === "function") {
@@ -202,6 +218,10 @@ function InspectWindow({
           {title && (
             <div
               style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 10,
                 fontWeight: "800",
                 fontSize: 20,
                 marginBottom: 4,
@@ -209,6 +229,13 @@ function InspectWindow({
                 textShadow: "0 0 14px rgba(60, 200, 255, 0.8)",
               }}
             >
+              {itemIcon ? (
+                <img
+                  src={itemIcon}
+                  alt=""
+                  style={{ width: 26, height: 26, objectFit: "contain", flexShrink: 0 }}
+                />
+              ) : null}
               {title}
             </div>
           )}
@@ -269,6 +296,57 @@ function InspectWindow({
               {fallbackText}
             </div>
           )}
+
+          <div
+            style={{
+              width: "100%",
+              borderTop: "1px solid rgba(144, 224, 239, 0.22)",
+              paddingTop: 10,
+              display: "grid",
+              gap: 6,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+              <span>Buy price</span>
+              <CoinAmount value={buyPrice} color="#e0f7fa" />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+              <span>Sell price</span>
+              <CoinAmount value={sellPrice} color="#e0f7fa" />
+            </div>
+
+            {normalizedCount > 0 && normalizedCount !== stackCount && (
+              <>
+                <div style={{ marginTop: 4, borderTop: "1px solid rgba(144, 224, 239, 0.16)", paddingTop: 8, fontSize: 12, color: "rgba(203, 232, 255, 0.88)", textAlign: "left" }}>
+                  Total for current count ({normalizedCount})
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+                  <span>Buy total</span>
+                  <CoinAmount value={totalBuyPrice} color="#e0f7fa" />
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+                  <span>Sell total</span>
+                  <CoinAmount value={totalSellPrice} color="#e0f7fa" />
+                </div>
+              </>
+            )}
+
+            {isStackType && (
+              <>
+                <div style={{ marginTop: 4, borderTop: "1px solid rgba(144, 224, 239, 0.16)", paddingTop: 8, fontSize: 12, color: "rgba(203, 232, 255, 0.88)", textAlign: "left" }}>
+                  Stack value ({stackCount})
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+                  <span>Buy stack</span>
+                  <CoinAmount value={stackBuyPrice} color="#e0f7fa" />
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+                  <span>Sell stack</span>
+                  <CoinAmount value={stackSellPrice} color="#e0f7fa" />
+                </div>
+              </>
+            )}
+          </div>
 
           {onCopy && (
             <button
