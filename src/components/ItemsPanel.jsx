@@ -513,7 +513,16 @@ function ItemsPanel({
         {!loading && viewMode === "table" && (
           <ItemsTable
             items={filteredItems}
-            onRowClick={(item) => setInspectedItem(item)}
+            onRowClick={(item) => {
+              if (assignmentMode) {
+                if ((item?.count ?? 0) > 0) {
+                  onAssignItem?.(item);
+                }
+                return;
+              }
+
+              setInspectedItem(item);
+            }}
           />
         )}
         {/* Inspect modal for a single item (uses DTO image_url, wiki image, or icon) */}
