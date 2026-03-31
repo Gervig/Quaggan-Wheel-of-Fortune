@@ -315,7 +315,7 @@ function InspectWindow({
               <CoinAmount value={sellPrice} color="#e0f7fa" />
             </div>
 
-            {normalizedCount > 0 && (
+            {normalizedCount > 0 && normalizedCount !== stackCount && (
               <>
                 <div style={{ marginTop: 4, borderTop: "1px solid rgba(144, 224, 239, 0.16)", paddingTop: 8, fontSize: 12, color: "rgba(203, 232, 255, 0.88)", textAlign: "left" }}>
                   Total for current count ({normalizedCount})

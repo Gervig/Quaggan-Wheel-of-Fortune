@@ -1568,6 +1568,41 @@ body {
     border-radius: 18px;
     padding: 16px 12px;
   }
+
+  .admin-stats-header {
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+
+  .admin-stats-header .names-btn {
+    width: 100%;
+    max-width: 320px;
+  }
+
+  .admin-stats-search {
+    margin-bottom: 8px !important;
+  }
+
+  .admin-stats-table {
+    border-radius: 12px !important;
+  }
+
+  .admin-stats-table table {
+    min-width: 760px !important;
+  }
+}
+
+@media (max-width: 560px) {
+  .admin-stats-header h3 {
+    font-size: 22px;
+  }
+
+  .admin-stats-table th,
+  .admin-stats-table td {
+    padding: 8px 7px !important;
+    font-size: 12px;
+  }
 }
 
 .nav-link {

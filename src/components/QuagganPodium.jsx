@@ -2,6 +2,7 @@ import QuagganEmoji from "./QuagganEmoji.jsx";
 import GoldCoin from "../images/Gold_coin.png";
 import SilverCoin from "../images/Silver_coin.png";
 import CopperCoin from "../images/Copper_coin.png";
+import CoinAmount from "./CoinAmount.jsx";
 
 const coinByRank = {
   1: GoldCoin,
@@ -104,6 +105,9 @@ export default function QuagganPodium({ podiumRows, podiumSeedNonce }) {
                 </div>
                 <div style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,0.95)" }}>
                   {row.wins} total wins
+                </div>
+                <div style={{ marginTop: 2, fontSize: 12, color: "rgba(232, 248, 255, 0.95)", display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  Value <CoinAmount value={row.totalValue || 0} compact color="rgba(232, 248, 255, 0.95)" />
                 </div>
               </div>
             </div>

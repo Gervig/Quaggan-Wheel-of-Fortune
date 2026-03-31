@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
+import CoinAmount from "./CoinAmount.jsx";
 
 function ParticipantWindow({ visible, participant, onClose }) {
   useEffect(() => {
@@ -113,6 +114,9 @@ function ParticipantWindow({ visible, participant, onClose }) {
             <span className="login-help-text" style={{ padding: "6px 10px", borderRadius: 999, background: "rgba(10, 28, 55, 0.78)", color: "#eefbff", margin: 0 }}>
               {participant.winRate.toFixed(1)}% win rate
             </span>
+            <span className="login-help-text" style={{ padding: "6px 10px", borderRadius: 999, background: "rgba(22, 54, 18, 0.72)", color: "#ddffd1", margin: 0, display: "inline-flex", alignItems: "center", gap: 6 }}>
+              Total value <CoinAmount value={participant.totalValue} compact color="#ddffd1" />
+            </span>
           </div>
 
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
@@ -211,6 +215,20 @@ function ParticipantWindow({ visible, participant, onClose }) {
                         <div style={{ color: "rgba(214,232,255,0.74)", fontSize: 12, marginTop: 2 }}>
                           Qty: {prize.quantity || 1}
                           {prize.gameTitle ? ` · ${prize.gameTitle}` : ""}
+                        </div>
+                        <div style={{ display: "grid", gap: 2, marginTop: 4 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#cbe8ff", fontSize: 11 }}>
+                            <span>Buy</span>
+                            <CoinAmount value={prize.tpBuyPrice} compact color="#cbe8ff" />
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#cbe8ff", fontSize: 11 }}>
+                            <span>Sell</span>
+                            <CoinAmount value={prize.tpSellPrice} compact color="#cbe8ff" />
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#ddffd1", fontSize: 11 }}>
+                            <span>Sell total</span>
+                            <CoinAmount value={prize.totalSellValue} compact color="#ddffd1" />
+                          </div>
                         </div>
                       </div>
                     </div>
