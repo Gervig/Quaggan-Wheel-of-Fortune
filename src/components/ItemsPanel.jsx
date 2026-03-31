@@ -2,7 +2,7 @@ import React, { useDeferredValue, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import Spinner from "./Spinner.jsx";
-import InspectWindow from "./InspectWindow.jsx";
+import InspectWindow from "./ItemInspectWindow.jsx";
 import iqLogo from "../images/iq_logo.png";
 import { fetchWikiImageForItem } from "../services/gw2wiki/gw2WikiService";
 import {

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import InspectWindow from "./InspectWindow.jsx";
+import InspectWindow from "./ItemInspectWindow.jsx";
 import Spinner from "./Spinner.jsx";
 import { fetchWikiImageForItem } from "../services/gw2wiki/gw2WikiService";
 
