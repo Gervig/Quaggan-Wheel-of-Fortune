@@ -16,22 +16,29 @@ export default function ItemsTable({ items = [], onRowClick }) {
   const [sortDirection, setSortDirection] = useState("asc");
 
   const sortedItems = useMemo(() => {
-    const next = [...items];
+    const next = items.map((item, index) => ({ item, index }));
 
-    next.sort((left, right) => {
+    next.sort((leftEntry, rightEntry) => {
+      const left = leftEntry.item;
+      const right = rightEntry.item;
+
       if (sortBy === "name") {
-        return compareValues(left?.name, right?.name, sortDirection);
+        const primary = compareValues(left?.name, right?.name, sortDirection);
+        if (primary !== 0) return primary;
       }
       if (sortBy === "buy") {
-        return compareValues(left?.tp_buy_price, right?.tp_buy_price, sortDirection);
+        const primary = compareValues(left?.tp_buy_price, right?.tp_buy_price, sortDirection);
+        if (primary !== 0) return primary;
       }
       if (sortBy === "sell") {
-        return compareValues(left?.tp_sell_price, right?.tp_sell_price, sortDirection);
+        const primary = compareValues(left?.tp_sell_price, right?.tp_sell_price, sortDirection);
+        if (primary !== 0) return primary;
       }
-      return 0;
+
+      return leftEntry.index - rightEntry.index;
     });
 
-    return next;
+    return next.map((entry) => entry.item);
   }, [items, sortBy, sortDirection]);
 
   const handleSort = (column) => {
@@ -67,9 +74,9 @@ export default function ItemsTable({ items = [], onRowClick }) {
           </tr>
         </thead>
         <tbody>
-          {sortedItems.map((item) => (
+          {sortedItems.map((item, index) => (
             <tr
-              key={item.id}
+              key={`${item?.id ?? "item"}-${index}`}
               onClick={() => onRowClick?.(item)}
               style={{ cursor: onRowClick ? "pointer" : "default" }}
             >

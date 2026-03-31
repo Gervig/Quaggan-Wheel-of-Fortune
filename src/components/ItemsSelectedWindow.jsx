@@ -12,7 +12,7 @@ export default function ItemsSelectedWindow({
   return (
     <div
       style={{
-        width: 340,
+        width: 370,
         maxHeight: "min(86vh, 920px)",
         borderRadius: 22,
         background: "linear-gradient(160deg, rgba(8, 30, 58, 0.98) 0%, rgba(3, 14, 36, 0.99) 100%)",
@@ -22,6 +22,7 @@ export default function ItemsSelectedWindow({
         pointerEvents: "auto",
         display: "flex",
         flexDirection: "column",
+        overflow: "hidden",
       }}
     >
       <div
@@ -42,7 +43,20 @@ export default function ItemsSelectedWindow({
         </button>
       </div>
 
-      <div style={{ padding: "12px 18px", overflowY: "auto", display: "grid", gap: 8 }}>
+      <div
+        style={{
+          padding: "12px 18px",
+          flex: 1,
+          minHeight: 0,
+          overflowY: "auto",
+          overflowX: "hidden",
+          scrollbarWidth: "thin",
+          scrollbarColor: "rgba(64, 200, 255, 0.82) rgba(2, 10, 26, 0.92)",
+          scrollbarGutter: "stable",
+          display: "grid",
+          gap: 8,
+        }}
+      >
         {items.length === 0 ? (
           <div style={{ color: "rgba(224,247,250,0.78)", fontSize: 13 }}>
             No items selected yet.
@@ -52,9 +66,9 @@ export default function ItemsSelectedWindow({
             <div
               key={`basket-${entry.item.id}`}
               style={{
-                display: "flex",
+                display: "grid",
+                gridTemplateColumns: "minmax(0, 1fr) auto",
                 alignItems: "center",
-                justifyContent: "space-between",
                 gap: 10,
                 borderRadius: 10,
                 padding: "8px 10px",
@@ -67,7 +81,7 @@ export default function ItemsSelectedWindow({
                   <img src={entry.item.icon} alt="" style={{ width: 20, height: 20, objectFit: "contain" }} />
                 ) : null}
                 <span
-                  style={{ color: "#d9f6ff", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                  style={{ color: "#d9f6ff", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}
                   title={entry.item?.name || "Unknown item"}
                 >
                   {entry.item?.name || "Unknown item"} x{entry.quantity}

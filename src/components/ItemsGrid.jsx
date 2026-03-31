@@ -15,6 +15,7 @@ export default function ItemsGrid({
   selectedItemId = null,
   hoveredItemId = null,
   renderMode = "icons",
+  detailedCardMaxWidth = 228,
   assignmentMode = false,
   showControls = false,
   onItemClick,
@@ -124,9 +125,9 @@ export default function ItemsGrid({
                 display: "grid",
                 gridTemplateColumns: "56px minmax(0, 1fr)",
                 alignItems: "center",
-                gap: 10,
-                width: "min(100%, 280px)",
-                padding: 8,
+                gap: 8,
+                width: `min(100%, ${detailedCardMaxWidth}px)`,
+                padding: 7,
                 borderRadius: 12,
                 border: "1px solid rgba(80,180,255,0.24)",
                 background: isSelected
@@ -138,10 +139,10 @@ export default function ItemsGrid({
             >
               {iconTile}
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 800, color: rarityColors[item?.rarity] || "#90e0ef", fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <div style={{ fontWeight: 800, color: rarityColors[item?.rarity] || "#90e0ef", fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {item?.name || "Unknown item"}
                 </div>
-                <div style={{ color: "rgba(214,232,255,0.76)", fontSize: 12, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                <div style={{ color: "rgba(214,232,255,0.76)", fontSize: 11, marginTop: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {item?.type || "Unknown type"}
                   {item?.rarity ? ` · ${item.rarity}` : ""}
                 </div>

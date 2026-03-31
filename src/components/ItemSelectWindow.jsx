@@ -269,18 +269,18 @@ export default function ItemSelectWindow({
         <div
           onClick={(event) => event.stopPropagation()}
           style={{
-            width: "min(1200px, calc(100vw - 24px))",
+            width: "min(1560px, calc(100vw - 20px))",
             display: "flex",
             justifyContent: "center",
             alignItems: "flex-start",
-            gap: 14,
+            gap: 28,
             pointerEvents: "none",
-            transform: isBasketMode ? "translateX(-120px)" : "none",
+            transform: isBasketMode ? "translateX(-36px)" : "none",
           }}
         >
           <div
             style={{
-              width: "min(820px, calc(100vw - 44px))",
+              width: "min(1100px, calc(100vw - 40px))",
               maxHeight: "min(86vh, 920px)",
               overflow: "hidden",
               borderRadius: 22,
@@ -461,6 +461,7 @@ export default function ItemSelectWindow({
                     selectedItemId={isBasketMode ? hoveredItemId : selectedItemId}
                     hoveredItemId={hoveredItemId}
                     renderMode="detailed"
+                    detailedCardMaxWidth={252}
                     onItemClick={handleItemPick}
                     onItemMouseEnter={(item) => setHoveredItemId(item?.id)}
                     onItemMouseLeave={() => setHoveredItemId(null)}
