@@ -112,7 +112,7 @@ function InspectWindow({
               "0 0 40px rgba(0, 150, 255, 0.25), 0 8px 24px rgba(0, 0, 0, 0.7)",
             padding: "24px 28px 24px 28px",
             maxWidth: "96vw",
-            maxHeight: "90vh",
+            maxHeight: "98vh",
             width: "auto",
             boxSizing: "border-box",
             textAlign: "center",
@@ -122,6 +122,7 @@ function InspectWindow({
             pointerEvents: "auto",
             display: "flex",
             flexDirection: "column",
+            overflow: "hidden",
             alignItems: "center",
             justifyContent: "flex-start",
             gap: 16,
@@ -315,7 +316,7 @@ function InspectWindow({
               <CoinAmount value={sellPrice} color="#e0f7fa" />
             </div>
 
-            {normalizedCount > 0 && normalizedCount !== stackCount && (
+            {normalizedCount > 0 && normalizedCount !== stackCount && normalizedCount !== 1 &&(
               <>
                 <div style={{ marginTop: 4, borderTop: "1px solid rgba(144, 224, 239, 0.16)", paddingTop: 8, fontSize: 12, color: "rgba(203, 232, 255, 0.88)", textAlign: "left" }}>
                   Total for current count ({normalizedCount})
