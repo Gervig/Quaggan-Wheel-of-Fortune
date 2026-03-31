@@ -133,7 +133,7 @@ function ItemsPanel({
   const [wikiLoading, setWikiLoading] = useState({}); // itemId -> boolean loading state for wiki image
   const [inspectedItem, setInspectedItem] = useState(null);
   const [viewMode, setViewMode] = useState("grid");
-  const [showGridNames, setShowGridNames] = useState(true);
+  const [showGridNames, setShowGridNames] = useState(false);
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
 
@@ -482,6 +482,8 @@ function ItemsPanel({
           visible={!!inspectedItem}
           title={inspectedItem ? inspectedItem.name : ""}
           itemIcon={inspectedItem ? inspectedItem.icon : null}
+          itemCount={inspectedItem ? inspectedItem.count : 0}
+          itemType={inspectedItem ? inspectedItem.type : ""}
           imageSrc={inspectedImageSrc}
           isImageLoading={
             !!(

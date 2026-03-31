@@ -12,6 +12,8 @@ function InspectWindow({
   visible,
   title,
   itemIcon,
+  itemCount,
+  itemType,
   imageSrc,
   onClose,
   accentColor,
@@ -25,6 +27,16 @@ function InspectWindow({
   children,
 }) {
   const borderColor = accentColor || "#234";
+  const normalizedCount = Math.max(0, Number(itemCount) || 0);
+  const normalizedBuyPrice = Math.max(0, Number(buyPrice) || 0);
+  const normalizedSellPrice = Math.max(0, Number(sellPrice) || 0);
+  const isStackType = itemType === "CraftingMaterial" || itemType === "Container";
+
+  const totalBuyPrice = normalizedBuyPrice * normalizedCount;
+  const totalSellPrice = normalizedSellPrice * normalizedCount;
+  const stackCount = 250;
+  const stackBuyPrice = normalizedBuyPrice * stackCount;
+  const stackSellPrice = normalizedSellPrice * stackCount;
 
   const handleClose = () => {
     if (typeof onClose === "function") {
@@ -302,6 +314,38 @@ function InspectWindow({
               <span>Sell price</span>
               <CoinAmount value={sellPrice} color="#e0f7fa" />
             </div>
+
+            {normalizedCount > 0 && (
+              <>
+                <div style={{ marginTop: 4, borderTop: "1px solid rgba(144, 224, 239, 0.16)", paddingTop: 8, fontSize: 12, color: "rgba(203, 232, 255, 0.88)", textAlign: "left" }}>
+                  Total for current count ({normalizedCount})
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+                  <span>Buy total</span>
+                  <CoinAmount value={totalBuyPrice} color="#e0f7fa" />
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+                  <span>Sell total</span>
+                  <CoinAmount value={totalSellPrice} color="#e0f7fa" />
+                </div>
+              </>
+            )}
+
+            {isStackType && (
+              <>
+                <div style={{ marginTop: 4, borderTop: "1px solid rgba(144, 224, 239, 0.16)", paddingTop: 8, fontSize: 12, color: "rgba(203, 232, 255, 0.88)", textAlign: "left" }}>
+                  Stack value ({stackCount})
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+                  <span>Buy stack</span>
+                  <CoinAmount value={stackBuyPrice} color="#e0f7fa" />
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+                  <span>Sell stack</span>
+                  <CoinAmount value={stackSellPrice} color="#e0f7fa" />
+                </div>
+              </>
+            )}
           </div>
 
           {onCopy && (
