@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import facade from "../services/qwof/apiFacade";
 import { useAuth } from "../context/AuthContext";
 import Spinner from "../components/Spinner.jsx";
+import CoinAmount from "../components/CoinAmount.jsx";
 import NavigationRow from "../components/NavigationRow.jsx";
 import DeleteConfirmationWindow from "../components/DeleteConfirmationWindow.jsx";
 import QuagganEmoji from "../components/QuagganEmoji.jsx";
@@ -10,6 +11,7 @@ import ParticipantWindow from "../components/ParticipantWindow.jsx";
 import QuagganPodium from "../components/QuagganPodium.jsx";
 import WinnersTable from "../components/WinnersTable.jsx";
 import ParticipantsGraph from "../components/ParticipantsGraph.jsx";
+import { enrichItemsWithTradingPostPrices } from "../services/gw2API2/gw2API2";
 
 const rarityColors = {
   Basic: "#dce7ef",
@@ -42,6 +44,11 @@ function TabButton({ active, children, onClick }) {
 function PrizeCard({ result, index }) {
   const item = result.item;
   const accent = rarityColors[item?.rarity] || "#90e0ef";
+  const quantity = Math.max(1, Number(result?.quantity) || 1);
+  const buyUnit = Math.max(0, Number(item?.tp_buy_price) || 0);
+  const sellUnit = Math.max(0, Number(item?.tp_sell_price) || 0);
+  const buyTotal = buyUnit * quantity;
+  const sellTotal = sellUnit * quantity;
 
   return (
     <div
@@ -93,7 +100,7 @@ function PrizeCard({ result, index }) {
             borderRadius: 6,
           }}
         >
-          {result.quantity}
+          {quantity}
         </span>
       </div>
 
@@ -117,6 +124,28 @@ function PrizeCard({ result, index }) {
         <div style={{ color: "rgba(214,232,255,0.7)", fontSize: 12, marginTop: 2 }}>
           {item?.type || "Unknown type"}
           {item?.rarity ? ` · ${item.rarity}` : ""}
+        </div>
+        <div style={{ display: "grid", gap: 2, marginTop: 6 }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+            <span>Buy</span>
+            <CoinAmount value={buyUnit} compact />
+          </div>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+            <span>Sell</span>
+            <CoinAmount value={sellUnit} compact />
+          </div>
+          {quantity > 1 && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+              <span>Sell total</span>
+              <CoinAmount value={sellTotal} compact />
+            </div>
+          )}
+          {quantity > 1 && (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+              <span>Buy total</span>
+              <CoinAmount value={buyTotal} compact />
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -510,6 +539,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
           name: displayName,
           gamesParticipated: 0,
           wins: 0,
+          totalValue: 0,
           gamesSet: new Set(),
           prizes: [],
         });
@@ -560,11 +590,21 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
         }
 
         entry.wins += 1;
+        const quantity = Math.max(1, Number(result?.quantity) || 1);
+        const sellPrice = Math.max(0, Number(result?.item?.tp_sell_price) || 0);
+        const buyPrice = Math.max(0, Number(result?.item?.tp_buy_price) || 0);
+        const totalSellValue = sellPrice * quantity;
+        const totalBuyValue = buyPrice * quantity;
+        entry.totalValue += totalSellValue;
         entry.prizes.push({
           itemId: result?.item?.id,
           itemName: result?.item?.name || "Unknown item",
           icon: result?.item?.icon || "",
-          quantity: result?.quantity || 1,
+          quantity,
+          tpSellPrice: sellPrice,
+          tpBuyPrice: buyPrice,
+          totalSellValue,
+          totalBuyValue,
           gameTitle,
         });
         entry.gamesSet.add(gameTitle);
@@ -591,7 +631,8 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
       })
       .sort((a, b) => {
         if (b.wins !== a.wins) return b.wins - a.wins;
-        if (a.gamesParticipated !== b.gamesParticipated) return a.gamesParticipated - b.gamesParticipated;
+        if (b.totalValue !== a.totalValue) return b.totalValue - a.totalValue;
+        if (b.gamesParticipated !== a.gamesParticipated) return b.gamesParticipated - a.gamesParticipated;
         return a.name.localeCompare(b.name);
       })
       .map((row, index) => ({ ...row, rank: index + 1 }));
@@ -660,8 +701,9 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
   };
 
   return (
-    <>
+    <div className="admin-stats-tab">
       <div
+        className="admin-stats-header"
         style={{
           display: "flex",
           justifyContent: "space-between",
@@ -729,7 +771,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
         <>
           <QuagganPodium podiumRows={podiumRows} podiumSeedNonce={podiumSeedNonce} />
 
-          <div style={{ marginBottom: 10 }}>
+          <div className="admin-stats-search" style={{ marginBottom: 10 }}>
             <input
               type="text"
               className="login-input"
@@ -740,6 +782,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
           </div>
 
           <WinnersTable
+            className="admin-stats-table"
             visibleRows={visibleRows}
             onSort={handleSort}
             renderSortLabel={renderSortLabel}
@@ -756,7 +799,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
           />
         </>
       ) : null}
-    </>
+    </div>
   );
 }
 
@@ -858,7 +901,50 @@ function AdminPage({
     setHistoryError("");
     try {
       const games = await facade.getGames();
-      setHistoryGames(Array.isArray(games) ? games : []);
+      const normalizedGames = Array.isArray(games) ? games : [];
+
+      const uniqueItems = [];
+      const seenItemIds = new Set();
+
+      normalizedGames.forEach((game) => {
+        const results = Array.isArray(game?.results) ? game.results : [];
+        results.forEach((result) => {
+          const item = result?.item;
+          const id = Number(item?.id);
+          if (!Number.isFinite(id) || id <= 0 || seenItemIds.has(id)) return;
+          seenItemIds.add(id);
+          uniqueItems.push(item);
+        });
+      });
+
+      const pricedItems = await enrichItemsWithTradingPostPrices(uniqueItems);
+      const pricedById = new Map(
+        pricedItems.map((item) => [String(item?.id), item]),
+      );
+
+      const enrichedGames = normalizedGames.map((game) => {
+        const results = Array.isArray(game?.results) ? game.results : [];
+
+        return {
+          ...game,
+          results: results.map((result) => {
+            const item = result?.item;
+            const pricedItem = pricedById.get(String(item?.id));
+
+            if (!pricedItem) return result;
+
+            return {
+              ...result,
+              item: {
+                ...item,
+                ...pricedItem,
+              },
+            };
+          }),
+        };
+      });
+
+      setHistoryGames(enrichedGames);
     } catch (err) {
       const msg = err?.fullError || err?.message || "Unknown error";
       setHistoryError(`Failed to load giveaway history: ${msg}`);

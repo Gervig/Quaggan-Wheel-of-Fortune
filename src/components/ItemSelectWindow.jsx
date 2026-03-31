@@ -4,6 +4,8 @@ import facade from "../services/qwof/apiFacade";
 import Spinner from "./Spinner.jsx";
 import AssignmentAmountModal from "./AssignmentAmountModal.jsx";
 import QuagganEmoji from "./QuagganEmoji.jsx";
+import ItemsGrid from "./ItemsGrid.jsx";
+import ItemsSelectedWindow from "./ItemsSelectedWindow.jsx";
 import {
   clearLabelFilters,
   createDefaultLabelFilters,
@@ -13,16 +15,6 @@ import {
 } from "../utils/itemFilters";
 
 const DEFAULT_LABEL_FILTERS = createDefaultLabelFilters();
-
-const rarityColors = {
-  Basic: "#dce7ef",
-  Fine: "#62d0ff",
-  Masterwork: "#62d98d",
-  Rare: "#ffd45b",
-  Exotic: "#ffb14f",
-  Ascended: "#ff7cf0",
-  Legendary: "#bb7dff",
-};
 
 const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial"]);
 
@@ -82,12 +74,14 @@ export default function ItemSelectWindow({
   visible,
   isLoggedIn = false,
   mode,
+  selectionMode = "single",
   participants,
   selectedParticipantId,
   selectedItemId,
   onClose,
   onSelectParticipant,
   onSelectItem,
+  onFinishSelection,
 }) {
   const [items, setItems] = useState([]);
   const [itemsLoading, setItemsLoading] = useState(false);
@@ -98,7 +92,10 @@ export default function ItemSelectWindow({
   const [gw2Message, setGw2Message] = useState("");
   const [labelFilters, setLabelFilters] = useState(DEFAULT_LABEL_FILTERS);
   const [pendingQuantityItem, setPendingQuantityItem] = useState(null);
+  const [hoveredItemId, setHoveredItemId] = useState(null);
+  const [basketItems, setBasketItems] = useState([]);
   const deferredSearch = useDeferredValue(search);
+  const isBasketMode = mode === "item" && selectionMode === "basket";
 
   useEffect(() => {
     if (!visible) return;
@@ -108,6 +105,8 @@ export default function ItemSelectWindow({
     setSearch("");
     setLabelFilters(DEFAULT_LABEL_FILTERS);
     setPendingQuantityItem(null);
+    setHoveredItemId(null);
+    setBasketItems([]);
   }, [visible, mode]);
 
   useEffect(() => {
@@ -185,6 +184,31 @@ export default function ItemSelectWindow({
     }
   };
 
+  const addItemToBasket = (item, quantity) => {
+    setBasketItems((previous) => {
+      const existingIndex = previous.findIndex((entry) => String(entry.item?.id) === String(item?.id));
+
+      if (existingIndex === -1) {
+        return [...previous, { item, quantity }];
+      }
+
+      return previous.map((entry, index) =>
+        index === existingIndex
+          ? { ...entry, quantity: entry.quantity + quantity, item: { ...entry.item, ...item } }
+          : entry,
+      );
+    });
+  };
+
+  const finalizeItemPick = (item, quantity) => {
+    if (isBasketMode) {
+      addItemToBasket(item, quantity);
+      return;
+    }
+
+    onSelectItem(item, quantity);
+  };
+
   const handleItemPick = (item) => {
     const itemType = String(item?.type || "").trim();
 
@@ -193,7 +217,16 @@ export default function ItemSelectWindow({
       return;
     }
 
-    onSelectItem(item, 1);
+    finalizeItemPick(item, 1);
+  };
+
+  const handleFinishBasket = () => {
+    if (!basketItems.length) return;
+    onFinishSelection?.(basketItems);
+  };
+
+  const handleRemoveFromBasket = (itemId) => {
+    setBasketItems((previous) => previous.filter((entry) => String(entry.item?.id) !== String(itemId)));
   };
 
   return createPortal(
@@ -207,11 +240,10 @@ export default function ItemSelectWindow({
         onCancel={() => setPendingQuantityItem(null)}
         onConfirm={(quantity) => {
           if (!pendingQuantityItem) return;
-          onSelectItem(pendingQuantityItem, quantity);
+          finalizeItemPick(pendingQuantityItem, quantity);
           setPendingQuantityItem(null);
         }}
       />
-      <div>
       <div
         onClick={onClose}
         style={{
@@ -237,163 +269,203 @@ export default function ItemSelectWindow({
         <div
           onClick={(event) => event.stopPropagation()}
           style={{
-            width: "min(1120px, calc(100vw - 32px))",
-            maxHeight: "min(86vh, 920px)",
-            overflow: "hidden",
-            borderRadius: 22,
-            background: "linear-gradient(160deg, rgba(10, 35, 70, 0.98) 0%, rgba(3, 16, 42, 0.99) 100%)",
-            border: "1px solid rgba(80, 180, 255, 0.38)",
-            boxShadow: "0 0 40px rgba(0, 150, 255, 0.18), 0 8px 28px rgba(0, 0, 0, 0.72)",
-            color: "#e0f7fa",
-            pointerEvents: "auto",
+            width: "min(1560px, calc(100vw - 20px))",
             display: "flex",
-            flexDirection: "column",
+            justifyContent: "center",
+            alignItems: "flex-start",
+            gap: 28,
+            pointerEvents: "none",
+            transform: isBasketMode ? "translateX(-36px)" : "none",
           }}
         >
           <div
             style={{
+              width: "min(1100px, calc(100vw - 40px))",
+              maxHeight: "min(86vh, 920px)",
+              overflow: "hidden",
+              borderRadius: 22,
+              background: "linear-gradient(160deg, rgba(10, 35, 70, 0.98) 0%, rgba(3, 16, 42, 0.99) 100%)",
+              border: "1px solid rgba(80, 180, 255, 0.38)",
+              boxShadow: "0 0 40px rgba(0, 150, 255, 0.18), 0 8px 28px rgba(0, 0, 0, 0.72)",
+              color: "#e0f7fa",
+              pointerEvents: "auto",
               display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              gap: 12,
-              padding: "22px 22px 12px",
-              borderBottom: "1px solid rgba(144, 224, 239, 0.12)",
+              flexDirection: "column",
             }}
           >
-            <div>
-              <div style={{ fontSize: 22, fontWeight: 800, color: "#40e8ff" }}>
-                {mode === "participant" ? "Select Winner" : "Select Item"}
-              </div>
-              <p className="login-help-text" style={{ marginTop: 6 }}>
-                {mode === "participant"
-                  ? "Choose which participant should receive the result."
-                  : isLoggedIn
-                    ? "Search your local QWOF item database or fetch matching GW2 items."
-                    : "Search your local QWOF item database."}
-              </p>
-            </div>
-
-            <button type="button" className="names-btn secondary" onClick={onClose}>
-              Close
-            </button>
-          </div>
-
-          <div style={{ padding: "18px 22px 12px" }}>
-            <input
-              type="text"
-              className="login-input"
-              placeholder={mode === "participant" ? "Search participant" : "Search item name"}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              style={{ marginBottom: mode === "item" ? 12 : 0 }}
-            />
-
-            {mode === "item" ? (
-              <>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-                  {labelDefs.map((label) => (
-                    <FilterChip
-                      key={label.key}
-                      label={label.key}
-                      value={labelFilters[label.key]}
-                      onClick={() => handleToggleFilter(label.key)}
-                    />
-                  ))}
-                  <button type="button" className="names-btn secondary" onClick={handleClearFilters}>
-                    Clear
-                  </button>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                gap: 12,
+                padding: "22px 22px 12px",
+                borderBottom: "1px solid rgba(144, 224, 239, 0.12)",
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 22, fontWeight: 800, color: "#40e8ff" }}>
+                  {mode === "participant" ? "Select Winner" : "Select Item"}
                 </div>
-
-                {isLoggedIn ? (
-                  <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
-                    <button
-                      type="button"
-                      className="names-btn primary"
-                      onClick={handleSearchGw2}
-                      disabled={remainingCharacters > 0 || gw2Loading}
-                    >
-                      Search GW2
-                    </button>
-                    {remainingCharacters > 0 ? (
-                      <span className="login-help-text" style={{ marginTop: 0 }}>
-                        please type {remainingCharacters} characters more before searching GW2
-                      </span>
-                    ) : null}
-                    {gw2Message ? (
-                      <span className="login-help-text" style={{ marginTop: 0, color: "#9be7ff" }}>
-                        {gw2Message}
-                      </span>
-                    ) : null}
-                  </div>
-                ) : null}
-              </>
-            ) : null}
-
-            {error ? (
-              <>
-                <div
-                  className="register-error"
-                  style={{
-                    marginTop: 12,
-                    padding: 10,
-                    borderRadius: 10,
-                    background: "rgba(120, 20, 20, 0.38)",
-                    whiteSpace: "pre-wrap",
-                  }}
-                >
-                  {error}
-                </div>
-                <QuagganEmoji type="failure" />
-              </>
-            ) : null}
-          </div>
-
-          <div
-            style={{
-              padding: "0 22px 22px",
-              overflowY: "auto",
-              minHeight: 240,
-              scrollbarWidth: "thin",
-              scrollbarColor: "rgba(64, 200, 255, 0.82) rgba(2, 10, 26, 0.92)",
-            }}
-          >
-            {itemsLoading || gw2Loading ? (
-              <div style={{ paddingTop: 8 }}>
-                <Spinner size={86} />
-                <p className="login-help-text" style={{ textAlign: "center", marginTop: -6 }}>
-                  {itemsLoading ? "Loading items" : "Searching GW2"}
+                <p className="login-help-text" style={{ marginTop: 6 }}>
+                  {mode === "participant"
+                    ? "Choose which participant should receive the result."
+                    : isBasketMode
+                      ? "Choose multiple items, adjust the basket, then click 'Finish' in the window to the right."
+                      : isLoggedIn
+                        ? "Search your local QWOF item database or fetch matching GW2 items."
+                        : "Search your local QWOF item database."}
                 </p>
               </div>
-            ) : null}
 
-            {mode === "participant" ? (
-              filteredParticipants.length > 0 ? (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
-                  {filteredParticipants.map((participant) => {
-                    const selected = participant.localId === selectedParticipantId;
+              <button type="button" className="names-btn secondary" onClick={onClose}>
+                Close
+              </button>
+            </div>
 
-                    return (
+            <div style={{ padding: "18px 22px 12px" }}>
+              <input
+                type="text"
+                className="login-input"
+                placeholder={mode === "participant" ? "Search participant" : "Search item name"}
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                style={{ marginBottom: mode === "item" ? 12 : 0 }}
+              />
+
+              {mode === "item" ? (
+                <>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+                    {labelDefs.map((label) => (
+                      <FilterChip
+                        key={label.key}
+                        label={label.key}
+                        value={labelFilters[label.key]}
+                        onClick={() => handleToggleFilter(label.key)}
+                      />
+                    ))}
+                    <button type="button" className="names-btn secondary" onClick={handleClearFilters}>
+                      Clear
+                    </button>
+                  </div>
+
+                  {isLoggedIn ? (
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
                       <button
-                        key={participant.localId}
                         type="button"
-                        className="names-btn"
-                        onClick={() => onSelectParticipant(participant)}
-                        style={{
-                          padding: "14px 16px",
-                          borderRadius: 14,
-                          textAlign: "left",
-                          background: selected
-                            ? "linear-gradient(180deg, rgba(0, 150, 199, 0.28), rgba(2, 16, 42, 0.94))"
-                            : "linear-gradient(180deg, rgba(8, 24, 50, 0.92), rgba(5, 16, 34, 0.88))",
-                          borderColor: selected ? "rgba(80, 180, 255, 0.55)" : "rgba(80, 180, 255, 0.24)",
-                        }}
+                        className="names-btn primary"
+                        onClick={handleSearchGw2}
+                        disabled={remainingCharacters > 0 || gw2Loading}
                       >
-                        <div style={{ fontWeight: 800, color: selected ? "#b9f1ff" : "#eafcff" }}>
-                          {participant.displayName || "Unnamed participant"}
-                        </div>
+                        Search GW2
                       </button>
-                    );
-                  })}
+                      {remainingCharacters > 0 ? (
+                        <span className="login-help-text" style={{ marginTop: 0 }}>
+                          please type {remainingCharacters} characters more before searching GW2
+                        </span>
+                      ) : null}
+                      {gw2Message ? (
+                        <span className="login-help-text" style={{ marginTop: 0, color: "#9be7ff" }}>
+                          {gw2Message}
+                        </span>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+
+              {error ? (
+                <>
+                  <div
+                    className="register-error"
+                    style={{
+                      marginTop: 12,
+                      padding: 10,
+                      borderRadius: 10,
+                      background: "rgba(120, 20, 20, 0.38)",
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    {error}
+                  </div>
+                  <QuagganEmoji type="failure" />
+                </>
+              ) : null}
+            </div>
+
+            <div
+              style={{
+                padding: "0 22px 22px",
+                overflowY: "auto",
+                minHeight: 240,
+                scrollbarWidth: "thin",
+                scrollbarColor: "rgba(64, 200, 255, 0.82) rgba(2, 10, 26, 0.92)",
+              }}
+            >
+              {itemsLoading || gw2Loading ? (
+                <div style={{ paddingTop: 8 }}>
+                  <Spinner size={86} />
+                  <p className="login-help-text" style={{ textAlign: "center", marginTop: -6 }}>
+                    {itemsLoading ? "Loading items" : "Searching GW2"}
+                  </p>
+                </div>
+              ) : null}
+
+              {mode === "participant" ? (
+                filteredParticipants.length > 0 ? (
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                    {filteredParticipants.map((participant) => {
+                      const selected = participant.localId === selectedParticipantId;
+
+                      return (
+                        <button
+                          key={participant.localId}
+                          type="button"
+                          className="names-btn"
+                          onClick={() => onSelectParticipant(participant)}
+                          style={{
+                            padding: "14px 16px",
+                            borderRadius: 14,
+                            textAlign: "left",
+                            background: selected
+                              ? "linear-gradient(180deg, rgba(0, 150, 199, 0.28), rgba(2, 16, 42, 0.94))"
+                              : "linear-gradient(180deg, rgba(8, 24, 50, 0.92), rgba(5, 16, 34, 0.88))",
+                            borderColor: selected ? "rgba(80, 180, 255, 0.55)" : "rgba(80, 180, 255, 0.24)",
+                          }}
+                        >
+                          <div style={{ fontWeight: 800, color: selected ? "#b9f1ff" : "#eafcff" }}>
+                            {participant.displayName || "Unnamed participant"}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      borderRadius: 16,
+                      border: "1px dashed rgba(144,224,239,0.35)",
+                      background: "rgba(8, 24, 50, 0.55)",
+                      padding: 22,
+                      textAlign: "center",
+                      color: "rgba(224,247,250,0.78)",
+                    }}
+                  >
+                    No participants match the current search.
+                  </div>
+                )
+              ) : filteredItems.length > 0 ? (
+                <div style={{ display: "grid", gap: 12 }}>
+                  <ItemsGrid
+                    items={filteredItems}
+                    selectedItemId={isBasketMode ? hoveredItemId : selectedItemId}
+                    hoveredItemId={hoveredItemId}
+                    renderMode="detailed"
+                    detailedCardMaxWidth={252}
+                    onItemClick={handleItemPick}
+                    onItemMouseEnter={(item) => setHoveredItemId(item?.id)}
+                    onItemMouseLeave={() => setHoveredItemId(null)}
+                  />
                 </div>
               ) : (
                 <div
@@ -406,97 +478,20 @@ export default function ItemSelectWindow({
                     color: "rgba(224,247,250,0.78)",
                   }}
                 >
-                  No participants match the current search.
+                  No items match the current search.
                 </div>
-              )
-            ) : filteredItems.length > 0 ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-                {filteredItems.map((item) => {
-                  const accent = rarityColors[item?.rarity] || "#90e0ef";
-                  const selected = item?.id === selectedItemId;
-
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="names-btn"
-                      onClick={() => handleItemPick(item)}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "52px minmax(0, 1fr)",
-                        gap: 12,
-                        alignItems: "center",
-                        padding: 12,
-                        borderRadius: 14,
-                        borderColor: selected ? `${accent}` : `${accent}66`,
-                        background: selected
-                          ? "linear-gradient(180deg, rgba(17, 62, 96, 0.72), rgba(5, 16, 34, 0.94))"
-                          : "linear-gradient(180deg, rgba(8, 24, 50, 0.92), rgba(5, 16, 34, 0.88))",
-                        textAlign: "left",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: 52,
-                          height: 52,
-                          borderRadius: 12,
-                          border: `2px solid ${accent}`,
-                          background: "rgba(10, 16, 30, 0.92)",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          overflow: "hidden",
-                        }}
-                      >
-                        {item?.icon ? (
-                          <img
-                            src={item.icon}
-                            alt={item.name}
-                            style={{ width: 38, height: 38, objectFit: "contain" }}
-                          />
-                        ) : null}
-                      </div>
-
-                      <div style={{ minWidth: 0 }}>
-                        <div
-                          style={{
-                            fontWeight: 800,
-                            color: accent,
-                            fontSize: 14,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                          title={item?.name || "Unknown item"}
-                        >
-                          {item?.name || "Unknown item"}
-                        </div>
-                        <div style={{ color: "rgba(214,232,255,0.76)", fontSize: 12, marginTop: 4 }}>
-                          {item?.type || "Unknown type"}
-                          {item?.rarity ? ` · ${item.rarity}` : ""}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : (
-              <div
-                style={{
-                  borderRadius: 16,
-                  border: "1px dashed rgba(144,224,239,0.35)",
-                  background: "rgba(8, 24, 50, 0.55)",
-                  padding: 22,
-                  textAlign: "center",
-                  color: "rgba(224,247,250,0.78)",
-                }}
-              >
-                No items match the current search.
-              </div>
-            )}
+              )}
+            </div>
           </div>
+
+          <ItemsSelectedWindow
+            visible={isBasketMode}
+            items={basketItems}
+            onRemoveItem={handleRemoveFromBasket}
+            onFinish={handleFinishBasket}
+            onClose={onClose}
+          />
         </div>
-      </div>
       </div>
     </>,
     document.body,

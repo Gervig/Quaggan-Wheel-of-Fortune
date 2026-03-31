@@ -1,4 +1,7 @@
+import CoinAmount from "./CoinAmount.jsx";
+
 export default function WinnersTable({
+  className,
   visibleRows,
   onSort,
   renderSortLabel,
@@ -7,6 +10,7 @@ export default function WinnersTable({
 }) {
   return (
     <div
+      className={className}
       style={{
         borderRadius: 14,
         border: "1px solid rgba(144,224,239,0.24)",
@@ -47,6 +51,11 @@ export default function WinnersTable({
                 {renderSortLabel("Total Wins", "wins")}
               </button>
             </th>
+            <th style={{ padding: 10, textAlign: "right" }}>
+              <button className="names-btn secondary" onClick={() => onSort("totalValue")}>
+                {renderSortLabel("Total value", "totalValue")}
+              </button>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -74,6 +83,9 @@ export default function WinnersTable({
               <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.attendance)}</td>
               <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.winRate)}</td>
               <td style={{ padding: 10, textAlign: "right", color: "#ffea9a", fontWeight: 700 }}>{row.wins}</td>
+              <td style={{ padding: 10, textAlign: "right", color: "#d8f5ff" }}>
+                <CoinAmount value={row.totalValue} compact />
+              </td>
             </tr>
           ))}
         </tbody>

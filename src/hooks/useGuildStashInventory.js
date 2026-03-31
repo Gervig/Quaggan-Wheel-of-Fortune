@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import ItemDTO from "../dtos/ItemDTO";
 import facade from "../services/qwof/apiFacade";
+import { enrichItemsWithTradingPostPrices } from "../services/gw2API2/gw2API2";
 
 const DEFAULT_GUILD_ID = "DA835590-BFBA-4D4C-BF10-014905F32E00";
 const DEFAULT_STASH_TAB_ID = 0;
@@ -53,8 +54,10 @@ export default function useGuildStashInventory({ isLoggedIn, username }) {
         });
       });
 
-      setLoadedItems(cloneItems(dtos));
-      setStashItems(cloneItems(dtos));
+      const pricedDtos = await enrichItemsWithTradingPostPrices(dtos);
+
+      setLoadedItems(cloneItems(pricedDtos));
+      setStashItems(cloneItems(pricedDtos));
     } catch (err) {
       if (err && err.status === 401) {
         setLoadError("Login to see Guild stash");
