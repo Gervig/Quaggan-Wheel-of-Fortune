@@ -1,9 +1,12 @@
 import { useDeferredValue, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import facade from "../services/qwof/apiFacade";
+import { enrichItemsWithTradingPostPrices } from "../services/gw2API2/gw2API2";
 import Spinner from "./Spinner.jsx";
 import AssignmentAmountModal from "./AssignmentAmountModal.jsx";
 import QuagganEmoji from "./QuagganEmoji.jsx";
+import CoinAmount from "./CoinAmount.jsx";
+import ItemsGrid from "./ItemsGrid.jsx";
 import {
   clearLabelFilters,
   createDefaultLabelFilters,
@@ -82,12 +85,14 @@ export default function ItemSelectWindow({
   visible,
   isLoggedIn = false,
   mode,
+  selectionMode = "single",
   participants,
   selectedParticipantId,
   selectedItemId,
   onClose,
   onSelectParticipant,
   onSelectItem,
+  onFinishSelection,
 }) {
   const [items, setItems] = useState([]);
   const [itemsLoading, setItemsLoading] = useState(false);
@@ -98,7 +103,10 @@ export default function ItemSelectWindow({
   const [gw2Message, setGw2Message] = useState("");
   const [labelFilters, setLabelFilters] = useState(DEFAULT_LABEL_FILTERS);
   const [pendingQuantityItem, setPendingQuantityItem] = useState(null);
+  const [hoveredItemId, setHoveredItemId] = useState(null);
+  const [basketItems, setBasketItems] = useState([]);
   const deferredSearch = useDeferredValue(search);
+  const isBasketMode = mode === "item" && selectionMode === "basket";
 
   useEffect(() => {
     if (!visible) return;
@@ -108,6 +116,8 @@ export default function ItemSelectWindow({
     setSearch("");
     setLabelFilters(DEFAULT_LABEL_FILTERS);
     setPendingQuantityItem(null);
+    setHoveredItemId(null);
+    setBasketItems([]);
   }, [visible, mode]);
 
   useEffect(() => {
@@ -122,7 +132,10 @@ export default function ItemSelectWindow({
       try {
         const result = await facade.getItems();
         if (cancelled) return;
-        setItems(Array.isArray(result) ? mergeItems([], result) : []);
+        const normalized = Array.isArray(result) ? mergeItems([], result) : [];
+        const pricedItems = await enrichItemsWithTradingPostPrices(normalized);
+        if (cancelled) return;
+        setItems(pricedItems);
         setItemsLoaded(true);
       } catch (err) {
         if (cancelled) return;
@@ -174,7 +187,8 @@ export default function ItemSelectWindow({
     try {
       const result = await facade.searchGw2Items(trimmedSearch);
       const incomingItems = Array.isArray(result) ? result : [];
-      setItems((previous) => mergeItems(previous, incomingItems));
+      const pricedIncomingItems = await enrichItemsWithTradingPostPrices(incomingItems);
+      setItems((previous) => mergeItems(previous, pricedIncomingItems));
       setItemsLoaded(true);
       setGw2Message(`${incomingItems.length} new items found`);
     } catch (err) {
@@ -185,6 +199,31 @@ export default function ItemSelectWindow({
     }
   };
 
+  const addItemToBasket = (item, quantity) => {
+    setBasketItems((previous) => {
+      const existingIndex = previous.findIndex((entry) => String(entry.item?.id) === String(item?.id));
+
+      if (existingIndex === -1) {
+        return [...previous, { item, quantity }];
+      }
+
+      return previous.map((entry, index) =>
+        index === existingIndex
+          ? { ...entry, quantity: entry.quantity + quantity, item: { ...entry.item, ...item } }
+          : entry,
+      );
+    });
+  };
+
+  const finalizeItemPick = (item, quantity) => {
+    if (isBasketMode) {
+      addItemToBasket(item, quantity);
+      return;
+    }
+
+    onSelectItem(item, quantity);
+  };
+
   const handleItemPick = (item) => {
     const itemType = String(item?.type || "").trim();
 
@@ -193,7 +232,16 @@ export default function ItemSelectWindow({
       return;
     }
 
-    onSelectItem(item, 1);
+    finalizeItemPick(item, 1);
+  };
+
+  const handleFinishBasket = () => {
+    if (!basketItems.length) return;
+    onFinishSelection?.(basketItems);
+  };
+
+  const handleRemoveFromBasket = (itemId) => {
+    setBasketItems((previous) => previous.filter((entry) => String(entry.item?.id) !== String(itemId)));
   };
 
   return createPortal(
@@ -207,7 +255,7 @@ export default function ItemSelectWindow({
         onCancel={() => setPendingQuantityItem(null)}
         onConfirm={(quantity) => {
           if (!pendingQuantityItem) return;
-          onSelectItem(pendingQuantityItem, quantity);
+          finalizeItemPick(pendingQuantityItem, quantity);
           setPendingQuantityItem(null);
         }}
       />
@@ -267,6 +315,8 @@ export default function ItemSelectWindow({
               <p className="login-help-text" style={{ marginTop: 6 }}>
                 {mode === "participant"
                   ? "Choose which participant should receive the result."
+                  : isBasketMode
+                    ? "Choose multiple items, adjust the basket, then click Finish."
                   : isLoggedIn
                     ? "Search your local QWOF item database or fetch matching GW2 items."
                     : "Search your local QWOF item database."}
@@ -410,75 +460,78 @@ export default function ItemSelectWindow({
                 </div>
               )
             ) : filteredItems.length > 0 ? (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 12 }}>
-                {filteredItems.map((item) => {
-                  const accent = rarityColors[item?.rarity] || "#90e0ef";
-                  const selected = item?.id === selectedItemId;
+              <div style={{ display: "grid", gap: 12 }}>
+                <ItemsGrid
+                  items={filteredItems}
+                  selectedItemId={isBasketMode ? hoveredItemId : selectedItemId}
+                  hoveredItemId={hoveredItemId}
+                  onItemClick={handleItemPick}
+                  onItemMouseEnter={(item) => setHoveredItemId(item?.id)}
+                  onItemMouseLeave={() => setHoveredItemId(null)}
+                />
 
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      className="names-btn"
-                      onClick={() => handleItemPick(item)}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "52px minmax(0, 1fr)",
-                        gap: 12,
-                        alignItems: "center",
-                        padding: 12,
-                        borderRadius: 14,
-                        borderColor: selected ? `${accent}` : `${accent}66`,
-                        background: selected
-                          ? "linear-gradient(180deg, rgba(17, 62, 96, 0.72), rgba(5, 16, 34, 0.94))"
-                          : "linear-gradient(180deg, rgba(8, 24, 50, 0.92), rgba(5, 16, 34, 0.88))",
-                        textAlign: "left",
-                      }}
-                    >
-                      <div
-                        style={{
-                          width: 52,
-                          height: 52,
-                          borderRadius: 12,
-                          border: `2px solid ${accent}`,
-                          background: "rgba(10, 16, 30, 0.92)",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          overflow: "hidden",
-                        }}
-                      >
-                        {item?.icon ? (
-                          <img
-                            src={item.icon}
-                            alt={item.name}
-                            style={{ width: 38, height: 38, objectFit: "contain" }}
-                          />
-                        ) : null}
-                      </div>
-
-                      <div style={{ minWidth: 0 }}>
-                        <div
-                          style={{
-                            fontWeight: 800,
-                            color: accent,
-                            fontSize: 14,
-                            overflow: "hidden",
-                            textOverflow: "ellipsis",
-                            whiteSpace: "nowrap",
-                          }}
-                          title={item?.name || "Unknown item"}
-                        >
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 10 }}>
+                  {filteredItems.slice(0, 24).map((item) => {
+                    const accent = rarityColors[item?.rarity] || "#90e0ef";
+                    return (
+                      <div key={`meta-${item.id}`} style={{ border: `1px solid ${accent}66`, borderRadius: 12, padding: 10, background: "rgba(8, 24, 50, 0.6)" }}>
+                        <div style={{ color: accent, fontWeight: 700, fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={item?.name || "Unknown item"}>
                           {item?.name || "Unknown item"}
                         </div>
-                        <div style={{ color: "rgba(214,232,255,0.76)", fontSize: 12, marginTop: 4 }}>
+                        <div style={{ color: "rgba(214,232,255,0.76)", fontSize: 12, marginTop: 2 }}>
                           {item?.type || "Unknown type"}
                           {item?.rarity ? ` · ${item.rarity}` : ""}
                         </div>
+                        <div style={{ display: "grid", gap: 4, marginTop: 6 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", color: "#9be7ff", fontSize: 12 }}>
+                            <span>Buy</span>
+                            <CoinAmount value={item?.tp_buy_price} compact color="#e0f7fa" />
+                          </div>
+                          <div style={{ display: "flex", justifyContent: "space-between", color: "#9be7ff", fontSize: 12 }}>
+                            <span>Sell</span>
+                            <CoinAmount value={item?.tp_sell_price} compact color="#e0f7fa" />
+                          </div>
+                        </div>
                       </div>
-                    </button>
-                  );
-                })}
+                    );
+                  })}
+                </div>
+
+                {isBasketMode && (
+                  <div style={{ marginTop: 10, borderTop: "1px solid rgba(144,224,239,0.25)", paddingTop: 12, display: "grid", gap: 8 }}>
+                    <div style={{ fontWeight: 700, color: "#9be7ff" }}>Selected items ({basketItems.length})</div>
+                    {basketItems.length === 0 ? (
+                      <div style={{ color: "rgba(224,247,250,0.78)", fontSize: 13 }}>
+                        No items selected yet.
+                      </div>
+                    ) : (
+                      basketItems.map((entry) => (
+                        <div key={`basket-${entry.item.id}`} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, borderRadius: 10, padding: "8px 10px", background: "rgba(4, 18, 38, 0.75)", border: "1px solid rgba(80,180,255,0.22)" }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
+                            {entry.item?.icon ? <img src={entry.item.icon} alt="" style={{ width: 20, height: 20, objectFit: "contain" }} /> : null}
+                            <span style={{ color: "#d9f6ff", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                              {entry.item?.name || "Unknown item"} x{entry.quantity}
+                            </span>
+                          </div>
+                          <button type="button" className="names-btn secondary" onClick={() => handleRemoveFromBasket(entry.item.id)}>
+                            Remove
+                          </button>
+                        </div>
+                      ))
+                    )}
+
+                    <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                      <button
+                        type="button"
+                        className="names-btn primary"
+                        onClick={handleFinishBasket}
+                        disabled={!basketItems.length}
+                      >
+                        Finish
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             ) : (
               <div

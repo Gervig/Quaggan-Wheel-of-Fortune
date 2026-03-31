@@ -3,6 +3,9 @@ import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import Spinner from "./Spinner.jsx";
 import InspectWindow from "./ItemInspectWindow.jsx";
+import ItemHoverWindow from "./ItemHoverWindow.jsx";
+import ItemsGrid from "./ItemsGrid.jsx";
+import ItemsTable from "./ItemsTable.jsx";
 import iqLogo from "../images/iq_logo.png";
 import { fetchWikiImageForItem } from "../services/gw2wiki/gw2WikiService";
 import {
@@ -129,6 +132,7 @@ function ItemsPanel({
   const [wikiThumbs, setWikiThumbs] = useState({}); // itemId -> wiki image URL
   const [wikiLoading, setWikiLoading] = useState({}); // itemId -> boolean loading state for wiki image
   const [inspectedItem, setInspectedItem] = useState(null);
+  const [viewMode, setViewMode] = useState("grid");
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
 
@@ -217,6 +221,12 @@ function ItemsPanel({
   };
 
   const hoveredItem = filteredItems.find((i) => i.id === hovered) || null;
+  const hoveredWikiSrc = hoveredItem ? wikiThumbs[hoveredItem.id] : null;
+  const hoveredImageSrc = hoveredItem
+    ? (hoveredItem.image_url && String(hoveredItem.image_url).trim()) ||
+      (hoveredWikiSrc && String(hoveredWikiSrc).trim()) ||
+      null
+    : null;
   const inspectedWikiSrc = inspectedItem ? wikiThumbs[inspectedItem.id] : null;
   const inspectedImageSrc = inspectedItem
     ? (inspectedItem.image_url && String(inspectedItem.image_url).trim()) ||
@@ -338,6 +348,27 @@ function ItemsPanel({
           onChange={(event) => setSearch(event.target.value)}
           style={{ marginBottom: 12 }}
         />
+
+        <div style={{ display: "flex", alignItems: "center", gap: 16, marginBottom: 12 }}>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#d8f5ff", fontSize: 14 }}>
+            <input
+              type="radio"
+              name="items-view-mode"
+              checked={viewMode === "grid"}
+              onChange={() => setViewMode("grid")}
+            />
+            Grid
+          </label>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#d8f5ff", fontSize: 14 }}>
+            <input
+              type="radio"
+              name="items-view-mode"
+              checked={viewMode === "table"}
+              onChange={() => setViewMode("table")}
+            />
+            Table
+          </label>
+        </div>
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
           {labelDefs.map(({ key }) => {
@@ -403,65 +434,42 @@ function ItemsPanel({
           </>
         )}
 
-        {/* Items grid (hidden while loading) */}
-        {!loading && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, minHeight: 120, overflow: "visible", position: "relative" }}>
-            {filteredItems.map((item, idx) => {
-              const isHovered = hovered === item.id;
-              const isInspected = inspectedItem && inspectedItem.id === item.id;
-              const baseBorderColor = rarityColors[item.rarity] || "#bbb";
-              const borderWidth = isInspected ? 4 : 3;
-              const borderColor = isInspected ? "#90e0ef" : baseBorderColor;
-              const boxShadow = isInspected
-                ? "0 0 22px rgba(144, 224, 239, 0.95), 0 0 10px rgba(144, 224, 239, 0.9)"
-                : isHovered
-                ? "0 0 8px #888"
-                : undefined;
-              return (
-                <div
-                  key={`${item.id}-${idx}`}
-                  style={{ position: "relative", width: 56, height: 56, border: `${borderWidth}px solid ${borderColor}`, borderRadius: 8, overflow: "visible", background: isInspected ? "#111827" : "#222", cursor: assignmentMode ? (item.count > 0 ? "copy" : "not-allowed") : "pointer", boxShadow, transition: "box-shadow 0.2s, border-color 0.2s, background-color 0.2s", zIndex: isHovered || isInspected ? 20 : 1 }}
-                  onMouseEnter={(e) => handleItemMouseEnter(item.id, e)}
-                  onMouseLeave={handleItemMouseLeave}
-                  onClick={() => {
-                    if (assignmentMode) {
-                      if (item.count > 0) {
-                        onAssignItem?.(item);
-                      }
-                      return;
-                    }
-                    setInspectedItem(item);
-                  }}
-                >
-                  <img
-                    src={item.icon}
-                    alt={item.name}
-                    style={{ width: "100%", height: "100%", objectFit: "contain", opacity: item.count === 0 ? 0.3 : 1, pointerEvents: "auto" }}
-                  />
+        {!loading && viewMode === "grid" && (
+          <ItemsGrid
+            items={filteredItems}
+            selectedItemId={inspectedItem?.id ?? null}
+            hoveredItemId={hovered}
+            assignmentMode={assignmentMode}
+            showControls
+            onItemMouseEnter={(item, event) => handleItemMouseEnter(item.id, event)}
+            onItemMouseLeave={handleItemMouseLeave}
+            onItemClick={(item) => {
+              if (assignmentMode) {
+                if ((item?.count ?? 0) > 0) {
+                  onAssignItem?.(item);
+                }
+                return;
+              }
 
-                  {isHovered && !assignmentMode && (
-                    <>
-                      <button title="Decrement" onClick={(e) => { e.stopPropagation(); handleDecrement(item.id); }}
-                        style={{ position: "absolute", top: 3, left: 3, width: 18, height: 18, background: "#fbc02d", color: "#222", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>–</button>
-                      <button title="Increment" onClick={(e) => { e.stopPropagation(); handleIncrement(item.id); }}
-                        style={{ position: "absolute", top: 3, right: 3, width: 18, height: 18, background: "#43a047", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>+</button>
-                      <button title="Remove" onClick={(e) => { e.stopPropagation(); handleRemove(item.id); }}
-                        style={{ position: "absolute", bottom: 3, left: 3, width: 18, height: 18, background: "#e74c3c", color: "#fff", border: "none", borderRadius: 4, fontWeight: "bold", fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 201, padding: 0 }}>×</button>
-                    </>
-                  )}
+              setInspectedItem(item);
+            }}
+            onDecrement={handleDecrement}
+            onIncrement={handleIncrement}
+            onRemove={handleRemove}
+          />
+        )}
 
-                  <span style={{ position: "absolute", right: 4, bottom: 2, background: "rgba(0,0,0,0.7)", color: "#fff", fontWeight: "bold", fontSize: 16, padding: "0 6px", borderRadius: 6, pointerEvents: "none" }}>
-                    {item.count}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+        {!loading && viewMode === "table" && (
+          <ItemsTable
+            items={filteredItems}
+            onRowClick={(item) => setInspectedItem(item)}
+          />
         )}
         {/* Inspect modal for a single item (uses DTO image_url, wiki image, or icon) */}
         <InspectWindow
           visible={!!inspectedItem}
           title={inspectedItem ? inspectedItem.name : ""}
+          itemIcon={inspectedItem ? inspectedItem.icon : null}
           imageSrc={inspectedImageSrc}
           isImageLoading={
             !!(
@@ -470,6 +478,8 @@ function ItemsPanel({
               !inspectedImageSrc
             )
           }
+          buyPrice={inspectedItem ? inspectedItem.tp_buy_price : null}
+          sellPrice={inspectedItem ? inspectedItem.tp_sell_price : null}
           accentColor={
             inspectedItem ? rarityColors[inspectedItem.rarity] || "#234" : "#234"
           }
@@ -480,86 +490,16 @@ function ItemsPanel({
           onNext={hasNextInspected ? handleInspectNext : undefined}
         />
 
-        {/* Hover tooltip — rendered at top right of hovered item, above all UI */}
-        {hoveredItem && hoveredRect &&
-          createPortal(
-            (() => {
-              const wikiSrc = wikiThumbs[hoveredItem.id];
-              const imageSrc =
-                (hoveredItem.image_url && String(hoveredItem.image_url).trim()) ||
-                (wikiSrc && String(wikiSrc).trim()) ||
-                null;
-
-              const isWikiLoading = !!wikiLoading[hoveredItem.id];
-
-              return (
-                <div
-                  style={{
-                    position: "fixed",
-                    left: hoveredRect.right + 8,
-                    top: hoveredRect.top,
-                    zIndex: 1100,
-                    background: "rgba(20, 30, 50, 0.98)",
-                    border: "2px solid #234",
-                    borderRadius: 10,
-                    boxShadow: "0 4px 16px #001a",
-                    padding: 14,
-                    minWidth: imageSrc ? 120 : "auto",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    gap: imageSrc ? 8 : 0,
-                    pointerEvents: "none",
-                  }}
-                >
-              <div
-                style={{
-                  fontWeight: "bold",
-                  fontSize: 16,
-                  marginBottom: imageSrc ? 4 : 0,
-                  color: "#cbe8ff",
-                  textShadow: "0 1px 4px #001a",
-                }}
-              >
-                {hoveredItem.name}
-              </div>
-              {/* Prefer DTO image_url; fall back to wiki render only (no icon fallback here) */}
-              {imageSrc && (
-                <img
-                  src={imageSrc}
-                  alt={hoveredItem.name}
-                  style={{
-                    width: 140,
-                    height: 140,
-                    objectFit: "contain",
-                    borderRadius: 8,
-                    border: `2px solid ${rarityColors[hoveredItem.rarity] || "#234"}`,
-                    background: "#182040",
-                  }}
-                />
-              )}
-              {!imageSrc && isWikiLoading && (
-                <div
-                  style={{
-                    marginTop: 8,
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    color: "#cbe8ff",
-                    fontSize: 13,
-                  }}
-                >
-                  <Spinner />
-                  <div style={{ marginTop: 4, opacity: 0.9 }}>
-                    Loading image
-                  </div>
-                </div>
-              )}
-            </div>
-              );
-            })(),
-            document.body
-          )}
+        <ItemHoverWindow
+          visible={viewMode === "grid" && !!hoveredItem && !!hoveredRect}
+          rect={hoveredRect}
+          item={hoveredItem}
+          imageSrc={hoveredImageSrc}
+          isImageLoading={hoveredItem ? !!wikiLoading[hoveredItem.id] : false}
+          accentColor={hoveredItem ? rarityColors[hoveredItem.rarity] || "#234" : "#234"}
+          buyPrice={hoveredItem ? hoveredItem.tp_buy_price : null}
+          sellPrice={hoveredItem ? hoveredItem.tp_sell_price : null}
+        />
 
         {showBatchPopup && chatLinkBatches && copyButtonRect &&
           createPortal(

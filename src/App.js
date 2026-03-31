@@ -415,6 +415,40 @@ function AppContent() {
     );
   };
 
+  const handleAddItemsFromSelector = (selectedEntries = []) => {
+    if (!Array.isArray(selectedEntries) || !selectedEntries.length) return;
+
+    setStashItems((previous) => {
+      let next = [...previous];
+
+      selectedEntries.forEach((entry) => {
+        const selectedItem = entry?.item;
+        const quantity = entry?.quantity;
+
+        if (!selectedItem?.id) return;
+
+        const normalizedCount = Math.max(1, Number(quantity) || 1);
+        const existingIndex = next.findIndex((item) => String(item.id) === String(selectedItem.id));
+
+        if (existingIndex === -1) {
+          next = [...next, { ...selectedItem, count: normalizedCount }];
+          return;
+        }
+
+        next = next.map((item, index) =>
+          index === existingIndex
+            ? { ...item, ...selectedItem, count: (item.count ?? 0) + normalizedCount }
+            : item,
+        );
+      });
+
+      return next;
+    });
+
+    setIsAddItemWindowOpen(false);
+    showWheelStatus(`Successfully added ${selectedEntries.length} item type(s)`, "success", 1800);
+  };
+
   // Spin again from winner menu
   const handleSpinAgain = () => {
     setShowWinnerMenu(false);
@@ -565,12 +599,14 @@ function AppContent() {
           visible={isAddItemWindowOpen}
           isLoggedIn={isLoggedIn}
           mode="item"
+          selectionMode="basket"
           participants={[]}
           selectedParticipantId=""
           selectedItemId={null}
           onClose={() => setIsAddItemWindowOpen(false)}
           onSelectParticipant={() => {}}
           onSelectItem={handleAddItemFromSelector}
+          onFinishSelection={handleAddItemsFromSelector}
         />
         <Routes>
           <Route

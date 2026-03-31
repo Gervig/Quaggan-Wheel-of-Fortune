@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { createPortal } from "react-dom";
 import Spinner from "./Spinner.jsx";
+import CoinAmount from "./CoinAmount.jsx";
 
 /**
  * Generic inspect window / modal.
@@ -10,11 +11,14 @@ import Spinner from "./Spinner.jsx";
 function InspectWindow({
   visible,
   title,
+  itemIcon,
   imageSrc,
   onClose,
   accentColor,
   fallbackText,
-   isImageLoading,
+  isImageLoading,
+  buyPrice,
+  sellPrice,
   onCopy,
   onPrev,
   onNext,
@@ -202,6 +206,10 @@ function InspectWindow({
           {title && (
             <div
               style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 10,
                 fontWeight: "800",
                 fontSize: 20,
                 marginBottom: 4,
@@ -209,6 +217,13 @@ function InspectWindow({
                 textShadow: "0 0 14px rgba(60, 200, 255, 0.8)",
               }}
             >
+              {itemIcon ? (
+                <img
+                  src={itemIcon}
+                  alt=""
+                  style={{ width: 26, height: 26, objectFit: "contain", flexShrink: 0 }}
+                />
+              ) : null}
               {title}
             </div>
           )}
@@ -269,6 +284,25 @@ function InspectWindow({
               {fallbackText}
             </div>
           )}
+
+          <div
+            style={{
+              width: "100%",
+              borderTop: "1px solid rgba(144, 224, 239, 0.22)",
+              paddingTop: 10,
+              display: "grid",
+              gap: 6,
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+              <span>Buy price</span>
+              <CoinAmount value={buyPrice} color="#e0f7fa" />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#9be7ff", fontSize: 14 }}>
+              <span>Sell price</span>
+              <CoinAmount value={sellPrice} color="#e0f7fa" />
+            </div>
+          </div>
 
           {onCopy && (
             <button
