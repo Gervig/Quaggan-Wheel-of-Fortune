@@ -4,6 +4,7 @@ import { jwtDecode } from "jwt-decode";
 const BASE_URL = "https://quagganwheeloffortune.dataduck.dk/api/";
 const LOGIN_ENDPOINT = "auth/login";
 const REGISTER_ENDPOINT = "auth/register";
+const REFRESH_ENDPOINT = "auth/refresh";
 
 // Generic HTTP error handler used by all API calls
 // - Reads body once as text to avoid stream reuse issues
@@ -169,10 +170,39 @@ const hasAnyRole = (requiredRoles = []) => {
   return roles.some((r) => wanted.includes(r));
 };
 
+const refreshJwt = () => {
+  const options = makeOptions("POST", false);
+  return fetch(BASE_URL + REFRESH_ENDPOINT, options)
+    .then(handleHttpErrors)
+    .then((res) => {
+      if (!res || !res.token) {
+        return Promise.reject({ status: 500, fullError: "Refresh endpoint returned no token" });
+      }
+      setToken(res.token);
+      return res.token;
+    });
+};
+
+const fetchWithRefreshRetry = async (endpoint, buildOptions, allowRefresh = false) => {
+  const response = await fetch(BASE_URL + endpoint, buildOptions());
+
+  if (response.status === 403 && allowRefresh) {
+    await refreshJwt();
+    const retryResponse = await fetch(BASE_URL + endpoint, buildOptions());
+    return handleHttpErrors(retryResponse);
+  }
+
+  return handleHttpErrors(response);
+};
+
+const callApi = (method, endpoint, addToken, body) => {
+  const allowRefresh = Boolean(addToken);
+  return fetchWithRefreshRetry(endpoint, () => makeOptions(method, addToken, body), allowRefresh);
+};
+
 const login = (username, password) => {
   const options = makeOptions("POST", false, { username, password });
-  return fetch(BASE_URL + LOGIN_ENDPOINT, options)
-    .then(handleHttpErrors)
+  return fetchWithRefreshRetry(LOGIN_ENDPOINT, () => options, false)
     .then((res) => {
       setToken(res.token);
     });
@@ -180,8 +210,7 @@ const login = (username, password) => {
 
 const register = (username, password) => {
   const options = makeOptions("POST", false, { username, password });
-  return fetch(BASE_URL + REGISTER_ENDPOINT, options)
-    .then(handleHttpErrors)
+  return fetchWithRefreshRetry(REGISTER_ENDPOINT, () => options, false)
     .then((res) => {
       setToken(res.token);
     });
@@ -190,24 +219,19 @@ const register = (username, password) => {
 // --- GW2 API key management ---
 // Backend will determine the user from the JWT token, so we don't send username
 const setApiKey = async (apiKey) => {
-  const options = makeOptions("POST", true, { apiKey });
-  return fetch(BASE_URL + "auth/setapikey", options).then(handleHttpErrors);
+  return callApi("POST", "auth/setapikey", true, { apiKey });
 };
 
 const deleteApiKey = async () => {
-  const options = makeOptions("DELETE", true);
-  return fetch(BASE_URL + "auth/deleteapikey", options).then(handleHttpErrors);
+  return callApi("DELETE", "auth/deleteapikey", true);
 };
 
 // --- QWOF API endpoints ---
 const getAccount = () => {
-  const options = makeOptions("GET", true);
-  return fetch(BASE_URL + "gw2/account", options).then(handleHttpErrors);
+  return callApi("GET", "gw2/account", true);
 };
 const getUser = (username) => {
-  const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `qwof/user/${username}`, options)
-    .then(handleHttpErrors)
+  return callApi("GET", `qwof/user/${username}`, true)
     .catch((err) => {
       // If the user profile does not exist yet, treat it as "no profile" instead of a hard error
       if (err && err.status === 404) {
@@ -217,74 +241,59 @@ const getUser = (username) => {
     });
 };
 const getGuild = (id) => {
-  const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `qwof/guild/${id}`, options).then(handleHttpErrors);
+  return callApi("GET", `qwof/guild/${id}`, true);
 };
 const getGuildMembers = (id) => {
-  const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `qwof/guild/${id}/members`, options).then(handleHttpErrors);
+  return callApi("GET", `qwof/guild/${id}/members`, true);
 };
 const isMemberOfGuild = (id, username) => {
-  const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `qwof/guild/${id}/ismember/${username}`, options).then(handleHttpErrors);
+  return callApi("GET", `qwof/guild/${id}/ismember/${username}`, true);
 };
 const getGuildStash = (id) => {
-  const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `qwof/guild/${id}/stash`, options).then(handleHttpErrors);
+  return callApi("GET", `qwof/guild/${id}/stash`, true);
 };
 const getGuildStashTab = (id, tabId) => {
-  const options = makeOptions("GET", true);
-  return fetch(BASE_URL + `qwof/guild/${id}/stash/${tabId}`, options).then(handleHttpErrors);
+  return callApi("GET", `qwof/guild/${id}/stash/${tabId}`, true);
 };
 const setNickname = (username, nickname) => {
-  const options = makeOptions("POST", true, { nickname });
-  return fetch(BASE_URL + `qwof/user/${username}/nickname`, options).then(handleHttpErrors);
+  return callApi("POST", `qwof/user/${username}/nickname`, true, { nickname });
 };
 
 const postGame = (game) => {
-  const options = makeOptions("POST", true, game);
-  return fetch(BASE_URL + "qwof/game", options).then(handleHttpErrors);
+  return callApi("POST", "qwof/game", true, game);
 };
 
 const getGames = () => {
-  const options = makeOptions("GET", false);
-  return fetch(BASE_URL + "qwof/game", options).then(handleHttpErrors);
+  return callApi("GET", "qwof/game", false);
 };
 
 const updateGame = (id, game) => {
-  const options = makeOptions("PUT", true, game);
-  return fetch(BASE_URL + `qwof/game/${id}`, options).then(handleHttpErrors);
+  return callApi("PUT", `qwof/game/${id}`, true, game);
 };
 
 const deleteGame = (id) => {
-  const options = makeOptions("DELETE", true);
-  return fetch(BASE_URL + `qwof/game/${id}`, options).then(handleHttpErrors);
+  return callApi("DELETE", `qwof/game/${id}`, true);
 };
 
 const getItems = () => {
-  const options = makeOptions("GET", false);
-  return fetch(BASE_URL + "qwof/item", options).then(handleHttpErrors);
+  return callApi("GET", "qwof/item", false);
 };
 
 const searchGw2Items = (search) => {
-  const options = makeOptions("POST", true);
-  return fetch(BASE_URL + `gw2/item/${encodeURIComponent(search)}`, options).then(handleHttpErrors);
+  return callApi("POST", `gw2/item/${encodeURIComponent(search)}`, true);
 };
 
 // --- Admin: GW2 guild sync endpoints ---
 const syncGuild = (id) => {
-  const options = makeOptions("POST", true);
-  return fetch(BASE_URL + `gw2/guild/${id}/sync`, options).then(handleHttpErrors);
+  return callApi("POST", `gw2/guild/${id}/sync`, true);
 };
 
 const syncGuildMembers = (id) => {
-  const options = makeOptions("POST", true);
-  return fetch(BASE_URL + `gw2/guild/${id}/members/sync`, options).then(handleHttpErrors);
+  return callApi("POST", `gw2/guild/${id}/members/sync`, true);
 };
 
 const syncGuildStash = (id) => {
-  const options = makeOptions("POST", true);
-  return fetch(BASE_URL + `gw2/guild/${id}/stash/sync`, options).then(handleHttpErrors);
+  return callApi("POST", `gw2/guild/${id}/stash/sync`, true);
 };
 
 const makeOptions = (method, addToken, body) => {
