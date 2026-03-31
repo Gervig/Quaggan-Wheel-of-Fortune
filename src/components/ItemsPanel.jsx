@@ -133,6 +133,7 @@ function ItemsPanel({
   const [wikiLoading, setWikiLoading] = useState({}); // itemId -> boolean loading state for wiki image
   const [inspectedItem, setInspectedItem] = useState(null);
   const [viewMode, setViewMode] = useState("grid");
+  const [showGridNames, setShowGridNames] = useState(true);
   const [search, setSearch] = useState("");
   const deferredSearch = useDeferredValue(search);
 
@@ -368,6 +369,16 @@ function ItemsPanel({
             />
             Table
           </label>
+          {viewMode === "grid" && (
+            <label style={{ display: "inline-flex", alignItems: "center", gap: 6, color: "#d8f5ff", fontSize: 14 }}>
+              <input
+                type="checkbox"
+                checked={showGridNames}
+                onChange={(event) => setShowGridNames(event.target.checked)}
+              />
+              Show names
+            </label>
+          )}
         </div>
         {/* Label filter bar */}
         <div style={{ display: "flex", flexWrap: "wrap", columnGap: 18, rowGap: 10, marginBottom: 18, alignItems: "center" }}>
@@ -439,6 +450,7 @@ function ItemsPanel({
             items={filteredItems}
             selectedItemId={inspectedItem?.id ?? null}
             hoveredItemId={hovered}
+            renderMode={showGridNames ? "detailed" : "icons"}
             assignmentMode={assignmentMode}
             showControls
             onItemMouseEnter={(item, event) => handleItemMouseEnter(item.id, event)}

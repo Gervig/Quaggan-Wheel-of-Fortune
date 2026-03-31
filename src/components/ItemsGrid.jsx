@@ -14,6 +14,7 @@ export default function ItemsGrid({
   items = [],
   selectedItemId = null,
   hoveredItemId = null,
+  renderMode = "icons",
   assignmentMode = false,
   showControls = false,
   onItemClick,
@@ -38,9 +39,8 @@ export default function ItemsGrid({
             ? "0 0 8px #888"
             : undefined;
 
-        return (
+        const iconTile = (
           <div
-            key={`${itemId}-${idx}`}
             style={{
               position: "relative",
               width: 56,
@@ -49,15 +49,11 @@ export default function ItemsGrid({
               borderRadius: 8,
               overflow: "visible",
               background: isSelected ? "#111827" : "#222",
-              cursor: assignmentMode ? ((item?.count ?? 0) > 0 ? "copy" : "not-allowed") : "pointer",
               boxShadow,
               transition: "box-shadow 0.2s, border-color 0.2s, background-color 0.2s",
               zIndex: isHovered || isSelected ? 20 : 1,
+              flexShrink: 0,
             }}
-            onMouseEnter={(event) => onItemMouseEnter?.(item, event)}
-            onMouseLeave={() => onItemMouseLeave?.(item)}
-            onClick={() => onItemClick?.(item)}
-            title={item?.name || "Unknown item"}
           >
             <img
               src={item?.icon}
@@ -111,6 +107,59 @@ export default function ItemsGrid({
                 {item.count}
               </span>
             )}
+          </div>
+        );
+
+        if (renderMode === "detailed") {
+          return (
+            <button
+              key={`${itemId}-${idx}`}
+              type="button"
+              className="names-btn"
+              onMouseEnter={(event) => onItemMouseEnter?.(item, event)}
+              onMouseLeave={() => onItemMouseLeave?.(item)}
+              onClick={() => onItemClick?.(item)}
+              title={item?.name || "Unknown item"}
+              style={{
+                display: "grid",
+                gridTemplateColumns: "56px minmax(0, 1fr)",
+                alignItems: "center",
+                gap: 10,
+                width: "min(100%, 280px)",
+                padding: 8,
+                borderRadius: 12,
+                border: "1px solid rgba(80,180,255,0.24)",
+                background: isSelected
+                  ? "linear-gradient(180deg, rgba(17, 62, 96, 0.72), rgba(5, 16, 34, 0.94))"
+                  : "linear-gradient(180deg, rgba(8, 24, 50, 0.92), rgba(5, 16, 34, 0.88))",
+                cursor: assignmentMode ? ((item?.count ?? 0) > 0 ? "copy" : "not-allowed") : "pointer",
+                textAlign: "left",
+              }}
+            >
+              {iconTile}
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontWeight: 800, color: rarityColors[item?.rarity] || "#90e0ef", fontSize: 14, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {item?.name || "Unknown item"}
+                </div>
+                <div style={{ color: "rgba(214,232,255,0.76)", fontSize: 12, marginTop: 2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {item?.type || "Unknown type"}
+                  {item?.rarity ? ` · ${item.rarity}` : ""}
+                </div>
+              </div>
+            </button>
+          );
+        }
+
+        return (
+          <div
+            key={`${itemId}-${idx}`}
+            onMouseEnter={(event) => onItemMouseEnter?.(item, event)}
+            onMouseLeave={() => onItemMouseLeave?.(item)}
+            onClick={() => onItemClick?.(item)}
+            title={item?.name || "Unknown item"}
+            style={{ cursor: assignmentMode ? ((item?.count ?? 0) > 0 ? "copy" : "not-allowed") : "pointer" }}
+          >
+            {iconTile}
           </div>
         );
       })}

@@ -30,6 +30,7 @@ import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 import { useWheelSettings } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
+import { enrichItemsWithTradingPostPrices } from "./services/gw2API2/gw2API2";
 import { createDefaultLabelFilters } from "./utils/itemFilters";
 import DancingBlueQuaggan from "./images/Dancing Blue Quaggan.gif"
 import DancingPinkQuaggan from "./images/Dancing Pink Quaggan.gif"
@@ -384,6 +385,22 @@ function AppContent() {
     );
   };
 
+  const applyTradingPostPricesToItems = async (newlyAddedItems = []) => {
+    if (!Array.isArray(newlyAddedItems) || !newlyAddedItems.length) return;
+
+    const priced = await enrichItemsWithTradingPostPrices(newlyAddedItems);
+    if (!priced.length) return;
+
+    const pricedById = new Map(priced.map((item) => [String(item.id), item]));
+
+    setStashItems((previous) =>
+      previous.map((item) => {
+        const pricedItem = pricedById.get(String(item.id));
+        return pricedItem ? { ...item, ...pricedItem, count: item.count } : item;
+      }),
+    );
+  };
+
   const handleAddItemFromSelector = (selectedItem, quantity = 1) => {
     if (!selectedItem?.id) return;
 
@@ -403,6 +420,8 @@ function AppContent() {
       );
     });
 
+    applyTradingPostPricesToItems([selectedItem]);
+
     setIsAddItemWindowOpen(false);
     showWheelStatus(
       `Successfully added ${selectedItem.name || "item"}`,
@@ -418,6 +437,8 @@ function AppContent() {
   const handleAddItemsFromSelector = (selectedEntries = []) => {
     if (!Array.isArray(selectedEntries) || !selectedEntries.length) return;
 
+    const addedItems = [];
+
     setStashItems((previous) => {
       let next = [...previous];
 
@@ -426,6 +447,7 @@ function AppContent() {
         const quantity = entry?.quantity;
 
         if (!selectedItem?.id) return;
+        addedItems.push(selectedItem);
 
         const normalizedCount = Math.max(1, Number(quantity) || 1);
         const existingIndex = next.findIndex((item) => String(item.id) === String(selectedItem.id));
@@ -444,6 +466,8 @@ function AppContent() {
 
       return next;
     });
+
+    applyTradingPostPricesToItems(addedItems);
 
     setIsAddItemWindowOpen(false);
     showWheelStatus(`Successfully added ${selectedEntries.length} item type(s)`, "success", 1800);
