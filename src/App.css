@@ -1555,6 +1555,44 @@ body {
   margin: 0 auto 10px;
 }
 
+.podium-value-wrap {
+  margin-top: 2px;
+  max-width: 100%;
+  width: 100%;
+  padding: 0 4px;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  overflow: hidden;
+}
+
+.podium-value-desktop {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 11px;
+  color: rgba(232, 248, 255, 0.95);
+  white-space: nowrap;
+}
+
+.podium-value-label {
+  display: inline;
+}
+
+.podium-value-coin-unit {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.podium-value-coin-unit img {
+  width: 13px;
+  height: 13px;
+  object-fit: contain;
+}
+
 @media (max-width: 768px) {
   .admin-route {
     padding: 10px 10px 24px;
@@ -1593,7 +1631,7 @@ body {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 768px) {
   .admin-stats-header h3 {
     font-size: 22px;
   }
@@ -1602,6 +1640,20 @@ body {
   .admin-stats-table td {
     padding: 8px 7px !important;
     font-size: 12px;
+  }
+
+  .podium-value-desktop {
+    font-size: 10px;
+    gap: 4px;
+  }
+
+  .podium-value-label {
+    display: none;
+  }
+
+  .podium-value-coin-unit img {
+    width: 11px;
+    height: 11px;
   }
 }
 

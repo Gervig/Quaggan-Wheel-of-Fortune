@@ -2,7 +2,7 @@ import QuagganEmoji from "./QuagganEmoji.jsx";
 import GoldCoin from "../images/Gold_coin.png";
 import SilverCoin from "../images/Silver_coin.png";
 import CopperCoin from "../images/Copper_coin.png";
-import CoinAmount from "./CoinAmount.jsx";
+import { copperToCoinParts } from "../utils/coins";
 
 const coinByRank = {
   1: GoldCoin,
@@ -43,17 +43,19 @@ export default function QuagganPodium({ podiumRows, podiumSeedNonce }) {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(3, minmax(160px, 1fr))",
+          gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
           alignItems: "end",
-          gap: 10,
+          gap: "clamp(4px, 1.8vw, 10px)",
         }}
       >
         {podiumRows.map((row) => {
           const rankStyles = podiumStyleByRank[row.rank] || podiumStyleByRank[3];
+          const { gold, silver, copper } = copperToCoinParts(row.totalValue || 0);
+
           return (
-            <div key={row.key} style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
+            <div key={row.key} style={{ display: "flex", flexDirection: "column", alignItems: "center", minWidth: 0 }}>
               <div style={{ position: "relative", marginBottom: 6 }}>
-                <QuagganEmoji type="success" seed={`podium-${row.key}-${podiumSeedNonce}`} size={86} />
+                <QuagganEmoji type="success" seed={`podium-${row.key}-${podiumSeedNonce}`} size={74} />
               </div>
               <div
                 style={{
@@ -61,7 +63,7 @@ export default function QuagganPodium({ podiumRows, podiumSeedNonce }) {
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 8,
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: 800,
                   color: "#e8f8ff",
                   textAlign: "center",
@@ -103,11 +105,25 @@ export default function QuagganPodium({ podiumRows, podiumSeedNonce }) {
                 <div style={{ fontSize: 36, fontWeight: 900, color: "rgba(255,255,255,0.85)", lineHeight: 1 }}>
                   {row.rank}
                 </div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: "rgba(255,255,255,0.95)" }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: "rgba(255,255,255,0.95)" }}>
                   {row.wins} total wins
                 </div>
-                <div style={{ marginTop: 2, fontSize: 12, color: "rgba(232, 248, 255, 0.95)", display: "inline-flex", alignItems: "center", gap: 6 }}>
-                  Value <CoinAmount value={row.totalValue || 0} compact color="rgba(232, 248, 255, 0.95)" />
+                <div className="podium-value-wrap">
+                  <div className="podium-value-desktop">
+                    <span className="podium-value-label">Value</span>
+                    <span className="podium-value-coin-unit">
+                      <span>{gold}</span>
+                      <img src={GoldCoin} alt="gold" />
+                    </span>
+                    <span className="podium-value-coin-unit">
+                      <span>{silver}</span>
+                      <img src={SilverCoin} alt="silver" />
+                    </span>
+                    <span className="podium-value-coin-unit">
+                      <span>{copper}</span>
+                      <img src={CopperCoin} alt="copper" />
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>

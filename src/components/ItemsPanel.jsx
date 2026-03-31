@@ -1,4 +1,4 @@
-import React, { useDeferredValue, useEffect, useState } from "react";
+import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import Spinner from "./Spinner.jsx";
@@ -6,6 +6,7 @@ import InspectWindow from "./ItemInspectWindow.jsx";
 import ItemHoverWindow from "./ItemHoverWindow.jsx";
 import ItemsGrid from "./ItemsGrid.jsx";
 import ItemsTable from "./ItemsTable.jsx";
+import CoinAmount from "./CoinAmount.jsx";
 import iqLogo from "../images/iq_logo.png";
 import { fetchWikiImageForItem } from "../services/gw2wiki/gw2WikiService";
 import {
@@ -160,6 +161,21 @@ function ItemsPanel({
     labelFilters,
     searchTerm: deferredSearch,
   });
+
+  const { filteredBuyTotal, filteredSellTotal } = useMemo(() => {
+    return filteredItems.reduce(
+      (acc, item) => {
+        const count = Number.isFinite(Number(item?.count)) ? Number(item.count) : 0;
+        const buyUnit = Number.isFinite(Number(item?.tp_buy_price)) ? Number(item.tp_buy_price) : 0;
+        const sellUnit = Number.isFinite(Number(item?.tp_sell_price)) ? Number(item.tp_sell_price) : 0;
+
+        acc.filteredBuyTotal += count * buyUnit;
+        acc.filteredSellTotal += count * sellUnit;
+        return acc;
+      },
+      { filteredBuyTotal: 0, filteredSellTotal: 0 }
+    );
+  }, [filteredItems]);
 
   const hasActiveFilters = Object.values(labelFilters).some((v) => v !== 0);
 
@@ -407,6 +423,29 @@ function ItemsPanel({
               Clear
             </button>
           )}
+        </div>
+
+        <div
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 16,
+            marginBottom: 14,
+            padding: "8px 12px",
+            borderRadius: 10,
+            border: "1px solid rgba(144, 224, 239, 0.28)",
+            background: "rgba(18, 43, 61, 0.4)",
+            color: "#d9f2ff",
+            fontSize: 13,
+          }}
+        >
+          <span style={{ color: "#9be7ff", fontWeight: 700 }}>Filtered total</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            Buy <CoinAmount value={filteredBuyTotal} compact color="#d9f2ff" />
+          </span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+            Sell <CoinAmount value={filteredSellTotal} compact color="#d9f2ff" />
+          </span>
         </div>
 
         {loadError && (
