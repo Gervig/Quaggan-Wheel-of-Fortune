@@ -311,7 +311,7 @@ export default function ItemSelectWindow({
                   {mode === "participant"
                     ? "Choose which participant should receive the result."
                     : isBasketMode
-                      ? "Choose multiple items, adjust the basket, then click Finish."
+                      ? "Choose multiple items, adjust the basket, then click 'Finish' in the window to the right."
                       : isLoggedIn
                         ? "Search your local QWOF item database or fetch matching GW2 items."
                         : "Search your local QWOF item database."}
