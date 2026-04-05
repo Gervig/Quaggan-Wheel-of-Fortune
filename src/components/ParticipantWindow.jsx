@@ -212,10 +212,6 @@ function ParticipantWindow({ visible, participant, onClose }) {
                         >
                           {prize.itemName || "Unknown item"}
                         </div>
-                        <div style={{ color: "rgba(214,232,255,0.74)", fontSize: 12, marginTop: 2 }}>
-                          Qty: {prize.quantity || 1}
-                          {prize.gameTitle ? ` · ${prize.gameTitle}` : ""}
-                        </div>
                         <div style={{ display: "grid", gap: 2, marginTop: 4 }}>
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#cbe8ff", fontSize: 11 }}>
                             <span>Buy</span>
@@ -225,10 +221,13 @@ function ParticipantWindow({ visible, participant, onClose }) {
                             <span>Sell</span>
                             <CoinAmount value={prize.tpSellPrice} compact color="#cbe8ff" />
                           </div>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#ddffd1", fontSize: 11 }}>
-                            <span>Sell total</span>
-                            <CoinAmount value={prize.totalSellValue} compact color="#ddffd1" />
-                          </div>
+
+                          {(prize.quantity || 1) !== 1 && (
+                            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#ddffd1", fontSize: 11 }}>
+                              <span>Sell total</span>
+                              <CoinAmount value={prize.totalSellValue} compact color="#ddffd1" />
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
