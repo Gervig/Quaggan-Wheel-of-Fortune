@@ -94,6 +94,11 @@ function AppContent() {
     iconSrc: "",
     emojiSeed: "",
   });
+  const [publishWheelSnapshot, setPublishWheelSnapshot] = useState({
+    names: [],
+    winnerIndex: -1,
+    nameEmojiSeeds: [],
+  });
   const [showWinnerMenu, setShowWinnerMenu] = useState(false);
   const [showPublishWindow, setShowPublishWindow] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -198,6 +203,7 @@ function AppContent() {
     setInput("");
     setWinnerIndex(null);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
+    setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
     setShowWinnerMenu(false);
     setWinners([]);
     setAssigningWinnerId(null);
@@ -288,16 +294,26 @@ function AppContent() {
     setSpinning({ spins, duration });
     setWinnerIndex(null);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
+    setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
     setShowWinnerMenu(false);
   };
 
   const handleSpinEnd = (winner) => {
     const winningName = names[winner] ?? "";
+    const frozenNames = [...names];
+    const frozenEmojiSeeds = frozenNames.map((name, index) =>
+      getNameEmojiSeed(name, index),
+    );
     setWinnerIndex(winner);
     setWinnerSnapshot({
       name: winningName,
       iconSrc: getNameIconSrc(winningName),
       emojiSeed: getNameEmojiSeed(winningName, winner),
+    });
+    setPublishWheelSnapshot({
+      names: frozenNames,
+      winnerIndex: winner,
+      nameEmojiSeeds: frozenEmojiSeeds,
     });
     setShowWinnerMenu(true);
     setSpinning(false);
@@ -307,10 +323,11 @@ function AppContent() {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
+    setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
   };
 
   const handleOpenPublishWindow = () => {
-    if (!currentWinnerName) return;
+    if (!currentWinnerName || !publishWheelSnapshot.names.length) return;
     setShowPublishWindow(true);
   };
 
@@ -561,6 +578,7 @@ function AppContent() {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
+    setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
     setTimeout(() => {
       // Pass empty object — Wheel will use settings context for defaults
       handleSpin({});
@@ -818,7 +836,9 @@ function AppContent() {
                     bannerSubtitle="Fortune"
                     leftGif={DancingPinkQuaggan}
                     rightGif={DancingBlueQuaggan}
-                    wheelSelector=".wheel-wrapper"
+                    publishWheelSnapshot={publishWheelSnapshot}
+                    getNameIconSrc={getNameIconSrc}
+                    showQuagganEmojis={Boolean(settings?.showQuagganEmojis)}
                     winnerSelector='[data-publish-snapshot-root="winner-menu"]'
                   />
                 </div>
