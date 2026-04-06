@@ -13,33 +13,35 @@ A REST API for the **Quaggan Wheel of Fortune** guild application, built with Ja
 
 ## Endpoint Table
 
-| Endpoint                                  | Method | Secured | Description                                        |
-|:------------------------------------------|:-------|:-------:|:---------------------------------------------------|
-| `api/auth/healthcheck`                    | GET    | ❌      | Health check — confirms API is running             |
-| `api/auth/register`                       | POST   | ❌      | Register a new user                                |
-| `api/auth/login`                          | POST   | ❌      | Authenticate a user, returns JWT token             |
-| `api/auth/setapikey`                      | POST   | ❌      | Set a GW2 API key for the authenticated user       |
-| `api/auth/deleteapikey`                   | DELETE | ❌      | Remove a user's stored GW2 API key                 |
-| `api/secured/demo`                        | GET    | ✅      | Tests a user's token after login                   |
-| `api/gw2/account`                         | GET    | ❌      | Fetch GW2 account info for the authenticated user  |
-| `api/gw2/item/{id}`                       | GET    | ❌      | Fetch a single GW2 item by ID                      |
-| `api/gw2/item/{search}`                   | POST   | 🔒      | Fetch GW2 items by name (partial search)           |
-| `api/gw2/guild/{id}/sync`                 | POST   | 🔒      | Sync a guild from the GW2 API into the database    |
-| `api/gw2/guild/{id}/members/sync`         | POST   | 🔒      | Sync guild members from the GW2 API                |
-| `api/gw2/guild/{id}/stash/sync`           | POST   | 🔒      | Sync guild stash from the GW2 API                  |
-| `api/gw2/characters`                      | GET    | ❌      | Fetch GW2 characters for the authenticated user    |
-| `api/qwof/user/{username}`                | GET    | ❌      | Get a user profile from the database               |
-| `api/qwof/user/{username}/nickname`       | POST   | ✅      | Set a nickname for a user                          |
-| `api/qwof/guild/{id}`                     | GET    | ❌      | Get a guild from the database                      |
-| `api/qwof/guild/{id}/stash`               | GET    | 🔒      | Get all stash tabs for a guild                     |
-| `api/qwof/guild/{id}/stash/{tabId}`       | GET    | 🔒      | Get a specific stash tab by index                  |
-| `api/qwof/guild/{id}/members`             | GET    | 🔒      | Get all guild members from the database            |
-| `api/qwof/guild/{id}/ismember/{username}` | GET    | ✅      | Get a boolean for if a user is a member of a guild |
-| `api/qwof/game`                           | POST   | 🔒      | Save a finished game                               |
-| `api/qwof/game`                           | GET    | 🔒      | Get all finished games                             |
-| `api/qwof/game/{id}`                      | PUT    | 🔒      | Update a game by id                                |
-| `api/qwof/game/{id}`                      | DELETE | 🔒      | Delete a game by id                                |
-| `api/qwof/item`                           | GET    | ❌      | Get all items from QWOF API                        |
+| Endpoint                                  | Method | Secured | Description                                           |
+|:------------------------------------------|:-------|:-------:|:------------------------------------------------------|
+| `api/auth/healthcheck`                    | GET    | ❌      | Health check — confirms API is running                |
+| `api/auth/register`                       | POST   | ❌      | Register a new user                                   |
+| `api/auth/login`                          | POST   | ❌      | Authenticate a user, returns JWT (JSON Web Token)     |
+| `api/auth/refresh`                        | POST   | ❌      | Refreshes JWT token, returns new JWT (JSON Web Token) |
+| `api/auth/setapikey`                      | POST   | ❌      | Set a GW2 API key for the authenticated user          |
+| `api/auth/deleteapikey`                   | DELETE | ❌      | Remove a user's stored GW2 API key                    |
+| `api/secured/demo`                        | GET    | ✅      | Tests a user's token after login                      |
+| `api/gw2/account`                         | GET    | ❌      | Fetch GW2 account info for the authenticated user     |
+| `api/gw2/item/{id}`                       | GET    | ❌      | Fetch a single GW2 item by ID                         |
+| `api/gw2/item/{search}`                   | POST   | 🔒      | Fetch GW2 items by name (partial search)              |
+| `api/gw2/guild/{id}/sync`                 | POST   | 🔒      | Sync a guild from the GW2 API into the database       |
+| `api/gw2/guild/{id}/members/sync`         | POST   | 🔒      | Sync guild members from the GW2 API                   |
+| `api/gw2/guild/{id}/stash/sync`           | POST   | 🔒      | Sync guild stash from the GW2 API                     |
+| `api/gw2/characters`                      | GET    | ❌      | Fetch GW2 characters for the authenticated user       |
+| `api/qwof/user/{username}`                | GET    | ❌      | Get a user profile from the database                  |
+| `api/qwof/user/{username}/nickname`       | POST   | ✅      | Set a nickname for a user                             |
+| `api/qwof/guild/{id}`                     | GET    | ❌      | Get a guild from the database                         |
+| `api/qwof/guild/{id}/stash`               | GET    | 🔒      | Get all stash tabs for a guild                        |
+| `api/qwof/guild/{id}/stash/{tabId}`       | GET    | 🔒      | Get a specific stash tab by index                     |
+| `api/qwof/guild/{id}/members`             | GET    | 🔒      | Get all guild members from the database               |
+| `api/qwof/guild/{id}/ismember/{username}` | GET    | ✅      | Get a boolean for if a user is a member of a guild    |
+| `api/qwof/game`                           | POST   | 🔒      | Save a finished game                                  |
+| `api/qwof/game`                           | GET    | ❌      | Get all finished games                                |
+| `api/qwof/game/{id}`                      | PUT    | 🔒      | Update a game by id                                   |
+| `api/qwof/game/{id}`                      | DELETE | 🔒      | Delete a game by id                                   |
+| `api/qwof/item`                           | GET    | ❌      | Get all items from QWOF API                           |
+
 
 ❌ = Not secured &nbsp;&nbsp; ✅ = User secured &nbsp;&nbsp; 🔒 = Leader / Admin secured
 

@@ -3,6 +3,7 @@ import Confetti from "react-confetti";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import makinItRain from "../images/makin_it_rain.png";
+import QuagganEmoji from "./QuagganEmoji.jsx";
 
 // TODO: add toggle for confetti in settings or temp. hide button
 // TODO: make confetti intensity adjustable in settings, test max performance impact
@@ -11,10 +12,14 @@ const confettiIntensity = 200;
 
 function WinnerMenu({
   winner,
+  winnerIconSrc,
+  winnerEmojiSeed,
+  showQuagganEmojis,
   onClose,
   onSpinAgain,
   onAddWinner,
-  onRemoveAndSpin,
+  onRemoveWinner,
+  onOpenPublishWindow,
   visible,
   muted,
 }) {
@@ -39,7 +44,7 @@ function WinnerMenu({
     text: winner,
     maxFontSize: 32,
     minFontSize: 14,
-    maxWidth: 240,
+    maxWidth: winnerIconSrc || showQuagganEmojis ? 182 : 240,
     maxLength: 18,
     fontScale: 0.6,
   });
@@ -77,6 +82,18 @@ function WinnerMenu({
     e.currentTarget.style.borderColor = "rgba(80, 180, 255, 0.45)";
     e.currentTarget.style.color = "#d0f0ff";
     e.currentTarget.style.transform = "translateY(0)";
+  };
+
+  const shouldShowQuagganEmoji = Boolean(showQuagganEmojis) && !winnerIconSrc;
+  const publishButtonStyle = {
+    position: "absolute",
+    right: 18,
+    bottom: 18,
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 6,
+    zIndex: 3,
   };
 
     return createPortal(
@@ -150,6 +167,7 @@ function WinnerMenu({
         }}
       >
         <div
+          data-publish-snapshot-root="winner-menu"
           style={{
             position: "relative",
             border: "1px solid rgba(80, 180, 255, 0.4)",
@@ -257,16 +275,45 @@ function WinnerMenu({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
+                gap: 10,
                 background: "rgba(20, 70, 140, 0.5)",
-                border: "1px solid rgba(80, 180, 255, 0.3)",
+                border: "1px solid rgba(120, 180, 255, 0.4)",
                 borderRadius: 12,
                 padding: "0 24px",
                 width: "100%",
                 boxSizing: "border-box",
-                boxShadow: "0 0 20px rgba(60, 180, 255, 0.15)",
+                boxShadow: "inset 0 1px 0 rgba(180, 235, 255, 0.1)",
               }}
             >
-              {display}
+              {winnerIconSrc ? (
+                <img
+                  src={winnerIconSrc}
+                  alt={`${display} icon`}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    objectFit: "contain",
+                    flexShrink: 0,
+                  }}
+                />
+              ) : shouldShowQuagganEmoji ? (
+                <QuagganEmoji
+                  type="all"
+                  seed={winnerEmojiSeed || winner}
+                  inline
+                  size={28}
+                  style={{ margin: 0, flexShrink: 0 }}
+                />
+              ) : null}
+              <span
+                style={{
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {display}
+              </span>
             </div>
 
             {/* Buttons */}
@@ -290,9 +337,9 @@ function WinnerMenu({
               style={btnStyle}
               onMouseEnter={btnHover}
               onMouseLeave={btnLeave}
-              onClick={onRemoveAndSpin}
+              onClick={onRemoveWinner}
             >
-              Remove &amp; spin again
+              Remove name from list
             </button>
             <button
               style={{
@@ -313,6 +360,73 @@ function WinnerMenu({
               onClick={onClose}
             >
               Close
+            </button>
+          </div>
+
+          <div style={publishButtonStyle} className="publish-button-container">
+            <div
+              style={{
+                color: "rgba(170, 230, 255, 0.92)",
+                fontSize: 12,
+                fontWeight: 800,
+                letterSpacing: "0.08em",
+                textTransform: "uppercase",
+                textShadow: "0 0 10px rgba(64, 200, 255, 0.35)",
+                marginBottom: 4,
+              }}
+            >
+              Publish
+            </div>
+            <button
+              type="button"
+              onClick={onOpenPublishWindow}
+              title="Publish winner to Discord"
+              aria-label="Publish winner to Discord"
+              style={{
+                width: 56,
+                height: 56,
+                borderRadius: 16,
+                border: "1px solid rgba(120, 220, 255, 0.45)",
+                background:
+                  "linear-gradient(145deg, rgba(9, 44, 82, 0.96), rgba(3, 20, 40, 0.98))",
+                color: "#bfefff",
+                cursor: "pointer",
+                boxShadow:
+                  "0 8px 20px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(180, 235, 255, 0.12)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                padding: 0,
+                transition: "transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = "translateY(-1px)";
+                e.currentTarget.style.borderColor = "rgba(160, 235, 255, 0.75)";
+                e.currentTarget.style.boxShadow =
+                  "0 10px 22px rgba(0, 0, 0, 0.42), 0 0 18px rgba(64, 200, 255, 0.22), inset 0 1px 0 rgba(180, 235, 255, 0.18)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = "translateY(0)";
+                e.currentTarget.style.borderColor = "rgba(120, 220, 255, 0.45)";
+                e.currentTarget.style.boxShadow =
+                  "0 8px 20px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(180, 235, 255, 0.12)";
+              }}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="28"
+                height="28"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.9"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M6 9l6-6 6 6" />
+                <path d="M12 3v12" />
+                <path d="M4 15h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2z" />
+              </svg>
             </button>
           </div>
         </div>

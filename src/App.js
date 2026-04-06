@@ -11,6 +11,7 @@ import PostGiveaway from "./components/PostGiveaway.jsx";
 import WheelStatusMessage from "./components/WheelStatusMessage.jsx";
 import MuteButton from "./components/MuteButton.jsx";
 import TitleBanner from "./components/TitleBanner.jsx";
+import PublishWindow from "./components/PublishWindow.jsx";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import LoginForm from "./components/LoginForm.jsx";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -88,8 +89,13 @@ function AppContent() {
   const [input, setInput] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [winnerIndex, setWinnerIndex] = useState(null);
-  const [winnerNameSnapshot, setWinnerNameSnapshot] = useState("");
+  const [winnerSnapshot, setWinnerSnapshot] = useState({
+    name: "",
+    iconSrc: "",
+    emojiSeed: "",
+  });
   const [showWinnerMenu, setShowWinnerMenu] = useState(false);
+  const [showPublishWindow, setShowPublishWindow] = useState(false);
   const [muted, setMuted] = useState(false);
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -137,7 +143,7 @@ function AppContent() {
 
   const assignedItemCounts = buildAssignedItemCounts(winners);
   const availableItems = buildAvailableItems(stashItems, assignedItemCounts);
-  const currentWinnerName = winnerNameSnapshot;
+  const currentWinnerName = winnerSnapshot.name;
   const assigningWinner =
     winners.find((winner) => winner.id === assigningWinnerId) || null;
   const canSubmitGiveaway =
@@ -191,7 +197,7 @@ function AppContent() {
     setNames(nextNames);
     setInput("");
     setWinnerIndex(null);
-    setWinnerNameSnapshot("");
+    setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setShowWinnerMenu(false);
     setWinners([]);
     setAssigningWinnerId(null);
@@ -281,13 +287,18 @@ function AppContent() {
   const handleSpin = ({ spins, duration }) => {
     setSpinning({ spins, duration });
     setWinnerIndex(null);
-    setWinnerNameSnapshot("");
+    setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setShowWinnerMenu(false);
   };
 
   const handleSpinEnd = (winner) => {
+    const winningName = names[winner] ?? "";
     setWinnerIndex(winner);
-    setWinnerNameSnapshot(names[winner] ?? "");
+    setWinnerSnapshot({
+      name: winningName,
+      iconSrc: getNameIconSrc(winningName),
+      emojiSeed: getNameEmojiSeed(winningName, winner),
+    });
     setShowWinnerMenu(true);
     setSpinning(false);
   };
@@ -295,7 +306,16 @@ function AppContent() {
   const handleCloseWinnerMenu = () => {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
-    setWinnerNameSnapshot("");
+    setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
+  };
+
+  const handleOpenPublishWindow = () => {
+    if (!currentWinnerName) return;
+    setShowPublishWindow(true);
+  };
+
+  const handleClosePublishWindow = () => {
+    setShowPublishWindow(false);
   };
 
   const addWinnerEntry = (name) => {
@@ -540,28 +560,17 @@ function AppContent() {
   const handleSpinAgain = () => {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
-    setWinnerNameSnapshot("");
+    setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setTimeout(() => {
       // Pass empty object — Wheel will use settings context for defaults
       handleSpin({});
     }, 200);
   };
 
-  // Remove winner and spin again
-  const handleRemoveAndSpin = () => {
-    if (winnerIndex !== null && names.length > 0) {
-      if (currentWinnerName) {
-        addWinnerEntry(currentWinnerName);
-      }
-      const newNames = names.filter((_, idx) => idx !== winnerIndex);
-      setNames(newNames);
-      setShowWinnerMenu(false);
-      setWinnerIndex(null);
-      setWinnerNameSnapshot("");
-      setTimeout(() => {
-        handleSpin({});
-      }, 200);
-    }
+  const handleRemoveWinnerFromNames = () => {
+    if (winnerIndex === null) return;
+    setNames((prev) => prev.filter((_, idx) => idx !== winnerIndex));
+    setWinnerIndex(null);
   };
 
   const handleAddWinnerFromMenu = () => {
@@ -791,12 +800,26 @@ function AppContent() {
                   </div>
                   <WinnerMenu
                     winner={currentWinnerName}
+                    winnerIconSrc={winnerSnapshot.iconSrc}
+                    winnerEmojiSeed={winnerSnapshot.emojiSeed}
+                    showQuagganEmojis={Boolean(settings?.showQuagganEmojis)}
                     onClose={handleCloseWinnerMenu}
                     onSpinAgain={handleSpinAgain}
                     onAddWinner={handleAddWinnerFromMenu}
-                    onRemoveAndSpin={handleRemoveAndSpin}
-                    visible={showWinnerMenu && winnerIndex !== null}
+                    onRemoveWinner={handleRemoveWinnerFromNames}
+                    onOpenPublishWindow={handleOpenPublishWindow}
+                    visible={showWinnerMenu && Boolean(currentWinnerName)}
                     muted={muted}
+                  />
+                  <PublishWindow
+                    visible={showPublishWindow}
+                    onClose={handleClosePublishWindow}
+                    bannerTitle="Quaggan Wheel"
+                    bannerSubtitle="Fortune"
+                    leftGif={DancingPinkQuaggan}
+                    rightGif={DancingBlueQuaggan}
+                    wheelSelector=".wheel-wrapper"
+                    winnerSelector='[data-publish-snapshot-root="winner-menu"]'
                   />
                 </div>
                 <div className="side-panel right-panel">

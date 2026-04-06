@@ -1,8 +1,10 @@
 import '../styles/underwater_bg.css';
 
-export default function UnderwaterBackground() {
+export default function UnderwaterBackground({ className = "", staticMode = false }) {
+  const combinedClassName = `underwater-bg${staticMode ? " publish-static" : ""}${className ? ` ${className}` : ""}`;
+
   return (
-    <div className="underwater-bg">
+    <div className={combinedClassName}>
       <div className="rays">
         {[...Array(8)].map((_, i) => <div key={i} className="ray" />)}
       </div>

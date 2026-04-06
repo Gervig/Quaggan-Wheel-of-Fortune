@@ -18,7 +18,7 @@ export const DEFAULTS = {
   maxSpins: 10,
   minDurationMs: 10000,
   maxDurationMs: 20000,
-  wheelScale: 1.4,
+  wheelScale: 1.35,
   decelerationCoefficient: 3,
   edgeBias: false,
   showQuagganEmojis: true,

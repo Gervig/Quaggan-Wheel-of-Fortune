@@ -573,6 +573,31 @@ body {
   background: linear-gradient(0deg, rgba(2, 10, 20, 0.8), transparent);
 }
 
+/* Publish preview mode: confine all background layers to local container */
+.underwater-bg.publish-static {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 0;
+}
+
+.underwater-bg.publish-static .rays,
+.underwater-bg.publish-static .seabed,
+.underwater-bg.publish-static .weed-container,
+.underwater-bg.publish-static .rock,
+.underwater-bg.publish-static .bubbles,
+.underwater-bg.publish-static .particle,
+.underwater-bg.publish-static .fog {
+  position: absolute;
+}
+
+.underwater-bg.publish-static .rays,
+.underwater-bg.publish-static .bubbles {
+  inset: 0;
+}
+
 /* ── Content slot ── */
 .content {
   position: fixed;
