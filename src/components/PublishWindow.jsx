@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import TitleBanner from "./TitleBanner.jsx";
 import UnderwaterBackground from "./UnderwaterBackground.jsx";
+import PublishWheelSnapshot from "./PublishWheelSnapshot.jsx";
 
 function PublishWindow({
   visible,
@@ -10,38 +11,18 @@ function PublishWindow({
   bannerSubtitle,
   leftGif,
   rightGif,
-  wheelSelector,
+  publishWheelSnapshot,
+  getNameIconSrc,
+  showQuagganEmojis,
   winnerSelector,
 }) {
-  const wheelMountRef = useRef(null);
   const winnerMountRef = useRef(null);
-  const [wheelSourceNode, setWheelSourceNode] = useState(null);
   const [winnerSourceNode, setWinnerSourceNode] = useState(null);
 
   const cloneForPublish = (sourceNode, kind) => {
     if (!sourceNode) return null;
 
     const clone = sourceNode.cloneNode(true);
-
-    if (kind === "wheel") {
-      clone.querySelectorAll("button").forEach((buttonNode) => buttonNode.remove());
-      clone.querySelectorAll(".wheel-status-message").forEach((statusNode) => statusNode.remove());
-      clone.querySelectorAll("span, div, p").forEach((node) => {
-        const text = (node.textContent || "").trim().toLowerCase();
-        if (text === "spin" && node.children.length === 0) {
-          node.remove();
-        }
-      });
-
-      clone.style.width = "100%";
-      clone.style.maxWidth = "680px";
-      clone.style.aspectRatio = "1 / 1";
-      clone.style.transform = "none";
-      clone.style.transformOrigin = "center";
-      clone.style.margin = "0 auto";
-      clone.style.height = "auto";
-      clone.style.setProperty("--wheel-scale", "1");
-    }
 
     if (kind === "winner") {
       clone.querySelectorAll(".publish-button-container").forEach((publishButtonNode) => {
@@ -73,7 +54,6 @@ function PublishWindow({
   };
 
   const clearState = () => {
-    setWheelSourceNode(null);
     setWinnerSourceNode(null);
   };
 
@@ -91,17 +71,15 @@ function PublishWindow({
     let cancelled = false;
 
     const locateAssets = async () => {
-      const wheelNode = document.querySelector(wheelSelector);
       const winnerNode = document.querySelector(winnerSelector);
 
-      if (!wheelNode || !winnerNode) {
+      if (!winnerNode) {
         return;
       }
 
       try {
         if (cancelled) return;
 
-        setWheelSourceNode(wheelNode);
         setWinnerSourceNode(winnerNode);
       } catch (error) {
         if (!cancelled) {
@@ -120,18 +98,7 @@ function PublishWindow({
       document.body.style.overflowX = "";
       document.body.style.overflowY = "";
     };
-  }, [visible, wheelSelector, winnerSelector]);
-
-  useEffect(() => {
-    const mountNode = wheelMountRef.current;
-    if (!mountNode) return;
-
-    mountNode.innerHTML = "";
-    const clonedWheel = cloneForPublish(wheelSourceNode, "wheel");
-    if (clonedWheel) {
-      mountNode.appendChild(clonedWheel);
-    }
-  }, [wheelSourceNode]);
+  }, [visible, winnerSelector]);
 
   useEffect(() => {
     const mountNode = winnerMountRef.current;
@@ -184,6 +151,9 @@ function PublishWindow({
           inset: 0,
           overflow: "auto",
         }}
+        onMouseDown={(event) => {
+          if (event.target === event.currentTarget) onClose();
+        }}
       >
         <div
           style={{
@@ -195,12 +165,18 @@ function PublishWindow({
             boxSizing: "border-box",
             position: "relative",
           }}
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) onClose();
+          }}
         >
           <div
             style={{
               position: "relative",
               width: "min(1180px, 92vw)",
               height: "min(860px, calc(100vh - 52px))",
+            }}
+            onMouseDown={(event) => {
+              event.stopPropagation();
             }}
           >
             <div
@@ -261,30 +237,22 @@ function PublishWindow({
                     overflow: "hidden",
                   }}
                 >
-                  {wheelSourceNode ? (
-                    <div
-                      ref={wheelMountRef}
-                      style={{
-                        width: "100%",
-                        height: "100%",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        overflow: "hidden",
-                      }}
+                  <div
+                    style={{
+                      width: "100%",
+                      height: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      overflow: "hidden",
+                    }}
+                  >
+                    <PublishWheelSnapshot
+                      snapshot={publishWheelSnapshot}
+                      getNameIconSrc={getNameIconSrc}
+                      showQuagganEmojis={showQuagganEmojis}
                     />
-                  ) : (
-                    <div
-                      style={{
-                        color: "rgba(190, 230, 255, 0.8)",
-                        fontSize: 14,
-                        fontWeight: 700,
-                        letterSpacing: "0.03em",
-                      }}
-                    >
-                      Preparing wheel preview...
-                    </div>
-                  )}
+                  </div>
                 </div>
 
                 <div
