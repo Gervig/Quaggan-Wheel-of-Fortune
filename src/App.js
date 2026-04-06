@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import "./App.css";
 import Wheel from "./components/Wheel.jsx";
 import NamesPanel from "./components/NamesPanel.jsx";
@@ -10,6 +11,7 @@ import PostGiveaway from "./components/PostGiveaway.jsx";
 import WheelStatusMessage from "./components/WheelStatusMessage.jsx";
 import MuteButton from "./components/MuteButton.jsx";
 import TitleBanner from "./components/TitleBanner.jsx";
+import PublishWindow from "./components/PublishWindow.jsx";
 import { Routes, Route, useNavigate, useLocation } from "react-router-dom";
 import LoginForm from "./components/LoginForm.jsx";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -32,8 +34,8 @@ import useGuildStashInventory from "./hooks/useGuildStashInventory";
 import facade from "./services/qwof/apiFacade";
 import { enrichItemsWithTradingPostPrices } from "./services/gw2API2/gw2API2";
 import { createDefaultLabelFilters } from "./utils/itemFilters";
-import DancingBlueQuaggan from "./images/Dancing Blue Quaggan.gif"
-import DancingPinkQuaggan from "./images/Dancing Pink Quaggan.gif"
+import DancingBlueQuaggan from "./images/Dancing Blue Quaggan.gif";
+import DancingPinkQuaggan from "./images/Dancing Pink Quaggan.gif";
 
 const cloneItems = (items) => items.map((item) => ({ ...item }));
 
@@ -42,7 +44,10 @@ const buildAssignedItemCounts = (winners) => {
 
   winners.forEach((winner) => {
     if (!winner.item?.id) return;
-    counts.set(winner.item.id, (counts.get(winner.item.id) || 0) + (winner.item.count || 1));
+    counts.set(
+      winner.item.id,
+      (counts.get(winner.item.id) || 0) + (winner.item.count || 1),
+    );
   });
 
   return counts;
@@ -51,11 +56,17 @@ const buildAssignedItemCounts = (winners) => {
 const buildAvailableItems = (stashItems, assignedItemCounts) => {
   return stashItems.map((item) => ({
     ...item,
-    count: Math.max((item.count ?? 0) - (assignedItemCounts.get(item.id) || 0), 0),
+    count: Math.max(
+      (item.count ?? 0) - (assignedItemCounts.get(item.id) || 0),
+      0,
+    ),
   }));
 };
 
-const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial"]);
+const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set([
+  "Container",
+  "CraftingMaterial",
+]);
 
 const getUniqueParticipantNames = (names, winners) => {
   const seen = new Set();
@@ -78,8 +89,13 @@ function AppContent() {
   const [input, setInput] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [winnerIndex, setWinnerIndex] = useState(null);
-  const [winnerNameSnapshot, setWinnerNameSnapshot] = useState("");
+  const [winnerSnapshot, setWinnerSnapshot] = useState({
+    name: "",
+    iconSrc: "",
+    emojiSeed: "",
+  });
   const [showWinnerMenu, setShowWinnerMenu] = useState(false);
+  const [showPublishWindow, setShowPublishWindow] = useState(false);
   const [muted, setMuted] = useState(false);
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -88,13 +104,23 @@ function AppContent() {
   const [nameIconByNormalizedName, setNameIconByNormalizedName] = useState({});
   const [winners, setWinners] = useState([]);
   const [assigningWinnerId, setAssigningWinnerId] = useState(null);
-  const [pendingCraftingAssignment, setPendingCraftingAssignment] = useState(null);
+  const [pendingCraftingAssignment, setPendingCraftingAssignment] =
+    useState(null);
   const [isAddItemWindowOpen, setIsAddItemWindowOpen] = useState(false);
   const [pendingGiveawayTitle, setPendingGiveawayTitle] = useState("");
-  const [isGiveawayTitleModalOpen, setIsGiveawayTitleModalOpen] = useState(false);
+  const [isGiveawayTitleModalOpen, setIsGiveawayTitleModalOpen] =
+    useState(false);
   const [isSubmittingGiveaway, setIsSubmittingGiveaway] = useState(false);
-  const [giveawayStatus, setGiveawayStatus] = useState({ message: "", tone: "neutral" });
-  const [wheelStatus, setWheelStatus] = useState({ message: "", tone: "success", iconSrc: "", iconAlt: "" });
+  const [giveawayStatus, setGiveawayStatus] = useState({
+    message: "",
+    tone: "neutral",
+  });
+  const [wheelStatus, setWheelStatus] = useState({
+    message: "",
+    tone: "success",
+    iconSrc: "",
+    iconAlt: "",
+  });
   const [itemLabelFilters, setItemLabelFilters] = useState(() => ({
     ...createDefaultLabelFilters(),
     Skins: 1,
@@ -117,11 +143,16 @@ function AppContent() {
 
   const assignedItemCounts = buildAssignedItemCounts(winners);
   const availableItems = buildAvailableItems(stashItems, assignedItemCounts);
-  const currentWinnerName = winnerNameSnapshot;
-  const assigningWinner = winners.find((winner) => winner.id === assigningWinnerId) || null;
-  const canSubmitGiveaway = isLoggedIn && facade.hasAnyRole(["ADMIN", "LEADER"]);
+  const currentWinnerName = winnerSnapshot.name;
+  const assigningWinner =
+    winners.find((winner) => winner.id === assigningWinnerId) || null;
+  const canSubmitGiveaway =
+    isLoggedIn && facade.hasAnyRole(["ADMIN", "LEADER"]);
 
-  const getNameEmojiKey = (name, index) => `${index}:${String(name || "").trim().toLowerCase()}`;
+  const getNameEmojiKey = (name, index) =>
+    `${index}:${String(name || "")
+      .trim()
+      .toLowerCase()}`;
 
   const getNameEmojiSeed = (name, index) => {
     const key = getNameEmojiKey(name, index);
@@ -138,7 +169,9 @@ function AppContent() {
   };
 
   const getNameIconSrc = (name) => {
-    const normalizedName = String(name || "").trim().toLowerCase();
+    const normalizedName = String(name || "")
+      .trim()
+      .toLowerCase();
     if (!normalizedName) return "";
     return nameIconByNormalizedName[normalizedName] || "";
   };
@@ -153,7 +186,9 @@ function AppContent() {
     if (!nextNames.length) return;
 
     const nextIconMap = entries.reduce((acc, entry) => {
-      const normalizedName = String(entry?.name || "").trim().toLowerCase();
+      const normalizedName = String(entry?.name || "")
+        .trim()
+        .toLowerCase();
       if (!normalizedName) return acc;
       acc[normalizedName] = String(entry?.iconSrc || "");
       return acc;
@@ -162,7 +197,7 @@ function AppContent() {
     setNames(nextNames);
     setInput("");
     setWinnerIndex(null);
-    setWinnerNameSnapshot("");
+    setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setShowWinnerMenu(false);
     setWinners([]);
     setAssigningWinnerId(null);
@@ -177,7 +212,12 @@ function AppContent() {
     setNameIconByNormalizedName(nextIconMap);
   };
 
-  const showWheelStatus = (message, tone = "success", timeoutMs = 1600, options = {}) => {
+  const showWheelStatus = (
+    message,
+    tone = "success",
+    timeoutMs = 1600,
+    options = {},
+  ) => {
     if (wheelStatusTimeoutRef.current) {
       clearTimeout(wheelStatusTimeoutRef.current);
       wheelStatusTimeoutRef.current = null;
@@ -192,7 +232,12 @@ function AppContent() {
 
     if (timeoutMs > 0) {
       wheelStatusTimeoutRef.current = setTimeout(() => {
-        setWheelStatus({ message: "", tone: "success", iconSrc: "", iconAlt: "" });
+        setWheelStatus({
+          message: "",
+          tone: "success",
+          iconSrc: "",
+          iconAlt: "",
+        });
         wheelStatusTimeoutRef.current = null;
       }, timeoutMs);
     }
@@ -215,7 +260,9 @@ function AppContent() {
 
   useEffect(() => {
     setNameEmojiVersions((previous) => {
-      const validKeys = new Set(names.map((name, index) => getNameEmojiKey(name, index)));
+      const validKeys = new Set(
+        names.map((name, index) => getNameEmojiKey(name, index)),
+      );
       const next = {};
 
       Object.entries(previous).forEach(([key, value]) => {
@@ -240,13 +287,18 @@ function AppContent() {
   const handleSpin = ({ spins, duration }) => {
     setSpinning({ spins, duration });
     setWinnerIndex(null);
-    setWinnerNameSnapshot("");
+    setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setShowWinnerMenu(false);
   };
 
   const handleSpinEnd = (winner) => {
+    const winningName = names[winner] ?? "";
     setWinnerIndex(winner);
-    setWinnerNameSnapshot(names[winner] ?? "");
+    setWinnerSnapshot({
+      name: winningName,
+      iconSrc: getNameIconSrc(winningName),
+      emojiSeed: getNameEmojiSeed(winningName, winner),
+    });
     setShowWinnerMenu(true);
     setSpinning(false);
   };
@@ -254,7 +306,16 @@ function AppContent() {
   const handleCloseWinnerMenu = () => {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
-    setWinnerNameSnapshot("");
+    setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
+  };
+
+  const handleOpenPublishWindow = () => {
+    if (!currentWinnerName) return;
+    setShowPublishWindow(true);
+  };
+
+  const handleClosePublishWindow = () => {
+    setShowPublishWindow(false);
   };
 
   const addWinnerEntry = (name) => {
@@ -334,7 +395,9 @@ function AppContent() {
       return;
     }
 
-    const quantity = ITEM_TYPES_WITH_AMOUNT_PICKER.has(itemType) ? availableCount : 1;
+    const quantity = ITEM_TYPES_WITH_AMOUNT_PICKER.has(itemType)
+      ? availableCount
+      : 1;
     handleAssignWinnerItem(assigningWinner.id, item, quantity);
   };
 
@@ -396,7 +459,9 @@ function AppContent() {
     setStashItems((previous) =>
       previous.map((item) => {
         const pricedItem = pricedById.get(String(item.id));
-        return pricedItem ? { ...item, ...pricedItem, count: item.count } : item;
+        return pricedItem
+          ? { ...item, ...pricedItem, count: item.count }
+          : item;
       }),
     );
   };
@@ -407,7 +472,9 @@ function AppContent() {
     const normalizedCount = Math.max(1, Number(quantity) || 1);
 
     setStashItems((previous) => {
-      const existingIndex = previous.findIndex((item) => String(item.id) === String(selectedItem.id));
+      const existingIndex = previous.findIndex(
+        (item) => String(item.id) === String(selectedItem.id),
+      );
 
       if (existingIndex === -1) {
         return [...previous, { ...selectedItem, count: normalizedCount }];
@@ -415,7 +482,11 @@ function AppContent() {
 
       return previous.map((item, index) =>
         index === existingIndex
-          ? { ...item, ...selectedItem, count: (item.count ?? 0) + normalizedCount }
+          ? {
+              ...item,
+              ...selectedItem,
+              count: (item.count ?? 0) + normalizedCount,
+            }
           : item,
       );
     });
@@ -429,7 +500,9 @@ function AppContent() {
       1600,
       {
         iconSrc: selectedItem.icon || "",
-        iconAlt: selectedItem.name ? `${selectedItem.name} icon` : "Added item icon",
+        iconAlt: selectedItem.name
+          ? `${selectedItem.name} icon`
+          : "Added item icon",
       },
     );
   };
@@ -450,7 +523,9 @@ function AppContent() {
         addedItems.push(selectedItem);
 
         const normalizedCount = Math.max(1, Number(quantity) || 1);
-        const existingIndex = next.findIndex((item) => String(item.id) === String(selectedItem.id));
+        const existingIndex = next.findIndex(
+          (item) => String(item.id) === String(selectedItem.id),
+        );
 
         if (existingIndex === -1) {
           next = [...next, { ...selectedItem, count: normalizedCount }];
@@ -459,7 +534,11 @@ function AppContent() {
 
         next = next.map((item, index) =>
           index === existingIndex
-            ? { ...item, ...selectedItem, count: (item.count ?? 0) + normalizedCount }
+            ? {
+                ...item,
+                ...selectedItem,
+                count: (item.count ?? 0) + normalizedCount,
+              }
             : item,
         );
       });
@@ -470,35 +549,28 @@ function AppContent() {
     applyTradingPostPricesToItems(addedItems);
 
     setIsAddItemWindowOpen(false);
-    showWheelStatus(`Successfully added ${selectedEntries.length} item type(s)`, "success", 1800);
+    showWheelStatus(
+      `Successfully added ${selectedEntries.length} item type(s)`,
+      "success",
+      1800,
+    );
   };
 
   // Spin again from winner menu
   const handleSpinAgain = () => {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
-    setWinnerNameSnapshot("");
+    setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setTimeout(() => {
       // Pass empty object — Wheel will use settings context for defaults
       handleSpin({});
     }, 200);
   };
 
-  // Remove winner and spin again
-  const handleRemoveAndSpin = () => {
-    if (winnerIndex !== null && names.length > 0) {
-      if (currentWinnerName) {
-        addWinnerEntry(currentWinnerName);
-      }
-      const newNames = names.filter((_, idx) => idx !== winnerIndex);
-      setNames(newNames);
-      setShowWinnerMenu(false);
-      setWinnerIndex(null);
-      setWinnerNameSnapshot("");
-      setTimeout(() => {
-        handleSpin({});
-      }, 200);
-    }
+  const handleRemoveWinnerFromNames = () => {
+    if (winnerIndex === null) return;
+    setNames((prev) => prev.filter((_, idx) => idx !== winnerIndex));
+    setWinnerIndex(null);
   };
 
   const handleAddWinnerFromMenu = () => {
@@ -525,10 +597,13 @@ function AppContent() {
       return;
     }
 
-    const defaultTitle = `Giveaway ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString([], {
-      hour: "2-digit",
-      minute: "2-digit",
-    })}`;
+    const defaultTitle = `Giveaway ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString(
+      [],
+      {
+        hour: "2-digit",
+        minute: "2-digit",
+      },
+    )}`;
     setPendingGiveawayTitle(defaultTitle);
     setIsGiveawayTitleModalOpen(true);
   };
@@ -565,7 +640,9 @@ function AppContent() {
 
     try {
       const participantNames = getUniqueParticipantNames(names, winners);
-      const participants = participantNames.map((displayName) => ({ displayName }));
+      const participants = participantNames.map((displayName) => ({
+        displayName,
+      }));
 
       await facade.postGame({
         createdByUsername: username,
@@ -579,7 +656,8 @@ function AppContent() {
         tone: "success",
       });
     } catch (error) {
-      const message = error?.fullError || error?.message || "Failed to submit giveaway.";
+      const message =
+        error?.fullError || error?.message || "Failed to submit giveaway.";
       setGiveawayStatus({
         message,
         tone: "error",
@@ -590,207 +668,229 @@ function AppContent() {
   };
 
   return (
-      <div className="app-container">
-        <UnderwaterBackground />
-        {assigningWinner && (
-          <div
-            className="winner-assignment-overlay"
-            onClick={handleCancelAssignWinnerItem}
-          />
-        )}
-        <AssignmentAmountModal
-          visible={!!pendingCraftingAssignment}
-          itemName={pendingCraftingAssignment?.item?.name || "this item"}
-          maxQuantity={pendingCraftingAssignment?.item?.count || 1}
-          defaultQuantity={pendingCraftingAssignment?.quantity || 1}
-          onCancel={() => setPendingCraftingAssignment(null)}
-          onConfirm={(quantity) => {
-            if (!pendingCraftingAssignment) return;
-            handleAssignWinnerItem(
-              pendingCraftingAssignment.winnerId,
-              pendingCraftingAssignment.item,
-              quantity,
-            );
-          }}
+    <div className="app-container">
+      <UnderwaterBackground />
+      {assigningWinner && (
+        <div
+          className="winner-assignment-overlay"
+          onClick={handleCancelAssignWinnerItem}
         />
-        <GiveawayTitleModal
-          visible={isGiveawayTitleModalOpen}
-          defaultTitle={pendingGiveawayTitle}
-          onCancel={() => setIsGiveawayTitleModalOpen(false)}
-          onConfirm={handleConfirmGiveawayTitle}
-        />
-        <ItemSelectWindow
-          visible={isAddItemWindowOpen}
-          isLoggedIn={isLoggedIn}
-          mode="item"
-          selectionMode="basket"
-          participants={[]}
-          selectedParticipantId=""
-          selectedItemId={null}
-          onClose={() => setIsAddItemWindowOpen(false)}
-          onSelectParticipant={() => {}}
-          onSelectItem={handleAddItemFromSelector}
-          onFinishSelection={handleAddItemsFromSelector}
-        />
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <>
-                <div className="main-layout">
-                  <div className="side-panel left-panel">
-                    <ItemsPanel
-                      isLoggedIn={isLoggedIn}
-                      username={username}
-                      isIqMember={isIqMember}
-                      items={availableItems}
-                      labelFilters={itemLabelFilters}
-                      setLabelFilters={setItemLabelFilters}
-                      loadError={loadError}
-                      loading={loading}
-                      showSpinner={showSpinner}
-                      assignmentMode={!!assigningWinner}
-                      assignmentWinnerName={assigningWinner?.name || ""}
-                      onRemoveItem={handleRemoveItem}
-                      onDecrementItem={handleDecrementItem}
-                      onIncrementItem={handleIncrementItem}
-                      onAssignItem={
-                        assigningWinner
-                          ? handleAssignItemRequest
-                          : undefined
-                      }
-                      onResetItems={handleResetItems}
-                      onUpdateItems={loadItems}
-                      onAddItemRequest={() => setIsAddItemWindowOpen(true)}
-                      onNotify={showWheelStatus}
-                    />
-                  </div>
-                  <div className="center-panel">
-                    <TitleBanner title="Quaggan Wheel" subtitle="Fortune" leftGif={DancingPinkQuaggan} rightGif={DancingBlueQuaggan}/>
-                    <div className="wheel-wrapper" style={{ "--wheel-scale": settings.wheelScale }}>
-                      <Wheel
-                        names={names}
-                        getNameEmojiSeed={getNameEmojiSeed}
-                        getNameIconSrc={getNameIconSrc}
-                        spinning={spinning}
-                        onSpinEnd={handleSpinEnd}
-                        winnerIndex={winnerIndex}
-                        setWinnerIndex={setWinnerIndex}
-                        showWinnerMenu={showWinnerMenu}
-                        muted={muted}
-                      />
-                      {names.length > 0 ? (
-                        <SpinButton
-                          onSpin={handleSpin}
-                          disabled={!!spinning || showWinnerMenu}
-                        />
-                      ) : null}
-                    </div>
-                    <WheelStatusMessage
-                      message={wheelStatus.message}
-                      tone={wheelStatus.tone}
-                      iconSrc={wheelStatus.iconSrc}
-                      iconAlt={wheelStatus.iconAlt}
-                    />
-                    <div className="giveaway-submit-row">
-                      <WinnersPanel
-                        winners={winners}
-                        nameSuggestions={names}
-                        assigningWinnerId={assigningWinnerId}
-                        onAddWinner={addWinnerEntry}
-                        onStartAssignItem={handleStartAssignWinnerItem}
-                        onCancelAssignItem={handleCancelAssignWinnerItem}
-                        onRemoveWinner={handleRemoveWinnerEntry}
-                        onRemoveWinnerItem={handleRemoveWinnerItem}
-                        disabled={loading}
-                      />
-                      {canSubmitGiveaway && (
-                        <PostGiveaway
-                          disabled={loading || winners.length === 0}
-                          isBusy={isSubmittingGiveaway}
-                          onSubmit={handleSubmitGiveaway}
-                          statusMessage={giveawayStatus.message}
-                          statusTone={giveawayStatus.tone}
-                        />
-                      )}
-                    </div>
-                    <WinnerMenu
-                      winner={currentWinnerName}
-                      onClose={handleCloseWinnerMenu}
-                      onSpinAgain={handleSpinAgain}
-                      onAddWinner={handleAddWinnerFromMenu}
-                      onRemoveAndSpin={handleRemoveAndSpin}
-                      visible={showWinnerMenu && winnerIndex !== null}
-                      muted={muted}
-                    />
-                  </div>
-                  <div className="side-panel right-panel">
-                    <div className="login-header-row">
-                        <button
-                          className="names-btn secondary"
-                          onClick={() => setShowMissionSetup(true)}
-                        >
-                          Mission Setup
-                        </button>
-                      <button
-                        className="names-btn secondary"
-                        onClick={() => navigate("/public/history")}
-                      >
-                        Public
-                      </button>
-                      <SettingsButton onClick={() => setShowSettings(true)} />
-                      <MuteButton muted={muted} setMuted={setMuted} />
-                      <LoginForm />
-                    </div>
-                    <NamesPanel
+      )}
+      <AssignmentAmountModal
+        visible={!!pendingCraftingAssignment}
+        itemName={pendingCraftingAssignment?.item?.name || "this item"}
+        maxQuantity={pendingCraftingAssignment?.item?.count || 1}
+        defaultQuantity={pendingCraftingAssignment?.quantity || 1}
+        onCancel={() => setPendingCraftingAssignment(null)}
+        onConfirm={(quantity) => {
+          if (!pendingCraftingAssignment) return;
+          handleAssignWinnerItem(
+            pendingCraftingAssignment.winnerId,
+            pendingCraftingAssignment.item,
+            quantity,
+          );
+        }}
+      />
+      <GiveawayTitleModal
+        visible={isGiveawayTitleModalOpen}
+        defaultTitle={pendingGiveawayTitle}
+        onCancel={() => setIsGiveawayTitleModalOpen(false)}
+        onConfirm={handleConfirmGiveawayTitle}
+      />
+      <ItemSelectWindow
+        visible={isAddItemWindowOpen}
+        isLoggedIn={isLoggedIn}
+        mode="item"
+        selectionMode="basket"
+        participants={[]}
+        selectedParticipantId=""
+        selectedItemId={null}
+        onClose={() => setIsAddItemWindowOpen(false)}
+        onSelectParticipant={() => {}}
+        onSelectItem={handleAddItemFromSelector}
+        onFinishSelection={handleAddItemsFromSelector}
+      />
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <>
+              <div className="main-layout">
+                <div className="side-panel left-panel">
+                  <ItemsPanel
+                    isLoggedIn={isLoggedIn}
+                    username={username}
+                    isIqMember={isIqMember}
+                    items={availableItems}
+                    labelFilters={itemLabelFilters}
+                    setLabelFilters={setItemLabelFilters}
+                    loadError={loadError}
+                    loading={loading}
+                    showSpinner={showSpinner}
+                    assignmentMode={!!assigningWinner}
+                    assignmentWinnerName={assigningWinner?.name || ""}
+                    onRemoveItem={handleRemoveItem}
+                    onDecrementItem={handleDecrementItem}
+                    onIncrementItem={handleIncrementItem}
+                    onAssignItem={
+                      assigningWinner ? handleAssignItemRequest : undefined
+                    }
+                    onResetItems={handleResetItems}
+                    onUpdateItems={loadItems}
+                    onAddItemRequest={() => setIsAddItemWindowOpen(true)}
+                    onNotify={showWheelStatus}
+                  />
+                </div>
+                <div className="center-panel">
+                  <TitleBanner
+                    title="Quaggan Wheel"
+                    subtitle="Fortune"
+                    leftGif={DancingPinkQuaggan}
+                    rightGif={DancingBlueQuaggan}
+                  />
+                  <div
+                    className="wheel-wrapper"
+                    style={{ "--wheel-scale": settings.wheelScale }}
+                  >
+                    <Wheel
                       names={names}
-                      setNames={setNames}
                       getNameEmojiSeed={getNameEmojiSeed}
                       getNameIconSrc={getNameIconSrc}
-                      onRerollNameEmoji={rerollNameEmoji}
-                      input={input}
-                      setInput={setInput}
-                      handleAddName={handleAddName}
-                      disabled={!!spinning}
+                      spinning={spinning}
+                      onSpinEnd={handleSpinEnd}
+                      winnerIndex={winnerIndex}
+                      setWinnerIndex={setWinnerIndex}
+                      showWinnerMenu={showWinnerMenu}
+                      muted={muted}
                     />
+                    {names.length > 0 ? (
+                      <SpinButton
+                        onSpin={handleSpin}
+                        disabled={!!spinning || showWinnerMenu}
+                      />
+                    ) : null}
                   </div>
-                </div>
-              </>
-            }
-          />
-          <Route
-            path="/register"
-            element={
-              <div className="register-route">
-                <NavigationRow />
-                <div className="register-route-inner">
-                  {showRegisterLogin ? (
-                    <LoginForm
-                      title="Login to your account"
-                      onSuccess={() => navigate("/")}
-                      onSwitchToRegister={() => setShowRegisterLogin(false)}
+                  <WheelStatusMessage
+                    message={wheelStatus.message}
+                    tone={wheelStatus.tone}
+                    iconSrc={wheelStatus.iconSrc}
+                    iconAlt={wheelStatus.iconAlt}
+                  />
+                  <div className="giveaway-submit-row">
+                    <WinnersPanel
+                      winners={winners}
+                      nameSuggestions={names}
+                      assigningWinnerId={assigningWinnerId}
+                      onAddWinner={addWinnerEntry}
+                      onStartAssignItem={handleStartAssignWinnerItem}
+                      onCancelAssignItem={handleCancelAssignWinnerItem}
+                      onRemoveWinner={handleRemoveWinnerEntry}
+                      onRemoveWinnerItem={handleRemoveWinnerItem}
+                      disabled={loading}
                     />
-                  ) : (
-                    <RegisterForm onSwitchToLogin={() => setShowRegisterLogin(true)} />
-                  )}
+                    {canSubmitGiveaway && (
+                      <PostGiveaway
+                        disabled={loading || winners.length === 0}
+                        isBusy={isSubmittingGiveaway}
+                        onSubmit={handleSubmitGiveaway}
+                        statusMessage={giveawayStatus.message}
+                        statusTone={giveawayStatus.tone}
+                      />
+                    )}
+                  </div>
+                  <WinnerMenu
+                    winner={currentWinnerName}
+                    winnerIconSrc={winnerSnapshot.iconSrc}
+                    winnerEmojiSeed={winnerSnapshot.emojiSeed}
+                    showQuagganEmojis={Boolean(settings?.showQuagganEmojis)}
+                    onClose={handleCloseWinnerMenu}
+                    onSpinAgain={handleSpinAgain}
+                    onAddWinner={handleAddWinnerFromMenu}
+                    onRemoveWinner={handleRemoveWinnerFromNames}
+                    onOpenPublishWindow={handleOpenPublishWindow}
+                    visible={showWinnerMenu && Boolean(currentWinnerName)}
+                    muted={muted}
+                  />
+                  <PublishWindow
+                    visible={showPublishWindow}
+                    onClose={handleClosePublishWindow}
+                    bannerTitle="Quaggan Wheel"
+                    bannerSubtitle="Fortune"
+                    leftGif={DancingPinkQuaggan}
+                    rightGif={DancingBlueQuaggan}
+                    wheelSelector=".wheel-wrapper"
+                    winnerSelector='[data-publish-snapshot-root="winner-menu"]'
+                  />
+                </div>
+                <div className="side-panel right-panel">
+                  <div className="login-header-row">
+                    <button
+                      className="names-btn secondary"
+                      onClick={() => setShowMissionSetup(true)}
+                    >
+                      Mission Setup
+                    </button>
+                    <p className="login-logged-row">
+                      <Link to="/public/history"><strong>Public</strong></Link>
+                    </p>
+                    <SettingsButton onClick={() => setShowSettings(true)} />
+                    <MuteButton muted={muted} setMuted={setMuted} />
+                    <LoginForm />
+                  </div>
+                  <NamesPanel
+                    names={names}
+                    setNames={setNames}
+                    getNameEmojiSeed={getNameEmojiSeed}
+                    getNameIconSrc={getNameIconSrc}
+                    onRerollNameEmoji={rerollNameEmoji}
+                    input={input}
+                    setInput={setInput}
+                    handleAddName={handleAddName}
+                    disabled={!!spinning}
+                  />
                 </div>
               </div>
-            }
-          />
-          <Route path="/game/:id" element={<GamePage />} />
-          <Route path="/admin/*" element={<AdminPage />} />
-          <Route path="/public/*" element={<PublicPage />} />
-          <Route path="/users/:username" element={<UserPage />} />
-          {/* Future routes for account, etc. */}
-        </Routes>
-        <MissionSetupWindow
-          visible={showMissionSetup}
-          onClose={() => setShowMissionSetup(false)}
-          onPopulate={handlePopulateMissionSetup}
-          disabled={Boolean(spinning)}
+            </>
+          }
         />
-        <SettingsModal visible={showSettings} onClose={() => setShowSettings(false)} />
-      </div>
+        <Route
+          path="/register"
+          element={
+            <div className="register-route">
+              <NavigationRow />
+              <div className="register-route-inner">
+                {showRegisterLogin ? (
+                  <LoginForm
+                    title="Login to your account"
+                    onSuccess={() => navigate("/")}
+                    onSwitchToRegister={() => setShowRegisterLogin(false)}
+                  />
+                ) : (
+                  <RegisterForm
+                    onSwitchToLogin={() => setShowRegisterLogin(true)}
+                  />
+                )}
+              </div>
+            </div>
+          }
+        />
+        <Route path="/game/:id" element={<GamePage />} />
+        <Route path="/admin/*" element={<AdminPage />} />
+        <Route path="/public/*" element={<PublicPage />} />
+        <Route path="/users/:username" element={<UserPage />} />
+        {/* Future routes for account, etc. */}
+      </Routes>
+      <MissionSetupWindow
+        visible={showMissionSetup}
+        onClose={() => setShowMissionSetup(false)}
+        onPopulate={handlePopulateMissionSetup}
+        disabled={Boolean(spinning)}
+      />
+      <SettingsModal
+        visible={showSettings}
+        onClose={() => setShowSettings(false)}
+      />
+    </div>
   );
 }
 
