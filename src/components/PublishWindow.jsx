@@ -1,32 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import html2canvas from "html2canvas";
-import PublishContent from "./PublishContent.jsx";
-
-const captureOptions = {
-  backgroundColor: null,
-  useCORS: true,
-  scale: Math.min(window.devicePixelRatio || 1, 2),
-  logging: false,
-  onclone: (clonedDocument) => {
-    const style = clonedDocument.createElement("style");
-    style.textContent = `
-      .publish-copy-button,
-      .publish-window-close-button,
-      [style*="publishButtonStyle"],
-      .publish-button-container {
-        display: none !important;
-      }
-    `;
-    clonedDocument.head.appendChild(style);
-  },
-};
-
-async function canvasToBlob(canvas) {
-  return new Promise((resolve) => {
-    canvas.toBlob((result) => resolve(result), "image/png", 1);
-  });
-}
+import TitleBanner from "./TitleBanner.jsx";
+import UnderwaterBackground from "./UnderwaterBackground.jsx";
 
 function PublishWindow({
   visible,
@@ -38,19 +13,68 @@ function PublishWindow({
   wheelSelector,
   winnerSelector,
 }) {
-  const contentRef = useRef(null);
+  const wheelMountRef = useRef(null);
+  const winnerMountRef = useRef(null);
   const [wheelSourceNode, setWheelSourceNode] = useState(null);
   const [winnerSourceNode, setWinnerSourceNode] = useState(null);
-  const [isLoadingPreview, setIsLoadingPreview] = useState(false);
-  const [isCopying, setIsCopying] = useState(false);
-  const [copyMessage, setCopyMessage] = useState("");
+
+  const cloneForPublish = (sourceNode, kind) => {
+    if (!sourceNode) return null;
+
+    const clone = sourceNode.cloneNode(true);
+
+    if (kind === "wheel") {
+      clone.querySelectorAll("button").forEach((buttonNode) => buttonNode.remove());
+      clone.querySelectorAll(".wheel-status-message").forEach((statusNode) => statusNode.remove());
+      clone.querySelectorAll("span, div, p").forEach((node) => {
+        const text = (node.textContent || "").trim().toLowerCase();
+        if (text === "spin" && node.children.length === 0) {
+          node.remove();
+        }
+      });
+
+      clone.style.width = "100%";
+      clone.style.maxWidth = "680px";
+      clone.style.aspectRatio = "1 / 1";
+      clone.style.transform = "none";
+      clone.style.transformOrigin = "center";
+      clone.style.margin = "0 auto";
+      clone.style.height = "auto";
+      clone.style.setProperty("--wheel-scale", "1");
+    }
+
+    if (kind === "winner") {
+      clone.querySelectorAll(".publish-button-container").forEach((publishButtonNode) => {
+        publishButtonNode.remove();
+      });
+
+      clone.querySelectorAll("button").forEach((buttonNode) => {
+        buttonNode.remove();
+      });
+
+      clone.style.width = "100%";
+      clone.style.maxWidth = "100%";
+      clone.style.minHeight = "100%";
+      clone.style.maxHeight = "none";
+      clone.style.height = "100%";
+      clone.style.padding = "20px 20px 0 20px";
+      clone.style.transform = "none";
+      clone.style.margin = "0";
+      clone.style.backdropFilter = "none";
+
+      clone.querySelectorAll("*").forEach((node) => {
+        if (node.style && node.style.backdropFilter) {
+          node.style.backdropFilter = "none";
+        }
+      });
+    }
+
+    return clone;
+  };
 
   const clearState = () => {
     setWheelSourceNode(null);
     setWinnerSourceNode(null);
-    setIsLoadingPreview(false);
-    setIsCopying(false);
-    setCopyMessage("");
   };
 
   useEffect(() => {
@@ -67,15 +91,10 @@ function PublishWindow({
     let cancelled = false;
 
     const locateAssets = async () => {
-      setIsLoadingPreview(true);
-
       const wheelNode = document.querySelector(wheelSelector);
       const winnerNode = document.querySelector(winnerSelector);
 
       if (!wheelNode || !winnerNode) {
-        if (!cancelled) {
-          setIsLoadingPreview(false);
-        }
         return;
       }
 
@@ -88,8 +107,6 @@ function PublishWindow({
         if (!cancelled) {
           console.error("Failed to prepare publish preview:", error);
         }
-      } finally {
-        if (!cancelled) setIsLoadingPreview(false);
       }
     };
 
@@ -105,78 +122,46 @@ function PublishWindow({
     };
   }, [visible, wheelSelector, winnerSelector]);
 
-  const handleCopyImage = async () => {
-    if (!contentRef.current || isLoadingPreview) return;
+  useEffect(() => {
+    const mountNode = wheelMountRef.current;
+    if (!mountNode) return;
 
-    try {
-      setIsCopying(true);
-      setCopyMessage("");
-
-      const canvas = await html2canvas(contentRef.current, {
-        ...captureOptions,
-        onclone: (clonedDocument) => {
-          const style = clonedDocument.createElement("style");
-          style.textContent = `
-            .publish-copy-button,
-            .publish-window-close-button,
-            .publish-copy-label,
-            .wheel-status-message,
-            .publish-button-container {
-              display: none !important;
-            }
-
-            [data-publish-content-root="true" *],
-            [data-publish-content-root="true"] {
-              backdrop-filter: none !important;
-            }
-
-            .qw-line-wheel {
-              background: none !important;
-              -webkit-text-fill-color: #60c8ff !important;
-              color: #60c8ff !important;
-              text-shadow: 0 0 16px rgba(96, 200, 255, 0.8), 0 2px 4px rgba(0, 60, 120, 0.8) !important;
-            }
-
-            .qw-line-fortune {
-              background: none !important;
-              -webkit-text-fill-color: #ffb820 !important;
-              color: #ffb820 !important;
-              text-shadow: 0 0 16px rgba(255, 180, 30, 0.8), 0 2px 4px rgba(120, 40, 0, 0.8) !important;
-            }
-          `;
-          clonedDocument.head.appendChild(style);
-        },
-      });
-      const blob = await canvasToBlob(canvas);
-
-      if (!blob) {
-        throw new Error("Could not create image blob.");
-      }
-
-      if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
-        throw new Error("Clipboard image copy is not supported in this browser.");
-      }
-
-      await navigator.clipboard.write([
-        new ClipboardItem({ "image/png": blob }),
-      ]);
-
-      setCopyMessage("Image copied to clipboard");
-    } catch (error) {
-      console.error("Failed to copy image:", error);
-      setCopyMessage("Failed to copy image");
-    } finally {
-      setIsCopying(false);
+    mountNode.innerHTML = "";
+    const clonedWheel = cloneForPublish(wheelSourceNode, "wheel");
+    if (clonedWheel) {
+      mountNode.appendChild(clonedWheel);
     }
-  };
+  }, [wheelSourceNode]);
 
   useEffect(() => {
-    if (!copyMessage) return undefined;
-    const timer = window.setTimeout(() => setCopyMessage(""), 2200);
-    return () => window.clearTimeout(timer);
-  }, [copyMessage]);
+    const mountNode = winnerMountRef.current;
+    if (!mountNode) return;
 
-  const copyButtonDisabled = isLoadingPreview || isCopying || !wheelSourceNode || !winnerSourceNode;
+    mountNode.innerHTML = "";
+    const clonedWinner = cloneForPublish(winnerSourceNode, "winner");
+    if (!clonedWinner) return;
+
+    mountNode.appendChild(clonedWinner);
+
+    const fitWinnerPreview = () => {
+      const availableHeight = mountNode.clientHeight;
+      const winnerHeight = clonedWinner.getBoundingClientRect().height;
+      if (!availableHeight || !winnerHeight) return;
+
+      const scale = Math.min(1.2, availableHeight / winnerHeight);
+      clonedWinner.style.transform = `scale(${scale})`;
+      clonedWinner.style.transformOrigin = "top center";
+      clonedWinner.style.width = `${100 / scale}%`;
+    };
+
+    const rafId = window.requestAnimationFrame(fitWinnerPreview);
+    window.addEventListener("resize", fitWinnerPreview);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("resize", fitWinnerPreview);
+    };
+  }, [winnerSourceNode]);
 
   if (!visible) return null;
 
@@ -218,15 +203,131 @@ function PublishWindow({
               height: "min(860px, calc(100vh - 52px))",
             }}
           >
-            <PublishContent
-              ref={contentRef}
-              bannerTitle={bannerTitle}
-              bannerSubtitle={bannerSubtitle}
-              leftGif={leftGif}
-              rightGif={rightGif}
-              wheelSourceNode={wheelSourceNode}
-              winnerSourceNode={winnerSourceNode}
-            />
+            <div
+              data-publish-capture-root="true"
+              style={{
+                position: "relative",
+                width: "100%",
+                height: "100%",
+                display: "flex",
+                flexDirection: "column",
+                gap: 12,
+                padding: 14,
+                boxSizing: "border-box",
+                border: "1px solid rgba(120, 220, 255, 0.2)",
+                borderRadius: 28,
+                background:
+                  "linear-gradient(180deg, rgba(8, 27, 54, 0.98) 0%, rgba(3, 12, 28, 0.99) 100%)",
+                boxShadow: "0 18px 60px rgba(0, 0, 0, 0.42)",
+                overflow: "hidden",
+              }}
+            >
+              <UnderwaterBackground staticMode />
+
+              <div style={{ display: "flex", justifyContent: "center", position: "relative", zIndex: 1 }}>
+                <TitleBanner
+                  title={bannerTitle}
+                  subtitle={bannerSubtitle}
+                  leftGif={leftGif}
+                  rightGif={rightGif}
+                  bobbing={false}
+                />
+              </div>
+
+              <div
+                style={{
+                  position: "relative",
+                  zIndex: 1,
+                  display: "grid",
+                  gridTemplateColumns: "minmax(0, 1.08fr) minmax(0, 0.92fr)",
+                  gap: 12,
+                  alignItems: "stretch",
+                  flex: 1,
+                  minHeight: 0,
+                  overflow: "hidden",
+                }}
+              >
+                <div
+                  style={{
+                    border: "1px solid rgba(120, 220, 255, 0.2)",
+                    borderRadius: 28,
+                    background:
+                      "radial-gradient(circle at 50% 20%, rgba(64, 200, 255, 0.14), rgba(3, 14, 32, 0.96) 60%)",
+                    boxShadow: "0 18px 60px rgba(0, 0, 0, 0.42)",
+                    padding: 12,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                  }}
+                >
+                  {wheelSourceNode ? (
+                    <div
+                      ref={wheelMountRef}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        overflow: "hidden",
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        color: "rgba(190, 230, 255, 0.8)",
+                        fontSize: 14,
+                        fontWeight: 700,
+                        letterSpacing: "0.03em",
+                      }}
+                    >
+                      Preparing wheel preview...
+                    </div>
+                  )}
+                </div>
+
+                <div
+                  style={{
+                    border: "1px solid rgba(120, 220, 255, 0.2)",
+                    borderRadius: 28,
+                    background:
+                      "radial-gradient(circle at 50% 20%, rgba(64, 200, 255, 0.12), rgba(3, 14, 32, 0.96) 60%)",
+                    boxShadow: "0 18px 60px rgba(0, 0, 0, 0.42)",
+                    padding: 12,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    overflow: "hidden",
+                  }}
+                >
+                  {winnerSourceNode ? (
+                    <div
+                      ref={winnerMountRef}
+                      style={{
+                        width: "100%",
+                        height: "100%",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        overflow: "hidden",
+                      }}
+                    />
+                  ) : (
+                    <div
+                      style={{
+                        color: "rgba(190, 230, 255, 0.8)",
+                        fontSize: 14,
+                        fontWeight: 700,
+                        letterSpacing: "0.03em",
+                      }}
+                    >
+                      Preparing winner menu preview...
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
 
             <button
               type="button"
@@ -254,105 +355,6 @@ function PublishWindow({
             >
               ×
             </button>
-
-            <div
-              className="publish-copy-label"
-              style={{
-                position: "absolute",
-                right: 18,
-                bottom: 78,
-                color: "rgba(170, 230, 255, 0.92)",
-                fontSize: 12,
-                fontWeight: 800,
-                letterSpacing: "0.08em",
-                textTransform: "uppercase",
-                textShadow: "0 0 10px rgba(64, 200, 255, 0.35)",
-                zIndex: 2,
-              }}
-            >
-              Copy
-            </div>
-
-            <button
-              type="button"
-              className="publish-copy-button"
-              onClick={handleCopyImage}
-              disabled={copyButtonDisabled}
-              title="Copy image to clipboard"
-              aria-label="Copy image to clipboard"
-              style={{
-                position: "absolute",
-                right: 18,
-                bottom: 18,
-                width: 56,
-                height: 56,
-                borderRadius: 16,
-                border: "1px solid rgba(120, 220, 255, 0.45)",
-                background: copyButtonDisabled
-                  ? "linear-gradient(145deg, rgba(8, 32, 60, 0.8), rgba(3, 16, 32, 0.92))"
-                  : "linear-gradient(145deg, rgba(9, 44, 82, 0.96), rgba(3, 20, 40, 0.98))",
-                color: copyButtonDisabled ? "rgba(180, 220, 235, 0.5)" : "#bfefff",
-                cursor: copyButtonDisabled ? "not-allowed" : "pointer",
-                boxShadow:
-                  "0 8px 20px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(180, 235, 255, 0.12)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                padding: 0,
-                transition:
-                  "transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease",
-                opacity: copyButtonDisabled ? 0.8 : 1,
-                zIndex: 2,
-              }}
-              onMouseEnter={(event) => {
-                if (copyButtonDisabled) return;
-                event.currentTarget.style.transform = "translateY(-1px)";
-                event.currentTarget.style.borderColor = "rgba(160, 235, 255, 0.75)";
-                event.currentTarget.style.boxShadow =
-                  "0 10px 22px rgba(0, 0, 0, 0.42), 0 0 18px rgba(64, 200, 255, 0.22), inset 0 1px 0 rgba(180, 235, 255, 0.18)";
-              }}
-              onMouseLeave={(event) => {
-                event.currentTarget.style.transform = "translateY(0)";
-                event.currentTarget.style.borderColor = "rgba(120, 220, 255, 0.45)";
-                event.currentTarget.style.boxShadow =
-                  "0 8px 20px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(180, 235, 255, 0.12)";
-              }}
-            >
-              <svg
-                viewBox="0 0 24 24"
-                width="26"
-                height="26"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <rect x="9" y="9" width="12" height="12" rx="2" />
-                <rect x="3" y="3" width="12" height="12" rx="2" />
-              </svg>
-            </button>
-
-            {copyMessage ? (
-              <div
-                style={{
-                  position: "absolute",
-                  right: 84,
-                  bottom: 34,
-                  padding: "8px 12px",
-                  borderRadius: 12,
-                  border: "1px solid rgba(120, 220, 255, 0.3)",
-                  background: "rgba(4, 16, 34, 0.92)",
-                  color: "#d8f4ff",
-                  fontSize: 13,
-                  fontWeight: 700,
-                  zIndex: 2,
-                }}
-              >
-                {copyMessage}
-              </div>
-            ) : null}
           </div>
         </div>
       </div>
