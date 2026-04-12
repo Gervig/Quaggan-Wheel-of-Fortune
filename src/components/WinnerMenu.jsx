@@ -15,10 +15,13 @@ function WinnerMenu({
   winnerIconSrc,
   winnerEmojiSeed,
   showQuagganEmojis,
+  winnerInNames,
+  winnerNameRemovedFromList,
   onClose,
   onSpinAgain,
   onAddWinner,
   onRemoveWinner,
+  onAddWinnerBack,
   onOpenPublishWindow,
   visible,
   muted,
@@ -68,8 +71,27 @@ function WinnerMenu({
     transition: "all 0.2s ease",
     width: "100%",
   };
+  const disabledBtnStyle = {
+    ...btnStyle,
+    background: "rgba(20, 45, 80, 0.45)",
+    border: "1px solid rgba(80, 140, 200, 0.3)",
+    color: "rgba(170, 210, 240, 0.6)",
+    boxShadow: "0 0 8px rgba(0, 120, 180, 0.1), 0 2px 6px rgba(0,0,0,0.2)",
+    cursor: "not-allowed",
+  };
+
+  const winnerAlreadyRemoved = Boolean(winnerNameRemovedFromList);
+  const removeActionsDisabled = winnerAlreadyRemoved || !winnerInNames;
+  const removeDisabledTitle = winnerAlreadyRemoved
+    ? "Name already removed"
+    : "Name already removed";
+  const addBackDisabled = winnerInNames;
+  const addBackTitle = addBackDisabled
+    ? "Name already on list"
+    : "Add winner name back to list";
 
   const btnHover = (e) => {
+    if (e.currentTarget.disabled) return;
     e.currentTarget.style.boxShadow =
       "0 0 28px rgba(0, 180, 255, 0.45), 0 4px 14px rgba(0,0,0,0.4)";
     e.currentTarget.style.borderColor = "rgba(100, 200, 255, 0.7)";
@@ -77,6 +99,7 @@ function WinnerMenu({
     e.currentTarget.style.transform = "translateY(-2px)";
   };
   const btnLeave = (e) => {
+    if (e.currentTarget.disabled) return;
     e.currentTarget.style.boxShadow =
       "0 0 16px rgba(0, 150, 255, 0.2), 0 4px 10px rgba(0,0,0,0.3)";
     e.currentTarget.style.borderColor = "rgba(80, 180, 255, 0.45)";
@@ -329,17 +352,34 @@ function WinnerMenu({
               style={btnStyle}
               onMouseEnter={btnHover}
               onMouseLeave={btnLeave}
+              title={
+                removeActionsDisabled
+                  ? "Name already removed from list. This only adds to winners now"
+                  : "Add winner and remove the name from list"
+              }
               onClick={onAddWinner}
             >
               Add name to winners
             </button>
             <button
-              style={btnStyle}
+              style={removeActionsDisabled ? disabledBtnStyle : btnStyle}
               onMouseEnter={btnHover}
               onMouseLeave={btnLeave}
+              title={removeActionsDisabled ? removeDisabledTitle : "Remove winner name from list"}
               onClick={onRemoveWinner}
+              disabled={removeActionsDisabled}
             >
               Remove name from list
+            </button>
+            <button
+              style={addBackDisabled ? disabledBtnStyle : btnStyle}
+              onMouseEnter={btnHover}
+              onMouseLeave={btnLeave}
+              title={addBackTitle}
+              onClick={onAddWinnerBack}
+              disabled={addBackDisabled}
+            >
+              Add name to list again
             </button>
             <button
               style={{
