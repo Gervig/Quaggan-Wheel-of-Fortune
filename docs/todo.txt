@@ -1,0 +1,1 @@
+1) allow winners to not have an item selected

@@ -100,6 +100,8 @@ function AppContent() {
     nameEmojiSeeds: [],
   });
   const [showWinnerMenu, setShowWinnerMenu] = useState(false);
+  const [winnerNameRemovedFromList, setWinnerNameRemovedFromList] =
+    useState(false);
   const [showPublishWindow, setShowPublishWindow] = useState(false);
   const [muted, setMuted] = useState(false);
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
@@ -153,6 +155,11 @@ function AppContent() {
     winners.find((winner) => winner.id === assigningWinnerId) || null;
   const canSubmitGiveaway =
     isLoggedIn && facade.hasAnyRole(["ADMIN", "LEADER"]);
+  const isCurrentWinnerInNames = Boolean(currentWinnerName) &&
+    names.some(
+      (entry) =>
+        entry.trim().toLowerCase() === currentWinnerName.trim().toLowerCase(),
+    );
 
   const getNameEmojiKey = (name, index) =>
     `${index}:${String(name || "")
@@ -205,6 +212,7 @@ function AppContent() {
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
     setShowWinnerMenu(false);
+    setWinnerNameRemovedFromList(false);
     setWinners([]);
     setAssigningWinnerId(null);
     setPendingCraftingAssignment(null);
@@ -296,6 +304,7 @@ function AppContent() {
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
     setShowWinnerMenu(false);
+    setWinnerNameRemovedFromList(false);
   };
 
   const handleSpinEnd = (winner) => {
@@ -315,6 +324,7 @@ function AppContent() {
       winnerIndex: winner,
       nameEmojiSeeds: frozenEmojiSeeds,
     });
+    setWinnerNameRemovedFromList(false);
     setShowWinnerMenu(true);
     setSpinning(false);
   };
@@ -322,6 +332,7 @@ function AppContent() {
   const handleCloseWinnerMenu = () => {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
+    setWinnerNameRemovedFromList(false);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
   };
@@ -335,19 +346,21 @@ function AppContent() {
     setShowPublishWindow(false);
   };
 
-  const addWinnerEntry = (name) => {
+  const addWinnerEntry = (name, removeFromNames = true) => {
     const trimmedName = name.trim();
     if (!trimmedName) return;
 
-    setNames((prev) => {
-      const matchIndex = prev.findIndex(
-        (entry) => entry.trim().toLowerCase() === trimmedName.toLowerCase(),
-      );
+    if (removeFromNames) {
+      setNames((prev) => {
+        const matchIndex = prev.findIndex(
+          (entry) => entry.trim().toLowerCase() === trimmedName.toLowerCase(),
+        );
 
-      if (matchIndex === -1) return prev;
+        if (matchIndex === -1) return prev;
 
-      return prev.filter((_, index) => index !== matchIndex);
-    });
+        return prev.filter((_, index) => index !== matchIndex);
+      });
+    }
 
     setWinners((prev) => [
       ...prev,
@@ -577,6 +590,7 @@ function AppContent() {
   const handleSpinAgain = () => {
     setShowWinnerMenu(false);
     setWinnerIndex(null);
+    setWinnerNameRemovedFromList(false);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
     setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
     setTimeout(() => {
@@ -586,14 +600,39 @@ function AppContent() {
   };
 
   const handleRemoveWinnerFromNames = () => {
-    if (winnerIndex === null) return;
-    setNames((prev) => prev.filter((_, idx) => idx !== winnerIndex));
-    setWinnerIndex(null);
+    if (!currentWinnerName || winnerNameRemovedFromList) return;
+
+    let didRemove = false;
+
+    setNames((prev) => {
+      const matchIndex = prev.findIndex(
+        (entry) =>
+          entry.trim().toLowerCase() === currentWinnerName.trim().toLowerCase(),
+      );
+
+      if (matchIndex === -1) return prev;
+
+      didRemove = true;
+      return prev.filter((_, idx) => idx !== matchIndex);
+    });
+
+    if (didRemove) {
+      setWinnerNameRemovedFromList(true);
+    }
   };
 
   const handleAddWinnerFromMenu = () => {
     if (!currentWinnerName) return;
-    addWinnerEntry(currentWinnerName);
+    addWinnerEntry(currentWinnerName, !winnerNameRemovedFromList);
+    if (!winnerNameRemovedFromList) {
+      setWinnerNameRemovedFromList(true);
+    }
+  };
+
+  const handleAddWinnerBackToNames = () => {
+    if (!currentWinnerName || isCurrentWinnerInNames) return;
+    setNames((prev) => [...prev, currentWinnerName]);
+    setWinnerNameRemovedFromList(false);
   };
 
   const handleSubmitGiveaway = async () => {
@@ -821,10 +860,13 @@ function AppContent() {
                     winnerIconSrc={winnerSnapshot.iconSrc}
                     winnerEmojiSeed={winnerSnapshot.emojiSeed}
                     showQuagganEmojis={Boolean(settings?.showQuagganEmojis)}
+                    winnerInNames={isCurrentWinnerInNames}
+                    winnerNameRemovedFromList={winnerNameRemovedFromList}
                     onClose={handleCloseWinnerMenu}
                     onSpinAgain={handleSpinAgain}
                     onAddWinner={handleAddWinnerFromMenu}
                     onRemoveWinner={handleRemoveWinnerFromNames}
+                    onAddWinnerBack={handleAddWinnerBackToNames}
                     onOpenPublishWindow={handleOpenPublishWindow}
                     visible={showWinnerMenu && Boolean(currentWinnerName)}
                     muted={muted}
