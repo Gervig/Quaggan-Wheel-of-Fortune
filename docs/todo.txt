@@ -1,1 +1,1 @@
-1) fix winnermenu remove name from list / add name to winners. Removes next name, should only remove once
+1) allow winners to not have an item selected
