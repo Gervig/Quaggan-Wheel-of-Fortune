@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import facade from "../services/qwof/apiFacade";
 import Spinner from "./Spinner.jsx";
@@ -15,6 +15,8 @@ import {
 } from "../utils/itemFilters";
 
 const DEFAULT_LABEL_FILTERS = createDefaultLabelFilters();
+const ITEM_PAGE_SIZE_OPTIONS = [60, 120, 240];
+const DEFAULT_ITEM_PAGE_SIZE = 120;
 
 const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial"]);
 
@@ -94,6 +96,8 @@ export default function ItemSelectWindow({
   const [pendingQuantityItem, setPendingQuantityItem] = useState(null);
   const [hoveredItemId, setHoveredItemId] = useState(null);
   const [basketItems, setBasketItems] = useState([]);
+  const [itemPageSize, setItemPageSize] = useState(DEFAULT_ITEM_PAGE_SIZE);
+  const [itemPage, setItemPage] = useState(1);
   const deferredSearch = useDeferredValue(search);
   const isBasketMode = mode === "item" && selectionMode === "basket";
 
@@ -107,6 +111,8 @@ export default function ItemSelectWindow({
     setPendingQuantityItem(null);
     setHoveredItemId(null);
     setBasketItems([]);
+    setItemPageSize(DEFAULT_ITEM_PAGE_SIZE);
+    setItemPage(1);
   }, [visible, mode]);
 
   useEffect(() => {
@@ -141,17 +147,41 @@ export default function ItemSelectWindow({
     };
   }, [visible, mode, itemsLoaded]);
 
-  if (!visible) return null;
-
   const normalizedSearch = deferredSearch.trim().toLowerCase();
 
-  const filteredParticipants = participants.filter((participant) =>
-    String(participant.displayName || "")
-      .toLowerCase()
-      .includes(normalizedSearch),
+  const filteredParticipants = useMemo(
+    () => participants.filter((participant) =>
+      String(participant.displayName || "")
+        .toLowerCase()
+        .includes(normalizedSearch),
+    ),
+    [participants, normalizedSearch],
   );
 
-  const filteredItems = filterItems(items, { labelFilters, searchTerm: normalizedSearch });
+  const filteredItems = useMemo(
+    () => filterItems(items, { labelFilters, searchTerm: normalizedSearch }),
+    [items, labelFilters, normalizedSearch],
+  );
+
+  const totalItemPages = useMemo(
+    () => Math.max(1, Math.ceil(filteredItems.length / itemPageSize)),
+    [filteredItems.length, itemPageSize],
+  );
+
+  const pagedItems = useMemo(() => {
+    const start = (itemPage - 1) * itemPageSize;
+    return filteredItems.slice(start, start + itemPageSize);
+  }, [filteredItems, itemPage, itemPageSize]);
+
+  useEffect(() => {
+    setItemPage(1);
+  }, [normalizedSearch, labelFilters, itemPageSize]);
+
+  useEffect(() => {
+    if (itemPage > totalItemPages) {
+      setItemPage(totalItemPages);
+    }
+  }, [itemPage, totalItemPages]);
 
   const handleToggleFilter = (key) => {
     setLabelFilters((previous) => toggleTriStateLabelFilter(previous, key));
@@ -230,6 +260,8 @@ export default function ItemSelectWindow({
   const handleRemoveFromBasket = (itemId) => {
     setBasketItems((previous) => previous.filter((entry) => String(entry.item?.id) !== String(itemId)));
   };
+
+  if (!visible) return null;
 
   return createPortal(
     <>
@@ -368,6 +400,46 @@ export default function ItemSelectWindow({
                       ) : null}
                     </div>
                   ) : null}
+
+                  {filteredItems.length > 0 ? (
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 12 }}>
+                      <span className="login-help-text" style={{ marginTop: 0 }}>
+                        Showing {(itemPage - 1) * itemPageSize + 1}-{Math.min(itemPage * itemPageSize, filteredItems.length)} of {filteredItems.length}
+                      </span>
+                      <label className="login-help-text" style={{ marginTop: 0, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        Per page
+                        <select
+                          className="login-input"
+                          value={itemPageSize}
+                          onChange={(event) => setItemPageSize(Number(event.target.value) || DEFAULT_ITEM_PAGE_SIZE)}
+                          style={{ width: 92, padding: "6px 8px", marginBottom: 0 }}
+                        >
+                          {ITEM_PAGE_SIZE_OPTIONS.map((size) => (
+                            <option key={size} value={size}>{size}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="names-btn secondary"
+                        onClick={() => setItemPage((previous) => Math.max(1, previous - 1))}
+                        disabled={itemPage <= 1}
+                      >
+                        Previous
+                      </button>
+                      <span className="login-help-text" style={{ marginTop: 0 }}>
+                        Page {itemPage} / {totalItemPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="names-btn secondary"
+                        onClick={() => setItemPage((previous) => Math.min(totalItemPages, previous + 1))}
+                        disabled={itemPage >= totalItemPages}
+                      >
+                        Next
+                      </button>
+                    </div>
+                  ) : null}
                 </>
               ) : null}
 
@@ -454,7 +526,7 @@ export default function ItemSelectWindow({
               ) : filteredItems.length > 0 ? (
                 <div style={{ display: "grid", gap: 12 }}>
                   <ItemsGrid
-                    items={filteredItems}
+                    items={pagedItems}
                     selectedItemId={isBasketMode ? hoveredItemId : selectedItemId}
                     hoveredItemId={hoveredItemId}
                     renderMode="detailed"
