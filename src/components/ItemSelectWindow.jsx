@@ -475,7 +475,7 @@ export default function ItemSelectWindow({
                 <div style={{ paddingTop: 8 }}>
                   <Spinner size={86} />
                   <p className="login-help-text" style={{ textAlign: "center", marginTop: -6 }}>
-                    {itemsLoading ? "Loading items" : "Syncing GW2 items, this can take a while..."}
+                    {itemsLoading ? "Loading items" : "Syncing GW2 items"}
                   </p>
                 </div>
               ) : null}
