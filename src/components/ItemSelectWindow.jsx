@@ -144,7 +144,6 @@ export default function ItemSelectWindow({
   if (!visible) return null;
 
   const normalizedSearch = deferredSearch.trim().toLowerCase();
-  const remainingCharacters = Math.max(0, 4 - search.trim().length);
 
   const filteredParticipants = participants.filter((participant) =>
     String(participant.displayName || "")
@@ -163,22 +162,25 @@ export default function ItemSelectWindow({
   };
 
   const handleSearchGw2 = async () => {
-    const trimmedSearch = search.trim();
-    if (trimmedSearch.length < 4 || gw2Loading) return;
+    if (gw2Loading) return;
 
     setGw2Loading(true);
     setError("");
     setGw2Message("");
 
     try {
-      const result = await facade.searchGw2Items(trimmedSearch);
+      const result = await facade.searchGw2Items();
       const incomingItems = Array.isArray(result) ? result : [];
       setItems((previous) => mergeItems(previous, incomingItems));
       setItemsLoaded(true);
-      setGw2Message(`${incomingItems.length} new items found`);
+      setGw2Message(
+        incomingItems.length
+          ? `${incomingItems.length} new items synced from GW2`
+          : "Item database already up to date",
+      );
     } catch (err) {
       const message = err?.fullError || err?.message || "Unknown error";
-      setError(`Failed to search GW2 items: ${message}`);
+      setError(`Failed to sync GW2 items: ${message}`);
     } finally {
       setGw2Loading(false);
     }
@@ -313,7 +315,7 @@ export default function ItemSelectWindow({
                     : isBasketMode
                       ? "Choose multiple items, adjust the basket, then click 'Finish' in the window to the right."
                       : isLoggedIn
-                        ? "Search your local QWOF item database or fetch matching GW2 items."
+                        ? "Search your local QWOF item database or sync all items from GW2."
                         : "Search your local QWOF item database."}
                 </p>
               </div>
@@ -355,15 +357,10 @@ export default function ItemSelectWindow({
                         type="button"
                         className="names-btn primary"
                         onClick={handleSearchGw2}
-                        disabled={remainingCharacters > 0 || gw2Loading}
+                        disabled={gw2Loading}
                       >
-                        Search GW2
+                        Sync GW2 Items
                       </button>
-                      {remainingCharacters > 0 ? (
-                        <span className="login-help-text" style={{ marginTop: 0 }}>
-                          please type {remainingCharacters} characters more before searching GW2
-                        </span>
-                      ) : null}
                       {gw2Message ? (
                         <span className="login-help-text" style={{ marginTop: 0, color: "#9be7ff" }}>
                           {gw2Message}
@@ -406,7 +403,7 @@ export default function ItemSelectWindow({
                 <div style={{ paddingTop: 8 }}>
                   <Spinner size={86} />
                   <p className="login-help-text" style={{ textAlign: "center", marginTop: -6 }}>
-                    {itemsLoading ? "Loading items" : "Searching GW2"}
+                    {itemsLoading ? "Loading items" : "Syncing GW2 items, this can take a while..."}
                   </p>
                 </div>
               ) : null}

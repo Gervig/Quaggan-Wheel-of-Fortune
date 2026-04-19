@@ -279,8 +279,8 @@ const getItems = () => {
   return callApi("GET", "qwof/item", false);
 };
 
-const searchGw2Items = (search) => {
-  return callApi("POST", `gw2/item/${encodeURIComponent(search)}`, true);
+const searchGw2Items = () => {
+  return callApi("POST", "gw2/item/sync", true);
 };
 
 // --- Admin: GW2 guild sync endpoints ---
