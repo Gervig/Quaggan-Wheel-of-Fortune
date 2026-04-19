@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import facade from "../services/qwof/apiFacade";
 import Spinner from "./Spinner.jsx";
@@ -15,6 +15,8 @@ import {
 } from "../utils/itemFilters";
 
 const DEFAULT_LABEL_FILTERS = createDefaultLabelFilters();
+const ITEM_PAGE_SIZE_OPTIONS = [60, 120, 240];
+const DEFAULT_ITEM_PAGE_SIZE = 120;
 
 const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial"]);
 
@@ -94,6 +96,8 @@ export default function ItemSelectWindow({
   const [pendingQuantityItem, setPendingQuantityItem] = useState(null);
   const [hoveredItemId, setHoveredItemId] = useState(null);
   const [basketItems, setBasketItems] = useState([]);
+  const [itemPageSize, setItemPageSize] = useState(DEFAULT_ITEM_PAGE_SIZE);
+  const [itemPage, setItemPage] = useState(1);
   const deferredSearch = useDeferredValue(search);
   const isBasketMode = mode === "item" && selectionMode === "basket";
 
@@ -107,6 +111,8 @@ export default function ItemSelectWindow({
     setPendingQuantityItem(null);
     setHoveredItemId(null);
     setBasketItems([]);
+    setItemPageSize(DEFAULT_ITEM_PAGE_SIZE);
+    setItemPage(1);
   }, [visible, mode]);
 
   useEffect(() => {
@@ -141,18 +147,41 @@ export default function ItemSelectWindow({
     };
   }, [visible, mode, itemsLoaded]);
 
-  if (!visible) return null;
-
   const normalizedSearch = deferredSearch.trim().toLowerCase();
-  const remainingCharacters = Math.max(0, 4 - search.trim().length);
 
-  const filteredParticipants = participants.filter((participant) =>
-    String(participant.displayName || "")
-      .toLowerCase()
-      .includes(normalizedSearch),
+  const filteredParticipants = useMemo(
+    () => participants.filter((participant) =>
+      String(participant.displayName || "")
+        .toLowerCase()
+        .includes(normalizedSearch),
+    ),
+    [participants, normalizedSearch],
   );
 
-  const filteredItems = filterItems(items, { labelFilters, searchTerm: normalizedSearch });
+  const filteredItems = useMemo(
+    () => filterItems(items, { labelFilters, searchTerm: normalizedSearch }),
+    [items, labelFilters, normalizedSearch],
+  );
+
+  const totalItemPages = useMemo(
+    () => Math.max(1, Math.ceil(filteredItems.length / itemPageSize)),
+    [filteredItems.length, itemPageSize],
+  );
+
+  const pagedItems = useMemo(() => {
+    const start = (itemPage - 1) * itemPageSize;
+    return filteredItems.slice(start, start + itemPageSize);
+  }, [filteredItems, itemPage, itemPageSize]);
+
+  useEffect(() => {
+    setItemPage(1);
+  }, [normalizedSearch, labelFilters, itemPageSize]);
+
+  useEffect(() => {
+    if (itemPage > totalItemPages) {
+      setItemPage(totalItemPages);
+    }
+  }, [itemPage, totalItemPages]);
 
   const handleToggleFilter = (key) => {
     setLabelFilters((previous) => toggleTriStateLabelFilter(previous, key));
@@ -163,22 +192,25 @@ export default function ItemSelectWindow({
   };
 
   const handleSearchGw2 = async () => {
-    const trimmedSearch = search.trim();
-    if (trimmedSearch.length < 4 || gw2Loading) return;
+    if (gw2Loading) return;
 
     setGw2Loading(true);
     setError("");
     setGw2Message("");
 
     try {
-      const result = await facade.searchGw2Items(trimmedSearch);
+      const result = await facade.searchGw2Items();
       const incomingItems = Array.isArray(result) ? result : [];
       setItems((previous) => mergeItems(previous, incomingItems));
       setItemsLoaded(true);
-      setGw2Message(`${incomingItems.length} new items found`);
+      setGw2Message(
+        incomingItems.length
+          ? `${incomingItems.length} new items synced from GW2`
+          : "Item database already up to date",
+      );
     } catch (err) {
       const message = err?.fullError || err?.message || "Unknown error";
-      setError(`Failed to search GW2 items: ${message}`);
+      setError(`Failed to sync GW2 items: ${message}`);
     } finally {
       setGw2Loading(false);
     }
@@ -228,6 +260,8 @@ export default function ItemSelectWindow({
   const handleRemoveFromBasket = (itemId) => {
     setBasketItems((previous) => previous.filter((entry) => String(entry.item?.id) !== String(itemId)));
   };
+
+  if (!visible) return null;
 
   return createPortal(
     <>
@@ -313,7 +347,7 @@ export default function ItemSelectWindow({
                     : isBasketMode
                       ? "Choose multiple items, adjust the basket, then click 'Finish' in the window to the right."
                       : isLoggedIn
-                        ? "Search your local QWOF item database or fetch matching GW2 items."
+                        ? "Search your local QWOF item database or sync all items from GW2."
                         : "Search your local QWOF item database."}
                 </p>
               </div>
@@ -355,20 +389,55 @@ export default function ItemSelectWindow({
                         type="button"
                         className="names-btn primary"
                         onClick={handleSearchGw2}
-                        disabled={remainingCharacters > 0 || gw2Loading}
+                        disabled={gw2Loading}
                       >
-                        Search GW2
+                        Sync GW2 Items
                       </button>
-                      {remainingCharacters > 0 ? (
-                        <span className="login-help-text" style={{ marginTop: 0 }}>
-                          please type {remainingCharacters} characters more before searching GW2
-                        </span>
-                      ) : null}
                       {gw2Message ? (
                         <span className="login-help-text" style={{ marginTop: 0, color: "#9be7ff" }}>
                           {gw2Message}
                         </span>
                       ) : null}
+                    </div>
+                  ) : null}
+
+                  {filteredItems.length > 0 ? (
+                    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 12 }}>
+                      <span className="login-help-text" style={{ marginTop: 0 }}>
+                        Showing {(itemPage - 1) * itemPageSize + 1}-{Math.min(itemPage * itemPageSize, filteredItems.length)} of {filteredItems.length}
+                      </span>
+                      <label className="login-help-text" style={{ marginTop: 0, display: "inline-flex", alignItems: "center", gap: 6 }}>
+                        Per page
+                        <select
+                          className="login-input"
+                          value={itemPageSize}
+                          onChange={(event) => setItemPageSize(Number(event.target.value) || DEFAULT_ITEM_PAGE_SIZE)}
+                          style={{ width: 92, padding: "6px 8px", marginBottom: 0 }}
+                        >
+                          {ITEM_PAGE_SIZE_OPTIONS.map((size) => (
+                            <option key={size} value={size}>{size}</option>
+                          ))}
+                        </select>
+                      </label>
+                      <button
+                        type="button"
+                        className="names-btn secondary"
+                        onClick={() => setItemPage((previous) => Math.max(1, previous - 1))}
+                        disabled={itemPage <= 1}
+                      >
+                        Previous
+                      </button>
+                      <span className="login-help-text" style={{ marginTop: 0 }}>
+                        Page {itemPage} / {totalItemPages}
+                      </span>
+                      <button
+                        type="button"
+                        className="names-btn secondary"
+                        onClick={() => setItemPage((previous) => Math.min(totalItemPages, previous + 1))}
+                        disabled={itemPage >= totalItemPages}
+                      >
+                        Next
+                      </button>
                     </div>
                   ) : null}
                 </>
@@ -406,7 +475,7 @@ export default function ItemSelectWindow({
                 <div style={{ paddingTop: 8 }}>
                   <Spinner size={86} />
                   <p className="login-help-text" style={{ textAlign: "center", marginTop: -6 }}>
-                    {itemsLoading ? "Loading items" : "Searching GW2"}
+                    {itemsLoading ? "Loading items" : "Syncing GW2 items"}
                   </p>
                 </div>
               ) : null}
@@ -457,7 +526,7 @@ export default function ItemSelectWindow({
               ) : filteredItems.length > 0 ? (
                 <div style={{ display: "grid", gap: 12 }}>
                   <ItemsGrid
-                    items={filteredItems}
+                    items={pagedItems}
                     selectedItemId={isBasketMode ? hoveredItemId : selectedItemId}
                     hoveredItemId={hoveredItemId}
                     renderMode="detailed"
