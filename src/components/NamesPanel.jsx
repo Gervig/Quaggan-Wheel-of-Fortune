@@ -62,6 +62,9 @@ function NamesPanel({
     [names, clusterNames],
   );
 
+  const shouldShowCountControls = (count) =>
+    Boolean(clusterNames && showClusterCountControls && count > 1);
+
   const handlePaste = (e) => {
     const text = e.clipboardData?.getData('text');
     if (!text) return;
@@ -188,7 +191,7 @@ function NamesPanel({
               onRemove={() => handleRemoveName(row.name)}
               onStartEdit={() => setEditingKey(row.key)}
               onCancel={() => setEditingKey(null)}
-              showCountControls={clusterNames && showClusterCountControls}
+              showCountControls={shouldShowCountControls(row.count)}
               onIncreaseCount={() => handleSetRowCount(row, row.count + 1)}
               onDecreaseCount={() => handleSetRowCount(row, row.count - 1)}
               onSetCount={(nextCount) => handleSetRowCount(row, nextCount)}
@@ -260,8 +263,35 @@ function NameItem({
   const shouldShowQuagganEmoji = showQuagganEmojis && !nameIconSrc;
   const displayName = count > 1 ? `${name} (${count})` : name;
 
+  const EditIcon = () => (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="name-action-icon">
+      <path d="M3 17.25V21h3.75L18.81 8.94l-3.75-3.75L3 17.25zm2.92 2.83H5v-.92l9.06-9.06.92.92L5.92 20.08zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+    </svg>
+  );
+
+  const RemoveIcon = () => (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="name-action-icon">
+      <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.41L10.59 13.4 4.71 19.3 3.3 17.89 9.18 12 3.3 6.12 4.71 4.7l5.88 5.89 5.89-5.88z" />
+    </svg>
+  );
+
+  const handleCountInputCommit = () => {
+    const nextCount = Math.max(1, Number(countInput) || 1);
+    onSetCount(nextCount);
+  };
+
   return (
-    <li ref={rowRef} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+    <li
+      ref={rowRef}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        marginBottom: 8,
+        gap: 8,
+        width: '100%',
+        minWidth: 0,
+      }}
+    >
       {isEditing ? (
         <>
           <input
@@ -282,16 +312,30 @@ function NameItem({
             }}
             disabled={disabled}
           />
-          <button className="names-btn primary" disabled={disabled} onClick={() => {
-            if (editValue.trim()) {
-              onEdit(editValue.trim());
-            }
-          }}>Save</button>
+          <button
+            className="names-btn primary"
+            disabled={disabled}
+            onClick={() => {
+              if (editValue.trim()) {
+                onEdit(editValue.trim());
+              }
+            }}
+          >
+            Save
+          </button>
           <button className="names-btn secondary" disabled={disabled} onClick={onCancel} style={{ marginLeft: 4 }}>Cancel</button>
         </>
       ) : (
         <>
-          <span className="name-item-text">
+          <span
+            className="name-item-text"
+            style={{
+              flex: '1 1 auto',
+              minWidth: 0,
+              maxWidth: 'none',
+              paddingRight: 0,
+            }}
+          >
             {nameIconSrc ? (
               <img src={nameIconSrc} alt={`${name} icon`} className="name-item-custom-icon" />
             ) : shouldShowQuagganEmoji ? (
@@ -314,35 +358,66 @@ function NameItem({
             ) : null}
             <span className="name-item-value">{displayName}</span>
           </span>
-          <div className="name-item-actions">
+          <div
+            className="name-item-actions"
+            style={{
+              position: 'static',
+              transform: 'none',
+              top: 'auto',
+              right: 'auto',
+              marginLeft: 'auto',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: 4,
+              flexWrap: 'nowrap',
+              flex: '0 0 auto',
+            }}
+          >
             {showCountControls ? (
-              <>
+              <div
+                className="name-count-controls"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: '1px 2px',
+                  borderRadius: 999,
+                  background: 'rgba(4, 18, 38, 0.72)',
+                  border: '1px solid rgba(80, 180, 255, 0.18)',
+                }}
+              >
                 <button
                   type="button"
                   className="names-btn secondary"
                   onClick={onDecreaseCount}
                   disabled={disabled || count <= 1}
                   title="Decrease entries"
+                  aria-label="Decrease entries"
+                  style={{ width: 22, minWidth: 22, padding: 0, fontSize: 12, lineHeight: 1.2 }}
                 >
-                  -
+                  −
                 </button>
                 <input
                   type="number"
                   min={1}
                   value={countInput}
                   onChange={(event) => setCountInput(event.target.value)}
-                  onBlur={() => {
-                    const nextCount = Math.max(1, Number(countInput) || 1);
-                    onSetCount(nextCount);
-                  }}
+                  onBlur={handleCountInputCommit}
                   onKeyDown={(event) => {
                     if (event.key !== 'Enter') return;
                     event.preventDefault();
-                    const nextCount = Math.max(1, Number(countInput) || 1);
-                    onSetCount(nextCount);
+                    handleCountInputCommit();
                   }}
                   className="login-input"
-                  style={{ width: 76, minWidth: 76, padding: '6px 8px' }}
+                  style={{
+                    width: 36,
+                    minWidth: 36,
+                    padding: '4px 3px',
+                    textAlign: 'center',
+                    marginBottom: 0,
+                    fontSize: 13,
+                  }}
                   disabled={disabled}
                   title="Set number of entries"
                 />
@@ -352,13 +427,35 @@ function NameItem({
                   onClick={onIncreaseCount}
                   disabled={disabled}
                   title="Increase entries"
+                  aria-label="Increase entries"
+                  style={{ width: 22, minWidth: 22, padding: 0, fontSize: 12, lineHeight: 1.2 }}
                 >
                   +
                 </button>
-              </>
+              </div>
             ) : null}
-            <button className="names-btn secondary" onClick={onStartEdit} disabled={disabled}>Edit</button>
-            <button className="names-btn secondary" onClick={onRemove} disabled={disabled}>Remove</button>
+            <button
+              type="button"
+              className="names-btn secondary icon-btn"
+              onClick={onStartEdit}
+              disabled={disabled}
+              title="Edit name"
+              aria-label="Edit name"
+              style={{ width: 28, minWidth: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <EditIcon />
+            </button>
+            <button
+              type="button"
+              className="names-btn secondary icon-btn"
+              onClick={onRemove}
+              disabled={disabled}
+              title="Remove name"
+              aria-label="Remove name"
+              style={{ width: 28, minWidth: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <RemoveIcon />
+            </button>
           </div>
         </>
       )}
