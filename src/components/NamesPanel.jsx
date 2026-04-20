@@ -261,7 +261,7 @@ function NameItem({
   }, [isEditing, onCancel]);
 
   const shouldShowQuagganEmoji = showQuagganEmojis && !nameIconSrc;
-  const displayName = count > 1 ? `${name} (${count})` : name;
+  const displayName = count > 1 && !showCountControls ? `${name} (${count})` : name;
 
   const EditIcon = () => (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="name-action-icon">

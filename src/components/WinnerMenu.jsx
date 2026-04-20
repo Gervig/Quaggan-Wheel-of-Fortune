@@ -1,9 +1,10 @@
 import { fitText } from "../utils/textFitUtils";
 import Confetti from "react-confetti";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import makinItRain from "../images/makin_it_rain.png";
 import QuagganEmoji from "./QuagganEmoji.jsx";
+import { useWheelSettings } from "../context/WheelSettingsContext";
 
 // TODO: add toggle for confetti in settings or temp. hide button
 // TODO: make confetti intensity adjustable in settings, test max performance impact
@@ -14,9 +15,13 @@ function WinnerMenu({
   winner,
   winnerIconSrc,
   winnerEmojiSeed,
+  winnerCount,
   showQuagganEmojis,
   winnerInNames,
   winnerNameRemovedFromList,
+  onIncreaseWinnerCount,
+  onDecreaseWinnerCount,
+  onSetWinnerCount,
   onClose,
   onSpinAgain,
   onAddWinner,
@@ -26,7 +31,9 @@ function WinnerMenu({
   visible,
   muted,
 }) {
+  const { settings } = useWheelSettings();
   const audioRef = useRef(null);
+  const [winnerCountInput, setWinnerCountInput] = useState(String(winnerCount || 1));
 
   useEffect(() => {
     if (visible) {
@@ -42,6 +49,10 @@ function WinnerMenu({
       document.body.style.overflowX = "";
     };
   }, [visible]);
+
+  useEffect(() => {
+    setWinnerCountInput(String(winnerCount || 1));
+  }, [winnerCount]);
 
   const { display, fontSize } = fitText({
     text: winner,
@@ -108,6 +119,9 @@ function WinnerMenu({
   };
 
   const shouldShowQuagganEmoji = Boolean(showQuagganEmojis) && !winnerIconSrc;
+  const shouldShowWinnerCountControl = Boolean(
+    settings?.showClusterCountControls && winnerCount > 1,
+  );
   const publishButtonStyle = {
     position: "absolute",
     right: 18,
@@ -117,6 +131,12 @@ function WinnerMenu({
     alignItems: "center",
     gap: 6,
     zIndex: 3,
+  };
+
+  const handleWinnerCountCommit = () => {
+    if (!onSetWinnerCount) return;
+    const nextCount = Math.max(1, Number(winnerCountInput) || 1);
+    onSetWinnerCount(nextCount);
   };
 
     return createPortal(
@@ -338,6 +358,67 @@ function WinnerMenu({
                 {display}
               </span>
             </div>
+
+            {shouldShowWinnerCountControl ? (
+              <div
+                className="cluster-count-control"
+                style={{
+                  marginTop: 0,
+                  marginBottom: 14,
+                  padding: "6px 8px",
+                  alignSelf: "center",
+                }}
+              >
+                <div className="cluster-count-row" style={{ gap: 6 }}>
+                  <div className="cluster-count-row-name" style={{ minWidth: 0 }}>
+                    Winner count
+                  </div>
+                  <div className="cluster-count-row-controls">
+                    <input
+                      type="number"
+                      min={1}
+                      value={winnerCountInput}
+                      onChange={(event) => setWinnerCountInput(event.target.value)}
+                      onBlur={handleWinnerCountCommit}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter") return;
+                        event.preventDefault();
+                        handleWinnerCountCommit();
+                      }}
+                      className="login-input cluster-count-input"
+                      style={{ width: 44, minWidth: 44 }}
+                      aria-label="Winner count"
+                      title="Set number of winner entries"
+                    />
+                    <div className="cluster-count-arrows">
+                      <button
+                        type="button"
+                        className="names-btn secondary cluster-count-arrow-btn"
+                        onClick={onIncreaseWinnerCount}
+                        aria-label="Increase winner count"
+                        title="Increase winner entries"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="cluster-count-arrow-icon">
+                          <path d="M12 8 6 14h12z" />
+                        </svg>
+                      </button>
+                      <button
+                        type="button"
+                        className="names-btn secondary cluster-count-arrow-btn"
+                        onClick={onDecreaseWinnerCount}
+                        disabled={winnerCount <= 1}
+                        aria-label="Decrease winner count"
+                        title="Decrease winner entries"
+                      >
+                        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="cluster-count-arrow-icon">
+                          <path d="M12 16 6 10h12z" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : null}
 
             {/* Buttons */}
             <button
