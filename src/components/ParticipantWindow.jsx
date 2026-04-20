@@ -24,6 +24,32 @@ function ParticipantWindow({ visible, participant, onClose }) {
 
   return createPortal(
     <div>
+      <style>{`
+        .participant-scroll {
+          scrollbar-width: thin;
+          scrollbar-color: rgba(64, 200, 255, 0.82) rgba(2, 10, 26, 0.92);
+        }
+
+        .participant-scroll::-webkit-scrollbar {
+          width: 10px;
+        }
+
+        .participant-scroll::-webkit-scrollbar-track {
+          background: linear-gradient(180deg, rgba(2, 10, 26, 0.96), rgba(5, 18, 40, 0.94));
+          border-radius: 999px;
+        }
+
+        .participant-scroll::-webkit-scrollbar-thumb {
+          background: linear-gradient(180deg, rgba(64, 224, 255, 0.95), rgba(18, 125, 190, 0.95));
+          border: 1px solid rgba(140, 235, 255, 0.32);
+          border-radius: 999px;
+        }
+
+        .participant-scroll::-webkit-scrollbar-thumb:hover {
+          background: linear-gradient(180deg, rgba(102, 238, 255, 0.98), rgba(25, 156, 216, 0.98));
+        }
+      `}</style>
+
       <div
         style={{
           position: "fixed",
@@ -130,7 +156,7 @@ function ParticipantWindow({ visible, participant, onClose }) {
               }}
             >
               <div style={{ fontWeight: 700, color: "#90e0ef", marginBottom: 8 }}>Games participated in</div>
-              <div style={{ maxHeight: 280, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
+              <div className="participant-scroll" style={{ maxHeight: 280, overflowY: "auto", display: "flex", flexDirection: "column", gap: 6 }}>
                 {participant.games.length > 0 ? (
                   participant.games.map((gameTitle, index) => (
                     <div
@@ -165,7 +191,7 @@ function ParticipantWindow({ visible, participant, onClose }) {
               }}
             >
               <div style={{ fontWeight: 700, color: "#90e0ef", marginBottom: 8 }}>Prizes won</div>
-              <div style={{ maxHeight: 280, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
+              <div className="participant-scroll" style={{ maxHeight: 280, overflowY: "auto", display: "flex", flexDirection: "column", gap: 8 }}>
                 {participant.prizes.length > 0 ? (
                   participant.prizes.map((prize, index) => (
                     <div

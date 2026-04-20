@@ -338,7 +338,6 @@ function WinnerMenu({
                 {display}
               </span>
             </div>
-
             {/* Buttons */}
             <button
               style={btnStyle}

@@ -5,15 +5,32 @@ function PublishWheelSnapshot({
   getNameIconSrc,
   showQuagganEmojis,
 }) {
+  const rawEntries = Array.isArray(snapshot?.entries) ? snapshot.entries : [];
   const names = Array.isArray(snapshot?.names) ? snapshot.names : [];
   const winnerIndex = Number.isInteger(snapshot?.winnerIndex)
     ? snapshot.winnerIndex
+    : -1;
+  const winnerEntryIndex = Number.isInteger(snapshot?.winnerEntryIndex)
+    ? snapshot.winnerEntryIndex
     : -1;
   const nameEmojiSeeds = Array.isArray(snapshot?.nameEmojiSeeds)
     ? snapshot.nameEmojiSeeds
     : [];
 
-  if (!names.length) {
+  const fallbackSliceAngle = names.length ? 360 / names.length : 0;
+  const entries = rawEntries.length
+    ? rawEntries
+    : names.map((name, idx) => ({
+      id: `publish-slice-${idx}`,
+      name,
+      label: name,
+      angleStart: idx * fallbackSliceAngle,
+      angleSpan: fallbackSliceAngle,
+      iconLookupName: name,
+      emojiSeed: nameEmojiSeeds[idx] || `${name}-${idx}`,
+    }));
+
+  if (!entries.length) {
     return (
       <div
         style={{
@@ -29,11 +46,16 @@ function PublishWheelSnapshot({
     );
   }
 
-  const sliceAngle = 360 / names.length;
   const normalizedWinnerIndex =
-    winnerIndex >= 0 && winnerIndex < names.length ? winnerIndex : 0;
-  const winnerRotation =
-    90 - normalizedWinnerIndex * sliceAngle - sliceAngle / 2;
+    winnerEntryIndex >= 0 && winnerEntryIndex < entries.length
+      ? winnerEntryIndex
+      : winnerIndex >= 0 && winnerIndex < entries.length
+        ? winnerIndex
+        : 0;
+  const winnerEntry = entries[normalizedWinnerIndex];
+  const winnerRotation = winnerEntry
+    ? 90 - winnerEntry.angleStart - winnerEntry.angleSpan / 2
+    : 90;
 
   const getSliceTextProps = (name, currentSliceAngle, radius) => {
     const maxFontSize = 32;
@@ -151,10 +173,14 @@ function PublishWheelSnapshot({
           transformOrigin: "300px 300px",
         }}
       >
-        {names.map((name, idx) => {
-          const angle = sliceAngle * idx;
+        {entries.map((entry, idx) => {
+          const angle = entry.angleStart;
+          const sliceAngle = entry.angleSpan;
+          const displayLabel = entry.label || entry.name || "";
+          const iconLookupName = entry.iconLookupName || entry.name || "";
           const radians = ((angle + sliceAngle / 2 - 90) * Math.PI) / 180;
-          const textRadius = 135;
+          const showClusterCount = Number(entry.count) > 1;
+          const textRadius = showClusterCount ? 122 : 135;
           const x = 300 + textRadius * Math.cos(radians);
           const y = 300 + textRadius * Math.sin(radians);
           const radialAngle = angle + sliceAngle / 2 - 90;
@@ -164,27 +190,27 @@ function PublishWheelSnapshot({
             normalizedScreenTextAngle > 90 && normalizedScreenTextAngle < 270;
           const textRotation = radialAngle + (shouldFlipText ? 180 : 0);
           const isWinner = idx === normalizedWinnerIndex;
-          const iconSrc = getNameIconSrc ? getNameIconSrc(name) : "";
+          const iconSrc = getNameIconSrc ? getNameIconSrc(iconLookupName) : "";
           const emojiSrc = iconSrc
             ? iconSrc
             : showQuagganEmojis
               ? pickQuagganEmoji({
                   type: "all",
-                  seed: nameEmojiSeeds[idx] || `${name}-${idx}`,
+                  seed: entry.emojiSeed || nameEmojiSeeds[idx] || `${displayLabel}-${idx}`,
                 })
               : "";
-          const emojiRadius = 190;
+          const emojiRadius = showClusterCount ? 204 : 190;
           const emojiSize = 40;
           const emojiX = 300 + emojiRadius * Math.cos(radians);
           const emojiY = 300 + emojiRadius * Math.sin(radians);
           const { fontSize: sliceFontSize, lines } = getSliceTextProps(
-            name,
+            displayLabel,
             sliceAngle,
             textRadius,
           );
 
           return (
-            <g key={`${name}-${idx}`}>
+            <g key={entry.id || `${displayLabel}-${idx}`}>
               {isWinner && (
                 <path
                   d={`M300,300 L${300 + 240 * Math.cos(((angle - 90) * Math.PI) / 180)},${300 + 240 * Math.sin(((angle - 90) * Math.PI) / 180)} A240,240 0 ${sliceAngle > 180 ? 1 : 0},1 ${300 + 240 * Math.cos(((angle + sliceAngle - 90) * Math.PI) / 180)},${300 + 240 * Math.sin(((angle + sliceAngle - 90) * Math.PI) / 180)} Z`}
@@ -228,13 +254,24 @@ function PublishWheelSnapshot({
               >
                 {lines.map((line, lineIndex) => (
                   <tspan
-                    key={`${name}-${lineIndex}`}
+                    key={`${displayLabel}-${lineIndex}`}
                     x={x}
                     dy={lineIndex === 0 ? 0 : sliceFontSize}
                   >
                     {line}
                   </tspan>
                 ))}
+                {showClusterCount ? (
+                  <tspan
+                    x={x}
+                    dy={lines.length ? Math.max(8, Math.min(14, sliceFontSize * 0.58)) : 0}
+                    fill={isWinner ? "#9af7ff" : "rgba(205, 238, 255, 0.95)"}
+                    fontSize={Math.max(10, Math.min(14, sliceFontSize * 0.68))}
+                    style={{ fontWeight: 800 }}
+                  >
+                    x{entry.count}
+                  </tspan>
+                ) : null}
               </text>
             </g>
           );

@@ -1,6 +1,43 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import QuagganEmoji from './QuagganEmoji.jsx';
 import { useWheelSettings } from '../context/WheelSettingsContext';
+
+const normalizeName = (value) => String(value || '').trim().toLowerCase();
+
+const buildNameRows = (names, clusterNames) => {
+  if (!clusterNames) {
+    return names.map((name, idx) => ({
+      key: `row-${idx}-${normalizeName(name)}`,
+      name,
+      count: 1,
+      indexes: [idx],
+      firstIndex: idx,
+    }));
+  }
+
+  const groupedByName = new Map();
+
+  names.forEach((name, idx) => {
+    const normalized = normalizeName(name);
+    const existing = groupedByName.get(normalized);
+
+    if (!existing) {
+      groupedByName.set(normalized, {
+        key: `cluster-${idx}-${normalized}`,
+        name,
+        count: 1,
+        indexes: [idx],
+        firstIndex: idx,
+      });
+      return;
+    }
+
+    existing.count += 1;
+    existing.indexes.push(idx);
+  });
+
+  return Array.from(groupedByName.values());
+};
 
 function NamesPanel({
   names,
@@ -14,9 +51,19 @@ function NamesPanel({
   disabled,
 }) {
   const { settings } = useWheelSettings();
-  const [editingIdx, setEditingIdx] = useState(null);
+  const [editingKey, setEditingKey] = useState(null);
   const [undoList, setUndoList] = useState(null);
   const [undoVisible, setUndoVisible] = useState(false);
+  const clusterNames = Boolean(settings?.clusterNames);
+  const showClusterCountControls = Boolean(settings?.showClusterCountControls);
+
+  const nameRows = useMemo(
+    () => buildNameRows(names, clusterNames),
+    [names, clusterNames],
+  );
+
+  const shouldShowCountControls = (count) =>
+    Boolean(clusterNames && showClusterCountControls && count > 1);
 
   const handlePaste = (e) => {
     const text = e.clipboardData?.getData('text');
@@ -38,6 +85,55 @@ function NamesPanel({
     // Append all pasted names as separate entries
     setNames([...names, ...lines]);
     setInput("");
+  };
+
+  const handleRemoveName = (nameToRemove) => {
+    const normalizedTarget = normalizeName(nameToRemove);
+    setNames((previous) =>
+      previous.filter((entry) => normalizeName(entry) !== normalizedTarget),
+    );
+  };
+
+  const handleRenameRow = (row, nextName) => {
+    const normalizedTarget = normalizeName(row.name);
+    setNames((previous) =>
+      previous.map((entry) =>
+        normalizeName(entry) === normalizedTarget ? nextName : entry,
+      ),
+    );
+    setEditingKey(null);
+  };
+
+  const handleSetRowCount = (row, nextCount) => {
+    const targetCount = Math.max(1, Number(nextCount) || 1);
+    const normalizedTarget = normalizeName(row.name);
+
+    setNames((previous) => {
+      const matchingIndexes = [];
+      previous.forEach((entry, idx) => {
+        if (normalizeName(entry) === normalizedTarget) {
+          matchingIndexes.push(idx);
+        }
+      });
+
+      const currentCount = matchingIndexes.length;
+      if (currentCount === 0 || currentCount === targetCount) {
+        return previous;
+      }
+
+      if (targetCount > currentCount) {
+        return [...previous, ...Array.from({ length: targetCount - currentCount }, () => row.name)];
+      }
+
+      let removalsLeft = currentCount - targetCount;
+      const next = [...previous];
+      for (let idx = next.length - 1; idx >= 0 && removalsLeft > 0; idx -= 1) {
+        if (normalizeName(next[idx]) !== normalizedTarget) continue;
+        next.splice(idx, 1);
+        removalsLeft -= 1;
+      }
+      return next;
+    });
   };
 
   const handleClearOrUndo = () => {
@@ -84,25 +180,25 @@ function NamesPanel({
       </form>
       <div className="names-scroll-area">
         <ul style={{ listStyle: 'none', padding: 0 }}>
-          {names.map((name, idx) => (
+          {nameRows.map((row) => (
             <NameItem
-              key={idx}
-              name={name}
+              key={row.key}
+              name={row.name}
+              count={row.count}
               disabled={disabled}
-              isEditing={editingIdx === idx}
-              onEdit={newName => {
-                const updated = [...names];
-                updated[idx] = newName;
-                setNames(updated);
-                setEditingIdx(null);
-              }}
-              onRemove={() => setNames(names.filter((_, i) => i !== idx))}
-              onStartEdit={() => setEditingIdx(idx)}
-              onCancel={() => setEditingIdx(null)}
+              isEditing={editingKey === row.key}
+              onEdit={(newName) => handleRenameRow(row, newName)}
+              onRemove={() => handleRemoveName(row.name)}
+              onStartEdit={() => setEditingKey(row.key)}
+              onCancel={() => setEditingKey(null)}
+              showCountControls={shouldShowCountControls(row.count)}
+              onIncreaseCount={() => handleSetRowCount(row, row.count + 1)}
+              onDecreaseCount={() => handleSetRowCount(row, row.count - 1)}
+              onSetCount={(nextCount) => handleSetRowCount(row, nextCount)}
               showQuagganEmojis={Boolean(settings?.showQuagganEmojis)}
-              emojiSeed={getNameEmojiSeed ? getNameEmojiSeed(name, idx) : `${name}-${idx}`}
-              nameIconSrc={getNameIconSrc ? getNameIconSrc(name, idx) : ""}
-              onRerollEmoji={() => onRerollNameEmoji?.(name, idx)}
+              emojiSeed={getNameEmojiSeed ? getNameEmojiSeed(row.name, row.firstIndex) : `${row.name}-${row.firstIndex}`}
+              nameIconSrc={getNameIconSrc ? getNameIconSrc(row.name, row.firstIndex) : ""}
+              onRerollEmoji={() => onRerollNameEmoji?.(row.name, row.firstIndex)}
             />
           ))}
         </ul>
@@ -123,24 +219,34 @@ function NamesPanel({
 
 function NameItem({
   name,
+  count,
   isEditing,
   onEdit,
   onRemove,
   onStartEdit,
   onCancel,
   disabled,
+  showCountControls,
+  onIncreaseCount,
+  onDecreaseCount,
+  onSetCount,
   showQuagganEmojis,
   emojiSeed,
   nameIconSrc,
   onRerollEmoji,
 }) {
   const [editValue, setEditValue] = useState(name);
+  const [countInput, setCountInput] = useState(String(count || 1));
   const inputRef = React.useRef(null);
   const rowRef = React.useRef(null);
   // Reset edit value if name changes or edit mode toggles
   React.useEffect(() => {
     setEditValue(name);
   }, [name, isEditing]);
+
+  React.useEffect(() => {
+    setCountInput(String(count || 1));
+  }, [count]);
 
   // Click-away detection
   React.useEffect(() => {
@@ -155,9 +261,37 @@ function NameItem({
   }, [isEditing, onCancel]);
 
   const shouldShowQuagganEmoji = showQuagganEmojis && !nameIconSrc;
+  const displayName = count > 1 && !showCountControls ? `${name} (${count})` : name;
+
+  const EditIcon = () => (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="name-action-icon">
+      <path d="M3 17.25V21h3.75L18.81 8.94l-3.75-3.75L3 17.25zm2.92 2.83H5v-.92l9.06-9.06.92.92L5.92 20.08zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+    </svg>
+  );
+
+  const RemoveIcon = () => (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="name-action-icon">
+      <path d="M18.3 5.71 12 12l6.3 6.29-1.41 1.41L10.59 13.4 4.71 19.3 3.3 17.89 9.18 12 3.3 6.12 4.71 4.7l5.88 5.89 5.89-5.88z" />
+    </svg>
+  );
+
+  const handleCountInputCommit = () => {
+    const nextCount = Math.max(1, Number(countInput) || 1);
+    onSetCount(nextCount);
+  };
 
   return (
-    <li ref={rowRef} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+    <li
+      ref={rowRef}
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        marginBottom: 8,
+        gap: 8,
+        width: '100%',
+        minWidth: 0,
+      }}
+    >
       {isEditing ? (
         <>
           <input
@@ -178,16 +312,30 @@ function NameItem({
             }}
             disabled={disabled}
           />
-          <button className="names-btn primary" disabled={disabled} onClick={() => {
-            if (editValue.trim()) {
-              onEdit(editValue.trim());
-            }
-          }}>Save</button>
+          <button
+            className="names-btn primary"
+            disabled={disabled}
+            onClick={() => {
+              if (editValue.trim()) {
+                onEdit(editValue.trim());
+              }
+            }}
+          >
+            Save
+          </button>
           <button className="names-btn secondary" disabled={disabled} onClick={onCancel} style={{ marginLeft: 4 }}>Cancel</button>
         </>
       ) : (
         <>
-          <span className="name-item-text">
+          <span
+            className="name-item-text"
+            style={{
+              flex: '1 1 auto',
+              minWidth: 0,
+              maxWidth: 'none',
+              paddingRight: 0,
+            }}
+          >
             {nameIconSrc ? (
               <img src={nameIconSrc} alt={`${name} icon`} className="name-item-custom-icon" />
             ) : shouldShowQuagganEmoji ? (
@@ -208,11 +356,106 @@ function NameItem({
                 />
               </button>
             ) : null}
-            <span className="name-item-value">{name}</span>
+            <span className="name-item-value">{displayName}</span>
           </span>
-          <div className="name-item-actions">
-            <button className="names-btn secondary" onClick={onStartEdit} disabled={disabled}>Edit</button>
-            <button className="names-btn secondary" onClick={onRemove} disabled={disabled}>Remove</button>
+          <div
+            className="name-item-actions"
+            style={{
+              position: 'static',
+              transform: 'none',
+              top: 'auto',
+              right: 'auto',
+              marginLeft: 'auto',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              gap: 4,
+              flexWrap: 'nowrap',
+              flex: '0 0 auto',
+            }}
+          >
+            {showCountControls ? (
+              <div
+                className="name-count-controls"
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 2,
+                  padding: '1px 2px',
+                  borderRadius: 999,
+                  background: 'rgba(4, 18, 38, 0.72)',
+                  border: '1px solid rgba(80, 180, 255, 0.18)',
+                }}
+              >
+                <button
+                  type="button"
+                  className="names-btn secondary"
+                  onClick={onDecreaseCount}
+                  disabled={disabled || count <= 1}
+                  title="Decrease entries"
+                  aria-label="Decrease entries"
+                  style={{ width: 22, minWidth: 22, padding: 0, fontSize: 12, lineHeight: 1.2 }}
+                >
+                  −
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  value={countInput}
+                  onChange={(event) => setCountInput(event.target.value)}
+                  onBlur={handleCountInputCommit}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    handleCountInputCommit();
+                  }}
+                  className="login-input"
+                  style={{
+                    width: 36,
+                    minWidth: 36,
+                    padding: '4px 3px',
+                    textAlign: 'center',
+                    marginBottom: 0,
+                    fontSize: 13,
+                  }}
+                  disabled={disabled}
+                  title="Set number of entries"
+                />
+                <button
+                  type="button"
+                  className="names-btn secondary"
+                  onClick={onIncreaseCount}
+                  disabled={disabled}
+                  title="Increase entries"
+                  aria-label="Increase entries"
+                  style={{ width: 22, minWidth: 22, padding: 0, fontSize: 12, lineHeight: 1.2 }}
+                >
+                  +
+                </button>
+              </div>
+            ) : null}
+            <button
+              type="button"
+              className="names-btn secondary icon-btn"
+              onClick={onStartEdit}
+              disabled={disabled}
+              title="Edit name"
+              aria-label="Edit name"
+              style={{ width: 28, minWidth: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <EditIcon />
+            </button>
+            <button
+              type="button"
+              className="names-btn secondary icon-btn"
+              onClick={onRemove}
+              disabled={disabled}
+              title="Remove name"
+              aria-label="Remove name"
+              style={{ width: 28, minWidth: 28, padding: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+            >
+              <RemoveIcon />
+            </button>
           </div>
         </>
       )}
