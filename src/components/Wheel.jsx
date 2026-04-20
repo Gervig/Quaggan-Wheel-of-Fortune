@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useState, useRef, useCallback, useMemo } from "react";
 import { fitText } from "../utils/textFitUtils";
 import { useWheelSettings } from "../context/WheelSettingsContext";
 import { getNormalizedSpinProgress } from "../config/wheelConfig";
@@ -17,6 +17,56 @@ function Wheel({
   showWinnerMenu,
   muted,
 }) {
+  const normalizeName = (value) => String(value || "").trim().toLowerCase();
+
+  const buildWheelEntries = useCallback((inputNames, clusterNames) => {
+    const safeNames = Array.isArray(inputNames) ? inputNames : [];
+    if (!safeNames.length) return [];
+
+    if (!clusterNames) {
+      const sliceSpan = 360 / safeNames.length;
+      return safeNames.map((name, index) => ({
+        id: `slice-${index}-${normalizeName(name)}`,
+        name,
+        count: 1,
+        sourceIndexes: [index],
+        angleStart: index * sliceSpan,
+        angleSpan: sliceSpan,
+      }));
+    }
+
+    const grouped = new Map();
+    safeNames.forEach((name, index) => {
+      const normalized = normalizeName(name);
+      const existing = grouped.get(normalized);
+
+      if (!existing) {
+        grouped.set(normalized, {
+          id: `cluster-${index}-${normalized}`,
+          name,
+          count: 1,
+          sourceIndexes: [index],
+        });
+        return;
+      }
+
+      existing.count += 1;
+      existing.sourceIndexes.push(index);
+    });
+
+    let currentStart = 0;
+    return Array.from(grouped.values()).map((entry) => {
+      const angleSpan = (entry.count / safeNames.length) * 360;
+      const withAngles = {
+        ...entry,
+        angleStart: currentStart,
+        angleSpan,
+      };
+      currentStart += angleSpan;
+      return withAngles;
+    });
+  }, []);
+
   const getSliceOffset = (sliceAngle, edgeBiasEnabled) => {
     const edgeInset = sliceAngle * 0.075;
     const safeSpan = sliceAngle - edgeInset * 2;
@@ -34,6 +84,11 @@ function Wheel({
       : sliceAngle - edgeInset - distanceFromEdge;
   };
 
+  const { settings } = useWheelSettings();
+  const wheelEntries = useMemo(
+    () => buildWheelEntries(names, Boolean(settings?.clusterNames)),
+    [buildWheelEntries, names, settings?.clusterNames],
+  );
   const [rotation, setRotation] = useState(0);
   const rotationRef = useRef(0);
   const animationRef = useRef();
@@ -65,44 +120,66 @@ function Wheel({
 
   const getWinningIndex = useCallback(
     (rot) => {
-      if (names.length === 0) return -1;
+      if (wheelEntries.length === 0) return -1;
       const normalized = (360 - (rot % 360) + 90) % 360;
-      const sliceAngle = 360 / names.length;
-      return Math.floor(normalized / sliceAngle) % names.length;
+      return wheelEntries.findIndex((entry, index) => {
+        const start = entry.angleStart;
+        const end = entry.angleStart + entry.angleSpan;
+        if (index === wheelEntries.length - 1) {
+          return normalized >= start && normalized <= end;
+        }
+        return normalized >= start && normalized < end;
+      });
     },
-    [names.length],
+    [wheelEntries],
   );
 
   // Idle spin when not spinning and winner menu is not up
   useEffect(() => {
-    if (spinning || names.length === 0 || showWinnerMenu) return;
+    if (spinning || wheelEntries.length === 0 || showWinnerMenu) return;
     const interval = setInterval(() => setRotation((r) => r + 0.5), 20);
     return () => clearInterval(interval);
-  }, [spinning, names.length, showWinnerMenu]);
+  }, [spinning, wheelEntries.length, showWinnerMenu]);
 
   // Spinning animation logic
-  const { settings } = useWheelSettings();
-
   useEffect(() => {
-    if (!spinning || names.length === 0) return;
+    if (!spinning || wheelEntries.length === 0) return;
 
     const spins =
       spinning && typeof spinning.spins === "number"
         ? spinning.spins
         : settings.minSpins;
 
-    let winner = Math.floor(Math.random() * names.length);
-    if (typeof winnerIndex === "number" && winnerIndex >= 0)
-      winner = winnerIndex;
-    else if (setWinnerIndex) setWinnerIndex(winner);
+    let winnerEntryIndex = 0;
+    let winnerRawIndex = 0;
 
-    const sliceAngle = 360 / names.length;
+    if (typeof winnerIndex === "number" && winnerIndex >= 0) {
+      const matchedEntryIndex = wheelEntries.findIndex((entry) =>
+        entry.sourceIndexes.includes(winnerIndex),
+      );
+      winnerEntryIndex = matchedEntryIndex >= 0 ? matchedEntryIndex : 0;
+      winnerRawIndex = winnerIndex;
+    } else {
+      const rawRandomIndex = Math.floor(Math.random() * names.length);
+      const matchedEntryIndex = wheelEntries.findIndex((entry) =>
+        entry.sourceIndexes.includes(rawRandomIndex),
+      );
+      winnerEntryIndex = matchedEntryIndex >= 0 ? matchedEntryIndex : 0;
+      const winnerEntry = wheelEntries[winnerEntryIndex];
+      winnerRawIndex = winnerEntry.sourceIndexes[
+        Math.floor(Math.random() * winnerEntry.sourceIndexes.length)
+      ];
+      if (setWinnerIndex) setWinnerIndex(winnerRawIndex);
+    }
+
+    const winnerEntry = wheelEntries[winnerEntryIndex];
+    const sliceAngle = winnerEntry.angleSpan;
     const startRotation = rotationRef.current;
     const startNorm = ((startRotation % 360) + 360) % 360;
-    const sliceStart = 360 - (winner * sliceAngle - 90);
 
     const randomOffset = getSliceOffset(sliceAngle, settings.edgeBias);
-    const winnerAngle = sliceStart - randomOffset;
+    const winnerNormalizedAngle = winnerEntry.angleStart + randomOffset;
+    const winnerAngle = ((450 - winnerNormalizedAngle) % 360 + 360) % 360;
 
     let delta = winnerAngle - startNorm;
     if (delta < 0) delta += 360;
@@ -154,7 +231,13 @@ function Wheel({
         rotationRef.current = targetRotation;
 
         winnerTimeoutRef.current = setTimeout(() => {
-          if (onSpinEndRef.current) onSpinEndRef.current(winner);
+          if (onSpinEndRef.current) {
+            onSpinEndRef.current({
+              entryIndex: winnerEntryIndex,
+              rawIndex: winnerRawIndex,
+              name: winnerEntry.name,
+            });
+          }
         }, settings.winnerDelayMs);
       }
     }
@@ -168,17 +251,23 @@ function Wheel({
     // Avoid depending directly on onSpinEnd to prevent restarts on parent re-renders
     // Settings are read at spin start; changes mid-spin should not restart the animation
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spinning, getWinningIndex, names.length, setWinnerIndex, winnerIndex]);
+  }, [spinning, getWinningIndex, names.length, setWinnerIndex, winnerIndex, settings, wheelEntries]);
 
   useEffect(() => {
     setRotation(0);
     rotationRef.current = 0;
-  }, [names.length]);
+  }, [wheelEntries.length, settings?.clusterNames]);
 
   const currentWinningIndex = getWinningIndex(rotation);
+  const currentWinningEntry = currentWinningIndex >= 0 ? wheelEntries[currentWinningIndex] : null;
+  const currentWinningLabel = currentWinningEntry
+    ? (currentWinningEntry.count > 1
+      ? `${currentWinningEntry.name} (${currentWinningEntry.count})`
+      : currentWinningEntry.name)
+    : "";
 
   const { display: winnerDisplay, fontSize: winnerFontSize } = fitText({
-    text: names[currentWinningIndex],
+    text: currentWinningLabel,
     maxFontSize: 28,
     minFontSize: 14,
     maxWidth: 180,
@@ -299,21 +388,25 @@ function Wheel({
           style={{ filter: "drop-shadow(0 0 8px rgba(0, 180, 255, 0.9))" }}
         />
 
-        {names.length > 0 ? (
+        {wheelEntries.length > 0 ? (
           <g
             style={{
               transform: `rotate(${rotation}deg)`,
               transformOrigin: "300px 300px",
             }}
           >
-            {names.map((name, idx) => {
-              const sliceAngle = 360 / names.length;
-              const angle = sliceAngle * idx;
-              const radians = ((angle + sliceAngle / 2 - 90) * Math.PI) / 180;
+            {wheelEntries.map((entry, idx) => {
+              const displayName = entry.count > 1
+                ? `${entry.name} (${entry.count})`
+                : entry.name;
+              const angle = entry.angleStart;
+              const sliceAngle = entry.angleSpan;
+              const centerAngle = angle + sliceAngle / 2;
+              const radians = ((centerAngle - 90) * Math.PI) / 180;
               const textRadius = 135;
               const x = 300 + textRadius * Math.cos(radians);
               const y = 300 + textRadius * Math.sin(radians);
-              const radialAngle = angle + sliceAngle / 2 - 90;
+              const radialAngle = centerAngle - 90;
               const normalizedScreenTextAngle =
                 ((radialAngle + rotation) % 360 + 360) % 360;
               const shouldFlipText =
@@ -321,13 +414,16 @@ function Wheel({
                 normalizedScreenTextAngle < 270;
               const textRotation = radialAngle + (shouldFlipText ? 180 : 0);
               const isWinner = idx === currentWinningIndex;
-              const iconSrc = getNameIconSrc ? getNameIconSrc(name, idx) : "";
+              const firstSourceIndex = entry.sourceIndexes[0] ?? idx;
+              const iconSrc = getNameIconSrc ? getNameIconSrc(entry.name, firstSourceIndex) : "";
               const emojiSrc = iconSrc
                 ? iconSrc
                 : settings.showQuagganEmojis
                   ? pickQuagganEmoji({
                       type: "all",
-                      seed: getNameEmojiSeed ? getNameEmojiSeed(name, idx) : `${name}-${idx}`,
+                      seed: getNameEmojiSeed
+                        ? getNameEmojiSeed(entry.name, firstSourceIndex)
+                        : `${entry.name}-${firstSourceIndex}`,
                     })
                   : "";
               const emojiRadius = 190;
@@ -335,13 +431,13 @@ function Wheel({
               const emojiX = 300 + emojiRadius * Math.cos(radians);
               const emojiY = 300 + emojiRadius * Math.sin(radians);
               const { fontSize: sliceFontSize, lines } = getSliceTextProps(
-                name,
+                displayName,
                 sliceAngle,
                 textRadius,
               );
 
               return (
-                <g key={name}>
+                <g key={entry.id}>
                   {isWinner && (
                     <path
                       d={`M300,300 L${300 + 240 * Math.cos(((angle - 90) * Math.PI) / 180)},${300 + 240 * Math.sin(((angle - 90) * Math.PI) / 180)} A240,240 0 ${sliceAngle > 180 ? 1 : 0},1 ${300 + 240 * Math.cos(((angle + sliceAngle - 90) * Math.PI) / 180)},${300 + 240 * Math.sin(((angle + sliceAngle - 90) * Math.PI) / 180)} Z`}
@@ -409,7 +505,7 @@ function Wheel({
       </svg>
 
       {/* Winner label */}
-      {names.length > 0 && !spinning && !showWinnerMenu && (
+      {wheelEntries.length > 0 && !spinning && !showWinnerMenu && (
         <div
           style={{
             position: "absolute",

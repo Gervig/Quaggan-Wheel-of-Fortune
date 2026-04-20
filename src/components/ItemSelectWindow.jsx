@@ -412,10 +412,28 @@ export default function ItemSelectWindow({
                           className="login-input"
                           value={itemPageSize}
                           onChange={(event) => setItemPageSize(Number(event.target.value) || DEFAULT_ITEM_PAGE_SIZE)}
-                          style={{ width: 92, padding: "6px 8px", marginBottom: 0 }}
+                          style={{
+                            width: 92,
+                            padding: "6px 8px",
+                            marginBottom: 0,
+                            color: "#dff8ff",
+                            background: "linear-gradient(180deg, rgba(8, 26, 56, 0.95), rgba(4, 16, 38, 0.96))",
+                            border: "1px solid rgba(80, 180, 255, 0.42)",
+                            boxShadow: "inset 0 0 0 1px rgba(80, 180, 255, 0.12)",
+                            colorScheme: "dark",
+                          }}
                         >
                           {ITEM_PAGE_SIZE_OPTIONS.map((size) => (
-                            <option key={size} value={size}>{size}</option>
+                            <option
+                              key={size}
+                              value={size}
+                              style={{
+                                color: "#dff8ff",
+                                backgroundColor: "#061a36",
+                              }}
+                            >
+                              {size}
+                            </option>
                           ))}
                         </select>
                       </label>

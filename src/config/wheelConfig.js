@@ -22,6 +22,8 @@ export const DEFAULTS = {
   decelerationCoefficient: 3,
   edgeBias: false,
   showQuagganEmojis: true,
+  clusterNames: true,
+  showClusterCountControls: true,
   winnerDelayMs: 0,     // pause before winner menu opens
   spinSoundMuteDurationMs: 2000,
 };
@@ -58,6 +60,10 @@ export const sanitizeSettings = (s) => {
   );
   const edgeBias = Boolean(s?.edgeBias ?? d.edgeBias);
   const showQuagganEmojis = Boolean(s?.showQuagganEmojis ?? d.showQuagganEmojis);
+  const clusterNames = Boolean(s?.clusterNames ?? d.clusterNames);
+  const showClusterCountControls = Boolean(
+    s?.showClusterCountControls ?? d.showClusterCountControls,
+  );
   const winnerDelayMs = clamp(s?.winnerDelayMs ?? d.winnerDelayMs, b.winnerDelay.min, b.winnerDelay.max);
   const maxSpinSoundMuteDurationMs = getMaxSpinSoundMuteDurationMs({ maxDurationMs });
   const spinSoundMuteDurationMs = clamp(
@@ -74,6 +80,8 @@ export const sanitizeSettings = (s) => {
     decelerationCoefficient,
     edgeBias,
     showQuagganEmojis,
+    clusterNames,
+    showClusterCountControls,
     winnerDelayMs,
     spinSoundMuteDurationMs,
   };

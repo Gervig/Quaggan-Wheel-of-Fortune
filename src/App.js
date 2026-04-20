@@ -307,21 +307,31 @@ function AppContent() {
     setWinnerNameRemovedFromList(false);
   };
 
-  const handleSpinEnd = (winner) => {
-    const winningName = names[winner] ?? "";
+  const handleSpinEnd = (result) => {
+    const winner = typeof result === "number" ? result : result?.rawIndex;
+    const fallbackName = typeof result === "object" ? result?.name : "";
+    const normalizedWinnerIndex =
+      typeof winner === "number" && winner >= 0 ? winner : -1;
+    const winningName =
+      normalizedWinnerIndex >= 0
+        ? names[normalizedWinnerIndex] ?? fallbackName ?? ""
+        : fallbackName ?? "";
     const frozenNames = [...names];
     const frozenEmojiSeeds = frozenNames.map((name, index) =>
       getNameEmojiSeed(name, index),
     );
-    setWinnerIndex(winner);
+    setWinnerIndex(normalizedWinnerIndex >= 0 ? normalizedWinnerIndex : null);
     setWinnerSnapshot({
       name: winningName,
       iconSrc: getNameIconSrc(winningName),
-      emojiSeed: getNameEmojiSeed(winningName, winner),
+      emojiSeed:
+        normalizedWinnerIndex >= 0
+          ? getNameEmojiSeed(winningName, normalizedWinnerIndex)
+          : "",
     });
     setPublishWheelSnapshot({
       names: frozenNames,
-      winnerIndex: winner,
+      winnerIndex: normalizedWinnerIndex,
       nameEmojiSeeds: frozenEmojiSeeds,
     });
     setWinnerNameRemovedFromList(false);

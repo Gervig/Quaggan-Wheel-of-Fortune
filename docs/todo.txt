@@ -1,3 +1,2 @@
 1) allow winners to not have an item selected
 2) fix identical name on namelist bug
-3) add styling to items per page in itemselectwindow

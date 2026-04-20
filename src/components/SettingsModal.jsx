@@ -37,6 +37,16 @@ const TOGGLE_FIELDS = [
     label: "Show Quaggan Emojis",
     helperText: "Render random quaggan emoji icons next to names and on the wheel.",
   },
+  {
+    key: "clusterNames",
+    label: "Cluster Names",
+    helperText: "Combine identical names into one weighted wheel slice and one row in the names panel.",
+  },
+  {
+    key: "showClusterCountControls",
+    label: "Show Cluster Count Controls",
+    helperText: "Show +/- and quantity input for clustered name counts in the names panel.",
+  },
 ];
 
 export default function SettingsModal({ visible, onClose }) {
