@@ -179,7 +179,8 @@ function PublishWheelSnapshot({
           const displayLabel = entry.label || entry.name || "";
           const iconLookupName = entry.iconLookupName || entry.name || "";
           const radians = ((angle + sliceAngle / 2 - 90) * Math.PI) / 180;
-          const textRadius = 135;
+          const showClusterCount = Number(entry.count) > 1;
+          const textRadius = showClusterCount ? 122 : 135;
           const x = 300 + textRadius * Math.cos(radians);
           const y = 300 + textRadius * Math.sin(radians);
           const radialAngle = angle + sliceAngle / 2 - 90;
@@ -198,7 +199,7 @@ function PublishWheelSnapshot({
                   seed: entry.emojiSeed || nameEmojiSeeds[idx] || `${displayLabel}-${idx}`,
                 })
               : "";
-          const emojiRadius = 190;
+          const emojiRadius = showClusterCount ? 204 : 190;
           const emojiSize = 40;
           const emojiX = 300 + emojiRadius * Math.cos(radians);
           const emojiY = 300 + emojiRadius * Math.sin(radians);
@@ -260,6 +261,17 @@ function PublishWheelSnapshot({
                     {line}
                   </tspan>
                 ))}
+                {showClusterCount ? (
+                  <tspan
+                    x={x}
+                    dy={lines.length ? Math.max(8, Math.min(14, sliceFontSize * 0.58)) : 0}
+                    fill={isWinner ? "#9af7ff" : "rgba(205, 238, 255, 0.95)"}
+                    fontSize={Math.max(10, Math.min(14, sliceFontSize * 0.68))}
+                    style={{ fontWeight: 800 }}
+                  >
+                    x{entry.count}
+                  </tspan>
+                ) : null}
               </text>
             </g>
           );

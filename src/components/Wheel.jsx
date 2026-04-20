@@ -237,9 +237,7 @@ function Wheel({
               return {
                 id: entry.id,
                 name: entry.name,
-                label: entry.count > 1
-                  ? `${entry.name} (${entry.count})`
-                  : entry.name,
+                label: entry.name,
                 count: entry.count,
                 angleStart: entry.angleStart,
                 angleSpan: entry.angleSpan,
@@ -282,7 +280,7 @@ function Wheel({
   const currentWinningEntry = currentWinningIndex >= 0 ? wheelEntries[currentWinningIndex] : null;
   const currentWinningLabel = currentWinningEntry
     ? (currentWinningEntry.count > 1
-      ? `${currentWinningEntry.name} (${currentWinningEntry.count})`
+      ? `${currentWinningEntry.name} x${currentWinningEntry.count}`
       : currentWinningEntry.name)
     : "";
 
@@ -416,14 +414,13 @@ function Wheel({
             }}
           >
             {wheelEntries.map((entry, idx) => {
-              const displayName = entry.count > 1
-                ? `${entry.name} (${entry.count})`
-                : entry.name;
+              const displayName = entry.name;
               const angle = entry.angleStart;
               const sliceAngle = entry.angleSpan;
               const centerAngle = angle + sliceAngle / 2;
               const radians = ((centerAngle - 90) * Math.PI) / 180;
-              const textRadius = 135;
+              const showClusterCount = entry.count > 1;
+              const textRadius = showClusterCount ? 122 : 135;
               const x = 300 + textRadius * Math.cos(radians);
               const y = 300 + textRadius * Math.sin(radians);
               const radialAngle = centerAngle - 90;
@@ -446,7 +443,7 @@ function Wheel({
                         : `${entry.name}-${firstSourceIndex}`,
                     })
                   : "";
-              const emojiRadius = 190;
+              const emojiRadius = showClusterCount ? 204 : 190;
               const emojiSize = 40;
               const emojiX = 300 + emojiRadius * Math.cos(radians);
               const emojiY = 300 + emojiRadius * Math.sin(radians);
@@ -505,6 +502,17 @@ function Wheel({
                         {line}
                       </tspan>
                     ))}
+                    {showClusterCount ? (
+                      <tspan
+                        x={x}
+                        dy={lines.length ? Math.max(8, Math.min(14, sliceFontSize * 0.58)) : 0}
+                        fill={isWinner ? "#9af7ff" : "rgba(205, 238, 255, 0.95)"}
+                        fontSize={Math.max(10, Math.min(14, sliceFontSize * 0.68))}
+                        style={{ fontWeight: 800 }}
+                      >
+                        x{entry.count}
+                      </tspan>
+                    ) : null}
                   </text>
                 </g>
               );
