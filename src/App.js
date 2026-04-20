@@ -95,6 +95,8 @@ function AppContent() {
     emojiSeed: "",
   });
   const [publishWheelSnapshot, setPublishWheelSnapshot] = useState({
+    entries: [],
+    winnerEntryIndex: -1,
     names: [],
     winnerIndex: -1,
     nameEmojiSeeds: [],
@@ -210,7 +212,13 @@ function AppContent() {
     setInput("");
     setWinnerIndex(null);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
-    setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
+    setPublishWheelSnapshot({
+      entries: [],
+      winnerEntryIndex: -1,
+      names: [],
+      winnerIndex: -1,
+      nameEmojiSeeds: [],
+    });
     setShowWinnerMenu(false);
     setWinnerNameRemovedFromList(false);
     setWinners([]);
@@ -302,7 +310,13 @@ function AppContent() {
     setSpinning({ spins, duration });
     setWinnerIndex(null);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
-    setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
+    setPublishWheelSnapshot({
+      entries: [],
+      winnerEntryIndex: -1,
+      names: [],
+      winnerIndex: -1,
+      nameEmojiSeeds: [],
+    });
     setShowWinnerMenu(false);
     setWinnerNameRemovedFromList(false);
   };
@@ -320,6 +334,13 @@ function AppContent() {
     const frozenEmojiSeeds = frozenNames.map((name, index) =>
       getNameEmojiSeed(name, index),
     );
+    const publishEntries = Array.isArray(result?.publishEntries)
+      ? result.publishEntries
+      : [];
+    const winnerEntryIndex =
+      typeof result?.winnerEntryIndex === "number" && result.winnerEntryIndex >= 0
+        ? result.winnerEntryIndex
+        : -1;
     setWinnerIndex(normalizedWinnerIndex >= 0 ? normalizedWinnerIndex : null);
     setWinnerSnapshot({
       name: winningName,
@@ -330,6 +351,8 @@ function AppContent() {
           : "",
     });
     setPublishWheelSnapshot({
+      entries: publishEntries,
+      winnerEntryIndex,
       names: frozenNames,
       winnerIndex: normalizedWinnerIndex,
       nameEmojiSeeds: frozenEmojiSeeds,
@@ -344,11 +367,20 @@ function AppContent() {
     setWinnerIndex(null);
     setWinnerNameRemovedFromList(false);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
-    setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
+    setPublishWheelSnapshot({
+      entries: [],
+      winnerEntryIndex: -1,
+      names: [],
+      winnerIndex: -1,
+      nameEmojiSeeds: [],
+    });
   };
 
   const handleOpenPublishWindow = () => {
-    if (!currentWinnerName || !publishWheelSnapshot.names.length) return;
+    const hasEntries = Array.isArray(publishWheelSnapshot.entries)
+      ? publishWheelSnapshot.entries.length > 0
+      : false;
+    if (!currentWinnerName || (!hasEntries && !publishWheelSnapshot.names.length)) return;
     setShowPublishWindow(true);
   };
 
@@ -602,7 +634,13 @@ function AppContent() {
     setWinnerIndex(null);
     setWinnerNameRemovedFromList(false);
     setWinnerSnapshot({ name: "", iconSrc: "", emojiSeed: "" });
-    setPublishWheelSnapshot({ names: [], winnerIndex: -1, nameEmojiSeeds: [] });
+    setPublishWheelSnapshot({
+      entries: [],
+      winnerEntryIndex: -1,
+      names: [],
+      winnerIndex: -1,
+      nameEmojiSeeds: [],
+    });
     setTimeout(() => {
       // Pass empty object — Wheel will use settings context for defaults
       handleSpin({});

@@ -232,10 +232,30 @@ function Wheel({
 
         winnerTimeoutRef.current = setTimeout(() => {
           if (onSpinEndRef.current) {
+            const publishEntries = wheelEntries.map((entry, index) => {
+              const firstSourceIndex = entry.sourceIndexes[0] ?? index;
+              return {
+                id: entry.id,
+                name: entry.name,
+                label: entry.count > 1
+                  ? `${entry.name} (${entry.count})`
+                  : entry.name,
+                count: entry.count,
+                angleStart: entry.angleStart,
+                angleSpan: entry.angleSpan,
+                iconLookupName: entry.name,
+                emojiSeed: getNameEmojiSeed
+                  ? getNameEmojiSeed(entry.name, firstSourceIndex)
+                  : `${entry.name}-${firstSourceIndex}`,
+              };
+            });
+
             onSpinEndRef.current({
               entryIndex: winnerEntryIndex,
               rawIndex: winnerRawIndex,
               name: winnerEntry.name,
+              winnerEntryIndex,
+              publishEntries,
             });
           }
         }, settings.winnerDelayMs);
