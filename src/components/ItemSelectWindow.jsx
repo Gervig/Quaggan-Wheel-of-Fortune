@@ -21,26 +21,6 @@ const DEFAULT_ITEM_PAGE_SIZE = 120;
 
 const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial"]);
 
-function mergeItems(existingItems, incomingItems) {
-  const merged = new Map();
-
-  existingItems.forEach((item) => {
-    if (!item || item.id == null) return;
-    merged.set(String(item.id), item);
-  });
-
-  incomingItems.forEach((item) => {
-    if (!item || item.id == null) return;
-    const key = String(item.id);
-    const previous = merged.get(key) || {};
-    merged.set(key, { ...previous, ...item });
-  });
-
-  return Array.from(merged.values()).sort((left, right) =>
-    String(left?.name || "").localeCompare(String(right?.name || "")),
-  );
-}
-
 function FilterChip({ label, value, onClick }) {
   const palette = value === 1
     ? {
