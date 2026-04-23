@@ -1,2 +1,6 @@
 1) allow winners to not have an item selected
 2) fix identical name on namelist bug
+3) load aliases for statistic page
+4) add submit giveaway window component
+    - handle alias (ignore)
+5) edit giveway, set participant to ignore alias
