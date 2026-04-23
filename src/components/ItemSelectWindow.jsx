@@ -1,6 +1,7 @@
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import facade from "../services/qwof/apiFacade";
+import { useItemSearch } from "../hooks/useItemSearch";
 import Spinner from "./Spinner.jsx";
 import AssignmentAmountModal from "./AssignmentAmountModal.jsx";
 import QuagganEmoji from "./QuagganEmoji.jsx";
@@ -85,10 +86,6 @@ export default function ItemSelectWindow({
   onSelectItem,
   onFinishSelection,
 }) {
-  const [items, setItems] = useState([]);
-  const [itemsLoading, setItemsLoading] = useState(false);
-  const [itemsLoaded, setItemsLoaded] = useState(false);
-  const [error, setError] = useState("");
   const [search, setSearch] = useState("");
   const [gw2Loading, setGw2Loading] = useState(false);
   const [gw2Message, setGw2Message] = useState("");
@@ -97,55 +94,38 @@ export default function ItemSelectWindow({
   const [hoveredItemId, setHoveredItemId] = useState(null);
   const [basketItems, setBasketItems] = useState([]);
   const [itemPageSize, setItemPageSize] = useState(DEFAULT_ITEM_PAGE_SIZE);
-  const [itemPage, setItemPage] = useState(1);
+  const [itemPage, setItemPage] = useState(0); // Server pagination is 0-indexed
   const deferredSearch = useDeferredValue(search);
   const isBasketMode = mode === "item" && selectionMode === "basket";
 
+  // Use the search hook for server-side pagination and debouncing
+  const {
+    items: searchedItems,
+    totalCount,
+    isLoading: isSearchLoading,
+    isFetching: isSearchFetching,
+    isError: isSearchError,
+    error: searchError,
+  } = useItemSearch({
+    search: mode === "item" ? deferredSearch : "", // Only search in item mode
+    type: "", // Could be enhanced with type filtering
+    page: mode === "item" ? itemPage : 0,
+    limit: itemPageSize,
+  });
+
+  // Reset state when visibility or mode changes
   useEffect(() => {
     if (!visible) return;
 
-    setError("");
-    setGw2Message("");
     setSearch("");
     setLabelFilters(DEFAULT_LABEL_FILTERS);
     setPendingQuantityItem(null);
     setHoveredItemId(null);
     setBasketItems([]);
     setItemPageSize(DEFAULT_ITEM_PAGE_SIZE);
-    setItemPage(1);
+    setItemPage(0);
+    setGw2Message("");
   }, [visible, mode]);
-
-  useEffect(() => {
-    if (!visible || mode !== "item" || itemsLoaded) return;
-
-    let cancelled = false;
-
-    const loadItems = async () => {
-      setItemsLoading(true);
-      setError("");
-
-      try {
-        const result = await facade.getItems();
-        if (cancelled) return;
-        setItems(Array.isArray(result) ? mergeItems([], result) : []);
-        setItemsLoaded(true);
-      } catch (err) {
-        if (cancelled) return;
-        const message = err?.fullError || err?.message || "Unknown error";
-        setError(`Failed to load items: ${message}`);
-      } finally {
-        if (!cancelled) {
-          setItemsLoading(false);
-        }
-      }
-    };
-
-    loadItems();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [visible, mode, itemsLoaded]);
 
   const normalizedSearch = deferredSearch.trim().toLowerCase();
 
@@ -158,30 +138,23 @@ export default function ItemSelectWindow({
     [participants, normalizedSearch],
   );
 
-  const filteredItems = useMemo(
-    () => filterItems(items, { labelFilters, searchTerm: normalizedSearch }),
-    [items, labelFilters, normalizedSearch],
-  );
+  // For item mode: apply label filters to server results
+  const filteredItems = useMemo(() => {
+    if (mode !== "item") return [];
+    
+    // Apply label filters to the server results
+    return filterItems(searchedItems, { labelFilters, searchTerm: "" });
+  }, [searchedItems, labelFilters, mode]);
 
-  const totalItemPages = useMemo(
-    () => Math.max(1, Math.ceil(filteredItems.length / itemPageSize)),
-    [filteredItems.length, itemPageSize],
-  );
+  // Pagination info (server-side pagination)
+  const totalItemPages = useMemo(() => {
+    return Math.max(1, Math.ceil(totalCount / itemPageSize));
+  }, [totalCount, itemPageSize]);
 
-  const pagedItems = useMemo(() => {
-    const start = (itemPage - 1) * itemPageSize;
-    return filteredItems.slice(start, start + itemPageSize);
-  }, [filteredItems, itemPage, itemPageSize]);
-
+  // Reset to first page when search or filters change
   useEffect(() => {
-    setItemPage(1);
-  }, [normalizedSearch, labelFilters, itemPageSize]);
-
-  useEffect(() => {
-    if (itemPage > totalItemPages) {
-      setItemPage(totalItemPages);
-    }
-  }, [itemPage, totalItemPages]);
+    setItemPage(0);
+  }, [normalizedSearch, labelFilters]);
 
   const handleToggleFilter = (key) => {
     setLabelFilters((previous) => toggleTriStateLabelFilter(previous, key));
@@ -195,14 +168,11 @@ export default function ItemSelectWindow({
     if (gw2Loading) return;
 
     setGw2Loading(true);
-    setError("");
     setGw2Message("");
 
     try {
       const result = await facade.searchGw2Items();
       const incomingItems = Array.isArray(result) ? result : [];
-      setItems((previous) => mergeItems(previous, incomingItems));
-      setItemsLoaded(true);
       setGw2Message(
         incomingItems.length
           ? `${incomingItems.length} new items synced from GW2`
@@ -210,7 +180,7 @@ export default function ItemSelectWindow({
       );
     } catch (err) {
       const message = err?.fullError || err?.message || "Unknown error";
-      setError(`Failed to sync GW2 items: ${message}`);
+      setGw2Message(`Failed to sync GW2 items: ${message}`);
     } finally {
       setGw2Loading(false);
     }
@@ -404,7 +374,7 @@ export default function ItemSelectWindow({
                   {filteredItems.length > 0 ? (
                     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10, marginTop: 12 }}>
                       <span className="login-help-text" style={{ marginTop: 0 }}>
-                        Showing {(itemPage - 1) * itemPageSize + 1}-{Math.min(itemPage * itemPageSize, filteredItems.length)} of {filteredItems.length}
+                        Showing {itemPage * itemPageSize + 1}-{Math.min((itemPage + 1) * itemPageSize, totalCount)} of {totalCount}
                       </span>
                       <label className="login-help-text" style={{ marginTop: 0, display: "inline-flex", alignItems: "center", gap: 6 }}>
                         Per page
@@ -440,42 +410,24 @@ export default function ItemSelectWindow({
                       <button
                         type="button"
                         className="names-btn secondary"
-                        onClick={() => setItemPage((previous) => Math.max(1, previous - 1))}
-                        disabled={itemPage <= 1}
+                        onClick={() => setItemPage((previous) => Math.max(0, previous - 1))}
+                        disabled={itemPage <= 0}
                       >
                         Previous
                       </button>
                       <span className="login-help-text" style={{ marginTop: 0 }}>
-                        Page {itemPage} / {totalItemPages}
+                        Page {itemPage + 1} / {totalItemPages}
                       </span>
                       <button
                         type="button"
                         className="names-btn secondary"
-                        onClick={() => setItemPage((previous) => Math.min(totalItemPages, previous + 1))}
-                        disabled={itemPage >= totalItemPages}
+                        onClick={() => setItemPage((previous) => Math.min(totalItemPages - 1, previous + 1))}
+                        disabled={itemPage >= totalItemPages - 1}
                       >
                         Next
                       </button>
                     </div>
                   ) : null}
-                </>
-              ) : null}
-
-              {error ? (
-                <>
-                  <div
-                    className="register-error"
-                    style={{
-                      marginTop: 12,
-                      padding: 10,
-                      borderRadius: 10,
-                      background: "rgba(120, 20, 20, 0.38)",
-                      whiteSpace: "pre-wrap",
-                    }}
-                  >
-                    {error}
-                  </div>
-                  <QuagganEmoji type="failure" />
                 </>
               ) : null}
             </div>
@@ -489,14 +441,31 @@ export default function ItemSelectWindow({
                 scrollbarColor: "rgba(64, 200, 255, 0.82) rgba(2, 10, 26, 0.92)",
               }}
             >
-              {itemsLoading || gw2Loading ? (
+              {isSearchLoading || gw2Loading ? (
                 <div style={{ paddingTop: 8 }}>
                   <Spinner size={86} />
                   <p className="login-help-text" style={{ textAlign: "center", marginTop: -6 }}>
-                    {itemsLoading ? "Loading items" : "Syncing GW2 items"}
+                    {isSearchLoading ? "Loading items" : "Syncing GW2 items"}
                   </p>
                 </div>
               ) : null}
+
+              {isSearchError && (
+                <>
+                  <div
+                    className="register-error"
+                    style={{
+                      padding: 10,
+                      borderRadius: 10,
+                      background: "rgba(120, 20, 20, 0.38)",
+                      whiteSpace: "pre-wrap",
+                    }}
+                  >
+                    {searchError?.message || "Failed to load items"}
+                  </div>
+                  <QuagganEmoji type="failure" />
+                </>
+              )}
 
               {mode === "participant" ? (
                 filteredParticipants.length > 0 ? (
@@ -544,7 +513,7 @@ export default function ItemSelectWindow({
               ) : filteredItems.length > 0 ? (
                 <div style={{ display: "grid", gap: 12 }}>
                   <ItemsGrid
-                    items={pagedItems}
+                    items={filteredItems}
                     selectedItemId={isBasketMode ? hoveredItemId : selectedItemId}
                     hoveredItemId={hoveredItemId}
                     renderMode="detailed"
@@ -565,7 +534,7 @@ export default function ItemSelectWindow({
                     color: "rgba(224,247,250,0.78)",
                   }}
                 >
-                  No items match the current search.
+                  {isSearchLoading || isSearchFetching ? "Loading..." : "No items match the current search."}
                 </div>
               )}
             </div>

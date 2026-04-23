@@ -279,6 +279,19 @@ const getItems = () => {
   return callApi("GET", "qwof/item", false);
 };
 
+const searchItems = (searchTerm = "", type = "", page = 0, limit = 20) => {
+  const params = new URLSearchParams();
+  if (searchTerm) params.append("search", searchTerm);
+  if (type) params.append("type", type);
+  params.append("page", page);
+  params.append("limit", limit);
+  
+  const queryString = params.toString();
+  const endpoint = queryString ? `qwof/item?${queryString}` : "qwof/item";
+  
+  return callApi("GET", endpoint, false);
+};
+
 const searchGw2Items = () => {
   return callApi("POST", "gw2/item/sync", true);
 };
@@ -341,6 +354,7 @@ const facade = {
   updateGame,
   deleteGame,
   getItems,
+  searchItems,
   searchGw2Items,
   syncGuild,
   syncGuildMembers,
