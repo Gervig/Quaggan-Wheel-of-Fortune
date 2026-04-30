@@ -309,6 +309,19 @@ const syncGuildStash = (id) => {
   return callApi("POST", `gw2/guild/${id}/stash/sync`, true);
 };
 
+// --- Guild Member Management ---
+const updateGuildMember = (memberData) => {
+  return callApi("PUT", `qwof/guild/member`, true, memberData);
+};
+
+const addAlias = (gw2Username, aliasName, isPreferred = false) => {
+  return callApi("POST", `qwof/guild/member/${gw2Username}/alias`, true, { aliasName, isPreferred });
+};
+
+const deleteAlias = (gw2Username, aliasName) => {
+  return callApi("DELETE", `qwof/guild/member/${gw2Username}/alias`, true, { aliasName });
+};
+
 const makeOptions = (method, addToken, body) => {
   var opts = {
     method: method,
@@ -359,6 +372,9 @@ const facade = {
   syncGuild,
   syncGuildMembers,
   syncGuildStash,
+  updateGuildMember,
+  addAlias,
+  deleteAlias,
 };
 
 export default facade;

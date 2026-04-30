@@ -22,6 +22,7 @@ import AdminPage from "./pages/AdminPage.jsx";
 import GamePage from "./pages/GamePage.jsx";
 import UserPage from "./pages/UserPage.jsx";
 import PublicPage from "./pages/PublicPage.jsx";
+import GuildMemberDetailPage from "./pages/GuildMemberDetailPage.jsx";
 import SettingsButton from "./components/SettingsButton.jsx";
 import SettingsModal from "./components/SettingsModal.jsx";
 import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
@@ -985,6 +986,7 @@ function AppContent() {
           }
         />
         <Route path="/game/:id" element={<GamePage />} />
+        <Route path="/guildmember/:gw2Username" element={<GuildMemberDetailPage />} />
         <Route path="/admin/*" element={<AdminPage />} />
         <Route path="/public/*" element={<PublicPage />} />
         <Route path="/users/:username" element={<UserPage />} />
