@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import facade from "../services/qwof/apiFacade";
 import NavigationRow from "../components/NavigationRow.jsx";
@@ -8,6 +8,7 @@ import QuagganEmoji from "../components/QuagganEmoji.jsx";
 import UnderwaterBackground from "../components/UnderwaterBackground.jsx";
 
 // Scrollbar styling for dark underwater theme and background layering
+// TODO: Move to CSS file and ensure it only applies to this page
 const scrollbarStyles = `
   .guild-member-scrollable::-webkit-scrollbar {
     width: 10px;
@@ -55,7 +56,6 @@ function GuildMemberDetailPage() {
 
   const { gw2Username } = useParams();
   const decodedUsername = decodeURIComponent(gw2Username || "");
-  const location = useLocation();
   const { isLoggedIn } = useAuth();
   const navigate = useNavigate();
 
@@ -63,6 +63,7 @@ function GuildMemberDetailPage() {
   const [member, setMember] = useState(null);
   const guildId = "DA835590-BFBA-4D4C-BF10-014905F32E00";
   const [originalAliases, setOriginalAliases] = useState([]);
+  
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -71,6 +72,30 @@ function GuildMemberDetailPage() {
   const [isPreferredInput, setIsPreferredInput] = useState(false);
   const [aliasError, setAliasError] = useState("");
   const [allMembersCache, setAllMembersCache] = useState([]);
+
+  // Normalize a guild member DTO from the API into the shape used by this page
+  const normalizeMember = (m) => {
+    if (!m) return m;
+    const preferredId = m?.preferredAliasId;
+    const aliases = Array.isArray(m.aliases)
+      ? m.aliases.map((a) => ({
+          id: a.id,
+          name: resolveAliasName(a),
+          ignored: a.isIgnored || a.ignored || false,
+          preferred: preferredId ? a.id === preferredId : !!a.preferred,
+        }))
+      : [];
+    return { ...m, aliases };
+  };
+
+  const aliasDisplayName = (alias) => alias?.name || alias?.aliasName || "";
+  const resolveAliasName = (alias) =>
+    alias?.name ||
+    alias?.aliasName ||
+    alias?.alias ||
+    alias?.displayName ||
+    alias?.value ||
+    "";
 
   // Check access on mount
   useEffect(() => {
@@ -102,41 +127,28 @@ function GuildMemberDetailPage() {
       setError("");
 
       try {
-        // First, try to get member data from location state (if navigated from table)
-        const memberFromState = location.state?.member;
-
-        if (memberFromState && memberFromState.gw2Username === decodedUsername) {
-          setMember(memberFromState);
-          setOriginalAliases(Array.isArray(memberFromState?.aliases) ? memberFromState.aliases : []);
-          setAllMembersCache([memberFromState]);
-          setLoading(false);
-          return;
-        }
-
-        // If no state, fetch all members and find the target one
-        const allMembers = await facade.getGuildMembers(guildId);
-        const membersArray = Array.isArray(allMembers) ? allMembers : [];
-        
+        // Hydrate from the full guild member list so the alias cache is complete.
+        const members = await facade.getGuildMembers(guildId);
+        const membersArray = Array.isArray(members) ? members : [];
         if (membersArray.length === 0) {
           setError("No guild members found");
           setLoading(false);
           return;
         }
 
-        // Cache all members for alias uniqueness checking
-        setAllMembersCache(membersArray);
+        const normalizedMembers = membersArray.map((memberItem) => normalizeMember(memberItem));
+        setAllMembersCache(normalizedMembers);
 
-        // Find the member we're looking for
-        const targetMember = membersArray.find((m) => m?.gw2Username === decodedUsername);
-        
-        if (!targetMember) {
+        const normalized = normalizedMembers.find((memberItem) => memberItem?.gw2Username === decodedUsername);
+        if (!normalized) {
           setError(`Guild member "${decodedUsername}" not found`);
           setLoading(false);
-        } else {
-          setMember(targetMember);
-          setOriginalAliases(Array.isArray(targetMember?.aliases) ? targetMember.aliases : []);
-          setLoading(false);
+          return;
         }
+        setMember(normalized);
+        setOriginalAliases(Array.isArray(normalized?.aliases) ? normalized.aliases : []);
+        
+        setLoading(false);
       } catch (err) {
         const msg = err?.fullError || err?.message || "Unknown error";
         console.error("[GuildMemberDetailPage] Error loading guild member:", err);
@@ -163,32 +175,26 @@ function GuildMemberDetailPage() {
 
     const aliasTrim = newAliasInput.trim();
 
-    // Check if alias is already in use by any member
-    const isAliasInUse = allMembersCache.some((m) => {
-      // Don't check the current member against themselves
-      if (m?.gw2Username === decodedUsername) {
+    // Check if alias is already in use by any other member (server-backed)
+    const aliasLower = aliasTrim.toLowerCase();
+
+    const duplicateOwner = allMembersCache.find((guildMember) => {
+      if (guildMember?.gw2Username === decodedUsername) {
         return false;
       }
-      
-      const aliases = Array.isArray(m?.aliases) ? m.aliases : [];
-      return aliases.some((a) => a?.name?.toLowerCase() === aliasTrim.toLowerCase());
+
+      const aliases = Array.isArray(guildMember?.aliases) ? guildMember.aliases : [];
+      return aliases.some((alias) => resolveAliasName(alias).toLowerCase() === aliasLower);
     });
 
-    if (isAliasInUse) {
-      // Find which member has this alias
-      let ownerUsername = "Unknown";
-      for (const m of allMembersCache) {
-        if (m?.gw2Username === decodedUsername) {
-          continue;
-        }
-        const aliases = Array.isArray(m?.aliases) ? m.aliases : [];
-        const owner = aliases.find((a) => a?.name?.toLowerCase() === aliasTrim.toLowerCase());
-        if (owner) {
-          ownerUsername = m?.gw2Username || "Unknown";
-          break;
-        }
-      }
-      setAliasError(`Alias is already taken by ${ownerUsername}`);
+    if (duplicateOwner) {
+      setAliasError(`Alias is already taken by ${duplicateOwner.gw2Username || "Unknown"}`);
+      return;
+    }
+
+    const currentAliases = Array.isArray(member?.aliases) ? member.aliases : [];
+    if (currentAliases.some((alias) => resolveAliasName(alias).toLowerCase() === aliasLower)) {
+      setAliasError("Alias is already added to this member");
       return;
     }
 
@@ -196,6 +202,7 @@ function GuildMemberDetailPage() {
     const newAlias = {
       name: aliasTrim,
       preferred: isPreferredInput,
+      ignored: false,
     };
 
     setMember((prev) => ({
@@ -219,8 +226,10 @@ function GuildMemberDetailPage() {
   const handleSetPreferred = (index) => {
     setMember((prev) => {
       const aliases = Array.isArray(prev?.aliases) ? prev.aliases : [];
+      const targetAlias = aliases[index] || null;
       return {
         ...prev,
+        preferredAliasId: targetAlias?.id ?? null,
         aliases: aliases.map((alias, i) => ({
           ...alias,
           preferred: i === index,
@@ -239,19 +248,39 @@ function GuildMemberDetailPage() {
     setSubmitStatus({ message: "", tone: "" });
 
     try {
-      // Use PUT endpoint to update entire member with all aliases
-      const memberUpdate = {
-        gw2Username: member.gw2Username,
-        preferredAliasId: member.preferredAliasId,
-        aliases: Array.isArray(member?.aliases) ? member.aliases.map((alias) => ({
-          aliasName: alias.name,
+      const currentAliases = Array.isArray(member?.aliases) ? member.aliases : [];
+      const originalAliasList = Array.isArray(originalAliases) ? originalAliases : [];
+
+      const currentIds = new Set(currentAliases.map((alias) => alias?.id).filter(Boolean));
+
+      const newAliases = currentAliases
+        .filter((alias) => !alias?.id)
+        .map((alias) => ({
+          aliasName: aliasDisplayName(alias),
           isIgnored: alias.ignored || false,
-        })) : [],
-      };
+        }))
+        .filter((alias) => alias.aliasName.trim().length > 0);
 
-      const response = await facade.updateGuildMember(memberUpdate);
+      const deletedAliases = originalAliasList
+        .filter((alias) => alias?.id && !currentIds.has(alias.id))
+        .map((alias) => ({ id: alias.id }));
 
-      setOriginalAliases(Array.isArray(member?.aliases) ? member.aliases : []);
+      if (newAliases.length > 0) {
+        await facade.addGuildAliases(member.gw2Username, newAliases);
+      }
+
+      if (deletedAliases.length > 0) {
+        await facade.deleteGuildAliases(member.gw2Username, deletedAliases);
+      }
+
+      // Refresh member from server to pick up created ids and authoritative data
+      const fresh = await facade.getGuildMember(guildId, member.gw2Username);
+      if (fresh) {
+        const normalizedFresh = normalizeMember(fresh);
+        setMember(normalizedFresh);
+        setOriginalAliases(Array.isArray(normalizedFresh?.aliases) ? normalizedFresh.aliases : []);
+      }
+
       setSubmitStatus({
         message: "Guild member updated successfully",
         tone: "success",
@@ -502,6 +531,7 @@ function GuildMemberDetailPage() {
                 }}
               />
               <button
+                type="button"
                 onClick={handleAddAlias}
                 disabled={isSubmitting}
                 style={{
@@ -594,7 +624,7 @@ function GuildMemberDetailPage() {
                           fontWeight: alias?.preferred ? 600 : 400,
                         }}
                       >
-                        {alias?.name}
+                        {aliasDisplayName(alias)}
                       </span>
                       {alias?.preferred && (
                         <span
