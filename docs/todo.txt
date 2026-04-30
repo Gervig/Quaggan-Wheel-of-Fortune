@@ -4,3 +4,4 @@
 4) add submit giveaway window component
     - handle alias (ignore)
 5) edit giveway, set participant to ignore alias
+6) fix statistic page, participant graph svg error
