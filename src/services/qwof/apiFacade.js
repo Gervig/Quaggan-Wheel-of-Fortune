@@ -246,6 +246,14 @@ const getGuild = (id) => {
 const getGuildMembers = (id) => {
   return callApi("GET", `qwof/guild/${id}/members`, true);
 };
+const getGuildMember = (id, username) => {
+  const encoded = encodeURIComponent(username || "");
+  return callApi("GET", `qwof/guild/${id}/member/${encoded}`, true).catch((err) => {
+    // If server returns 404, surface null to caller for graceful handling
+    if (err && err.status === 404) return null;
+    throw err;
+  });
+};
 const isMemberOfGuild = (id, username) => {
   return callApi("GET", `qwof/guild/${id}/ismember/${username}`, true);
 };
@@ -309,6 +317,25 @@ const syncGuildStash = (id) => {
   return callApi("POST", `gw2/guild/${id}/stash/sync`, true);
 };
 
+// --- Guild Member Management ---
+const addGuildAliases = (gw2Username, aliases = []) => {
+  return callApi("POST", `qwof/guild/member/${encodeURIComponent(gw2Username || "")}/alias`, true, aliases);
+};
+
+const deleteGuildAliases = (gw2Username, aliasIds = []) => {
+  return callApi("DELETE", `qwof/guild/member/${encodeURIComponent(gw2Username || "")}/alias`, true, aliasIds);
+};
+
+// Backwards-compatible single-alias helpers still point at the bulk endpoints.
+const addAlias = (gw2Username, aliasName, isPreferred = false) => {
+  return addGuildAliases(gw2Username, [{ aliasName, isIgnored: false, isPreferred }]);
+};
+
+const deleteAlias = (gw2Username, aliasId) => {
+  const payload = typeof aliasId === "object" && aliasId !== null ? [aliasId] : [{ id: aliasId }];
+  return deleteGuildAliases(gw2Username, payload);
+};
+
 const makeOptions = (method, addToken, body) => {
   var opts = {
     method: method,
@@ -359,6 +386,11 @@ const facade = {
   syncGuild,
   syncGuildMembers,
   syncGuildStash,
+  addGuildAliases,
+  deleteGuildAliases,
+  addAlias,
+  deleteAlias,
+  getGuildMember,
 };
 
 export default facade;
