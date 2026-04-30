@@ -11,6 +11,7 @@ import ParticipantWindow from "../components/ParticipantWindow.jsx";
 import QuagganPodium from "../components/QuagganPodium.jsx";
 import WinnersTable from "../components/WinnersTable.jsx";
 import ParticipantsGraph from "../components/ParticipantsGraph.jsx";
+import GuildMembersTab from "../components/GuildMembersTab.jsx";
 import { enrichItemsWithTradingPostPrices } from "../services/gw2API2/gw2API2";
 
 const rarityColors = {
@@ -829,7 +830,7 @@ function AdminPage({
   const normalizedBasePath = basePath.replace(/\/+$/, "");
   const allowManagement = !readOnly;
   const allowedTabs = useMemo(
-    () => (allowSync ? ["history", "statistics", "sync"] : ["history", "statistics"]),
+    () => (allowSync ? ["history", "statistics", "members", "sync"] : ["history", "statistics", "members"]),
     [allowSync],
   );
   const activeTab = allowedTabs.find((tab) => location.pathname.endsWith(`/${tab}`)) || "history";
@@ -1012,6 +1013,12 @@ function AdminPage({
             >
               Statistics
             </TabButton>
+            <TabButton
+              active={activeTab === "members"}
+              onClick={() => navigate(`${normalizedBasePath}/members`)}
+            >
+              Members
+            </TabButton>
             {allowSync ? (
               <TabButton active={activeTab === "sync"} onClick={() => navigate(`${normalizedBasePath}/sync`)}>
                 Sync
@@ -1039,6 +1046,8 @@ function AdminPage({
               historyError={historyError}
               onRefresh={loadHistory}
             />
+          ) : activeTab === "members" ? (
+            <GuildMembersTab guildId={guildId} />
           ) : (
             allowSync ? (
               <SyncTab
