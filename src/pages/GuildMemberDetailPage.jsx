@@ -265,12 +265,12 @@ function GuildMemberDetailPage() {
         .filter((alias) => alias?.id && !currentIds.has(alias.id))
         .map((alias) => ({ id: alias.id }));
 
-      if (newAliases.length > 0) {
-        await facade.addGuildAliases(member.gw2Username, newAliases);
-      }
-
       if (deletedAliases.length > 0) {
         await facade.deleteGuildAliases(member.gw2Username, deletedAliases);
+      }
+
+      if (newAliases.length > 0) {
+        await facade.addGuildAliases(member.gw2Username, newAliases);
       }
 
       // Refresh member from server to pick up created ids and authoritative data
