@@ -22,6 +22,24 @@ function getRankSortOrder(rank) {
   return RANK_ORDER[rankLower] !== undefined ? RANK_ORDER[rankLower] : 11; // Unknown ranks go last
 }
 
+function getAliasDisplayName(alias) {
+  return alias?.name || alias?.aliasName || alias?.alias || alias?.displayName || alias?.value || "";
+}
+
+function getAliasTooltip(aliases) {
+  if (!Array.isArray(aliases) || aliases.length === 0) {
+    return "No aliases";
+  }
+
+  return aliases
+    .map((alias) => {
+      const name = getAliasDisplayName(alias);
+      return alias?.preferred ? `${name} (preferred)` : name;
+    })
+    .filter(Boolean)
+    .join("\n");
+}
+
 function GuildMembersTab({ guildId }) {
   const navigate = useNavigate();
   const [members, setMembers] = useState([]);
@@ -293,6 +311,8 @@ function GuildMembersTab({ guildId }) {
                     </td>
                     <td style={{ padding: 12, color: "#a8dadc" }}>
                       <span
+                        title={getAliasTooltip(aliases)}
+                        aria-label={getAliasTooltip(aliases)}
                         style={{
                           display: "inline-block",
                           background: "rgba(144, 224, 239, 0.2)",
