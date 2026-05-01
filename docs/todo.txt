@@ -5,3 +5,4 @@
     - handle alias (ignore)
 5) edit giveway, set participant to ignore alias
 6) fix statistic page, participant graph svg error
+7) fix css for wheel page, scales differently on viewports
