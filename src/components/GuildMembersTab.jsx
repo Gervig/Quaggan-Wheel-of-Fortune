@@ -12,7 +12,7 @@ const RANK_ORDER = {
   "quaggan champ": 5,
   "quaggan elite": 6,
   "quaggan veteran": 7,
-  "quaggan": 8,
+  quaggan: 8,
   "quaggan egg": 9,
   "quaggan friend": 10,
 };
@@ -61,7 +61,9 @@ function GuildMembersTab({ guildId }) {
     return members.filter((member) => {
       const username = (member?.gw2Username || "").toLowerCase();
       const joinDate = member?.joined
-        ? new Date(member.joined[0], member.joined[1] - 1, member.joined[2]).toLocaleDateString().toLowerCase()
+        ? new Date(member.joined[0], member.joined[1] - 1, member.joined[2])
+            .toLocaleDateString()
+            .toLowerCase()
         : "";
       const rank = (member?.rank || "").toLowerCase();
       const searchLower = searchTerm.toLowerCase();
@@ -86,23 +88,22 @@ function GuildMembersTab({ guildId }) {
         aVal = (a?.gw2Username || "").toLowerCase();
         bVal = (b?.gw2Username || "").toLowerCase();
       } else if (sortBy === "rank") {
-        // Sort by rank using predefined order
         aVal = getRankSortOrder(a?.rank);
         bVal = getRankSortOrder(b?.rank);
       } else if (sortBy === "joined") {
-        aVal = a?.joined ? new Date(a.joined[0], a.joined[1] - 1, a.joined[2]).getTime() : 0;
-        bVal = b?.joined ? new Date(b.joined[0], b.joined[1] - 1, b.joined[2]).getTime() : 0;
+        aVal = a?.joined
+          ? new Date(a.joined[0], a.joined[1] - 1, a.joined[2]).getTime()
+          : 0;
+        bVal = b?.joined
+          ? new Date(b.joined[0], b.joined[1] - 1, b.joined[2]).getTime()
+          : 0;
+      } else if (sortBy === "aliases") {
+        aVal = Array.isArray(a?.aliases) ? a.aliases.length : 0;
+        bVal = Array.isArray(b?.aliases) ? b.aliases.length : 0;
       }
 
-      // For rank, we always sort ascending (higher rank number = later in list)
-      // For other fields, use the sort order toggle
-      if (sortBy === "rank") {
-        if (aVal < bVal) return -1;
-        if (aVal > bVal) return 1;
-      } else {
-        if (aVal < bVal) return sortOrder === "asc" ? -1 : 1;
-        if (aVal > bVal) return sortOrder === "asc" ? 1 : -1;
-      }
+      if (aVal < bVal) return sortOrder === "asc" ? -1 : 1;
+      if (aVal > bVal) return sortOrder === "asc" ? 1 : -1;
       return 0;
     });
 
@@ -151,7 +152,13 @@ function GuildMembersTab({ guildId }) {
           {error}
         </div>
       ) : sortedMembers.length === 0 ? (
-        <div style={{ color: "rgba(207, 238, 255, 0.7)", padding: 16, textAlign: "center" }}>
+        <div
+          style={{
+            color: "rgba(207, 238, 255, 0.7)",
+            padding: 16,
+            textAlign: "center",
+          }}
+        >
           No guild members found
         </div>
       ) : (
@@ -170,7 +177,12 @@ function GuildMembersTab({ guildId }) {
             }}
           >
             <thead>
-              <tr style={{ background: "rgba(8, 24, 50, 0.8)", borderBottom: "1px solid rgba(144, 224, 239, 0.3)" }}>
+              <tr
+                style={{
+                  background: "rgba(8, 24, 50, 0.8)",
+                  borderBottom: "1px solid rgba(144, 224, 239, 0.3)",
+                }}
+              >
                 <th
                   onClick={() => handleSort("username")}
                   style={{
@@ -211,14 +223,17 @@ function GuildMembersTab({ guildId }) {
                   Joined{getSortIndicator("joined")}
                 </th>
                 <th
+                  onClick={() => handleSort("aliases")}
                   style={{
                     padding: 12,
                     textAlign: "left",
+                    cursor: "pointer",
                     color: "#90e0ef",
                     fontWeight: 600,
+                    userSelect: "none",
                   }}
                 >
-                  Aliases
+                  Aliases{getSortIndicator("aliases")}
                 </th>
                 <th
                   style={{
@@ -234,7 +249,9 @@ function GuildMembersTab({ guildId }) {
             </thead>
             <tbody>
               {sortedMembers.map((member, index) => {
-                const aliases = Array.isArray(member?.aliases) ? member.aliases : [];
+                const aliases = Array.isArray(member?.aliases)
+                  ? member.aliases
+                  : [];
                 const aliasCount = aliases.length;
 
                 return (
@@ -242,15 +259,21 @@ function GuildMembersTab({ guildId }) {
                     key={member?.gw2Username || index}
                     style={{
                       borderBottom: "1px solid rgba(144, 224, 239, 0.2)",
-                      background: index % 2 === 0 ? "rgba(8, 24, 50, 0.3)" : "transparent",
+                      background:
+                        index % 2 === 0
+                          ? "rgba(8, 24, 50, 0.3)"
+                          : "transparent",
                       transition: "background 0.2s",
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.background = "rgba(144, 224, 239, 0.1)";
+                      e.currentTarget.style.background =
+                        "rgba(144, 224, 239, 0.1)";
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.background =
-                        index % 2 === 0 ? "rgba(8, 24, 50, 0.3)" : "transparent";
+                        index % 2 === 0
+                          ? "rgba(8, 24, 50, 0.3)"
+                          : "transparent";
                     }}
                   >
                     <td style={{ padding: 12, color: "#cfeeff" }}>
@@ -261,7 +284,11 @@ function GuildMembersTab({ guildId }) {
                     </td>
                     <td style={{ padding: 12, color: "#a8dadc" }}>
                       {member?.joined
-                        ? new Date(member.joined[0], member.joined[1] - 1, member.joined[2]).toLocaleDateString()
+                        ? new Date(
+                            member.joined[0],
+                            member.joined[1] - 1,
+                            member.joined[2],
+                          ).toLocaleDateString()
                         : "-"}
                     </td>
                     <td style={{ padding: 12, color: "#a8dadc" }}>
@@ -279,7 +306,12 @@ function GuildMembersTab({ guildId }) {
                     </td>
                     <td style={{ padding: 12, textAlign: "center" }}>
                       <button
-                        onClick={() => navigate(`/guildmember/${encodeURIComponent(member?.gw2Username)}`, { state: { member } })}
+                        onClick={() =>
+                          navigate(
+                            `/guildmember/${encodeURIComponent(member?.gw2Username)}`,
+                            { state: { member } },
+                          )
+                        }
                         style={{
                           padding: "6px 12px",
                           borderRadius: 6,
@@ -311,7 +343,13 @@ function GuildMembersTab({ guildId }) {
         </div>
       )}
 
-      <div style={{ marginTop: 16, color: "rgba(207, 238, 255, 0.6)", fontSize: 12 }}>
+      <div
+        style={{
+          marginTop: 16,
+          color: "rgba(207, 238, 255, 0.6)",
+          fontSize: 12,
+        }}
+      >
         Showing {sortedMembers.length} of {members.length} members
         {searchTerm && ` (filtered from search)`}
       </div>
