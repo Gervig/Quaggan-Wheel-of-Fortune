@@ -3,6 +3,7 @@ import { fitText } from "../utils/textFitUtils";
 import { useWheelSettings } from "../context/WheelSettingsContext";
 import { getNormalizedSpinProgress } from "../config/wheelConfig";
 import { pickQuagganEmoji } from "../utils/quagganEmojiPool";
+import { buildWheelEntries, getSliceOffset, selectWheelWinnerFromEntries } from "../utils/wheelSimulation";
 
 // TODO: make pointer its own component with extra logic such as animations, sounds, etc.
 
@@ -17,77 +18,10 @@ function Wheel({
   showWinnerMenu,
   muted,
 }) {
-  const normalizeName = (value) => String(value || "").trim().toLowerCase();
-
-  const buildWheelEntries = useCallback((inputNames, clusterNames) => {
-    const safeNames = Array.isArray(inputNames) ? inputNames : [];
-    if (!safeNames.length) return [];
-
-    if (!clusterNames) {
-      const sliceSpan = 360 / safeNames.length;
-      return safeNames.map((name, index) => ({
-        id: `slice-${index}-${normalizeName(name)}`,
-        name,
-        count: 1,
-        sourceIndexes: [index],
-        angleStart: index * sliceSpan,
-        angleSpan: sliceSpan,
-      }));
-    }
-
-    const grouped = new Map();
-    safeNames.forEach((name, index) => {
-      const normalized = normalizeName(name);
-      const existing = grouped.get(normalized);
-
-      if (!existing) {
-        grouped.set(normalized, {
-          id: `cluster-${index}-${normalized}`,
-          name,
-          count: 1,
-          sourceIndexes: [index],
-        });
-        return;
-      }
-
-      existing.count += 1;
-      existing.sourceIndexes.push(index);
-    });
-
-    let currentStart = 0;
-    return Array.from(grouped.values()).map((entry) => {
-      const angleSpan = (entry.count / safeNames.length) * 360;
-      const withAngles = {
-        ...entry,
-        angleStart: currentStart,
-        angleSpan,
-      };
-      currentStart += angleSpan;
-      return withAngles;
-    });
-  }, []);
-
-  const getSliceOffset = (sliceAngle, edgeBiasEnabled) => {
-    const edgeInset = sliceAngle * 0.075;
-    const safeSpan = sliceAngle - edgeInset * 2;
-
-    if (!edgeBiasEnabled || safeSpan <= 0) {
-      return edgeInset + Math.random() * safeSpan;
-    }
-
-    const edgeZoneWidth = safeSpan * 0.22;
-    const distanceFromEdge = Math.random() * edgeZoneWidth;
-    const favorStartEdge = Math.random() < 0.5;
-
-    return favorStartEdge
-      ? edgeInset + distanceFromEdge
-      : sliceAngle - edgeInset - distanceFromEdge;
-  };
-
   const { settings } = useWheelSettings();
   const wheelEntries = useMemo(
     () => buildWheelEntries(names, Boolean(settings?.clusterNames)),
-    [buildWheelEntries, names, settings?.clusterNames],
+    [names, settings?.clusterNames],
   );
   const [rotation, setRotation] = useState(0);
   const rotationRef = useRef(0);
@@ -150,29 +84,20 @@ function Wheel({
         ? spinning.spins
         : settings.minSpins;
 
-    let winnerEntryIndex = 0;
-    let winnerRawIndex = 0;
+    const selectedWinner = selectWheelWinnerFromEntries({
+      names,
+      wheelEntries,
+      winnerIndex,
+    });
 
-    if (typeof winnerIndex === "number" && winnerIndex >= 0) {
-      const matchedEntryIndex = wheelEntries.findIndex((entry) =>
-        entry.sourceIndexes.includes(winnerIndex),
-      );
-      winnerEntryIndex = matchedEntryIndex >= 0 ? matchedEntryIndex : 0;
-      winnerRawIndex = winnerIndex;
-    } else {
-      const rawRandomIndex = Math.floor(Math.random() * names.length);
-      const matchedEntryIndex = wheelEntries.findIndex((entry) =>
-        entry.sourceIndexes.includes(rawRandomIndex),
-      );
-      winnerEntryIndex = matchedEntryIndex >= 0 ? matchedEntryIndex : 0;
-      const winnerEntry = wheelEntries[winnerEntryIndex];
-      winnerRawIndex = winnerEntry.sourceIndexes[
-        Math.floor(Math.random() * winnerEntry.sourceIndexes.length)
-      ];
-      if (setWinnerIndex) setWinnerIndex(winnerRawIndex);
+    if (!selectedWinner) return;
+
+    const { winnerEntryIndex, rawIndex: winnerRawIndex, winnerEntry } = selectedWinner;
+
+    if (typeof winnerIndex !== "number" && setWinnerIndex) {
+      setWinnerIndex(winnerRawIndex);
     }
 
-    const winnerEntry = wheelEntries[winnerEntryIndex];
     const sliceAngle = winnerEntry.angleSpan;
     const startRotation = rotationRef.current;
     const startNorm = ((startRotation % 360) + 360) % 360;
