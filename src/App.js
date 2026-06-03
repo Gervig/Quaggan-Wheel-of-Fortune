@@ -955,8 +955,8 @@ function AppContent() {
                     </p>
                     <SettingsButton onClick={() => setShowSettings(true)} />
                     <MuteButton muted={muted} setMuted={setMuted} />
-                    <LoginForm />
                   </div>
+                  <LoginForm />
                   <NamesPanel
                     names={names}
                     setNames={setNames}

@@ -511,7 +511,7 @@ const styles = {
     display: "flex",
     alignItems: "flex-end",
     justifyContent: "center",
-    flex: 1,
+    height: 190,
     minHeight: 190,
     borderBottom: "1px solid rgba(148, 163, 184, 0.15)",
     paddingBottom: 6,
@@ -519,6 +519,7 @@ const styles = {
   bar: {
     width: "100%",
     maxWidth: 42,
+    minHeight: 4,
     borderRadius: "10px 10px 4px 4px",
     boxShadow: "0 0 0 1px rgba(255,255,255,0.04) inset",
     transition: "height 120ms linear",
