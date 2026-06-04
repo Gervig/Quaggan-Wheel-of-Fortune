@@ -29,6 +29,7 @@ import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
 import GiveawayTitleModal from "./components/GiveawayTitleModal.jsx";
 import ItemSelectWindow from "./components/ItemSelectWindow.jsx";
 import MissionSetupWindow from "./components/MissionSetupWindow.jsx";
+import SimulationTestWindow from "./components/SimulationTestWindow.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
 import { useWheelSettings } from "./context/WheelSettingsContext";
 import useGuildStashInventory from "./hooks/useGuildStashInventory";
@@ -110,6 +111,7 @@ function AppContent() {
   const [showRegisterLogin, setShowRegisterLogin] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [showMissionSetup, setShowMissionSetup] = useState(false);
+  const [showSimulationTest, setShowSimulationTest] = useState(false);
   const [nameEmojiVersions, setNameEmojiVersions] = useState({});
   const [nameIconByNormalizedName, setNameIconByNormalizedName] = useState({});
   const [winners, setWinners] = useState([]);
@@ -226,6 +228,7 @@ function AppContent() {
     setAssigningWinnerId(null);
     setPendingCraftingAssignment(null);
     setGiveawayStatus({ message: "", tone: "neutral" });
+    setShowSimulationTest(false);
 
     if (useQuagganEmojis) {
       setNameIconByNormalizedName({});
@@ -937,6 +940,12 @@ function AppContent() {
                   <div className="login-header-row">
                     <button
                       className="names-btn secondary"
+                      onClick={() => setShowSimulationTest(true)}
+                    >
+                      Test
+                    </button>
+                    <button
+                      className="names-btn secondary"
                       onClick={() => setShowMissionSetup(true)}
                     >
                       Mission Setup
@@ -946,8 +955,8 @@ function AppContent() {
                     </p>
                     <SettingsButton onClick={() => setShowSettings(true)} />
                     <MuteButton muted={muted} setMuted={setMuted} />
-                    <LoginForm />
                   </div>
+                  <LoginForm />
                   <NamesPanel
                     names={names}
                     setNames={setNames}
@@ -997,6 +1006,12 @@ function AppContent() {
         onClose={() => setShowMissionSetup(false)}
         onPopulate={handlePopulateMissionSetup}
         disabled={Boolean(spinning)}
+      />
+      <SimulationTestWindow
+        visible={showSimulationTest}
+        onClose={() => setShowSimulationTest(false)}
+        names={names}
+        settings={settings}
       />
       <SettingsModal
         visible={showSettings}
