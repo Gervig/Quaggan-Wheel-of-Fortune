@@ -379,22 +379,39 @@
 .right-panel {
   width: min(100%, 320px);
   justify-self: end;
-  align-items: flex-end;
+  align-items: stretch;
 }
 
 .login-header-row {
   display: flex;
   align-items: flex-start;
   justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
+  flex-wrap: nowrap;
+  gap: 6px;
   width: 100%;
 }
 
-.right-panel .login-header-row .login-panel {
-  flex: 1 1 100%;
+.login-header-row > * {
+  flex: 0 0 auto;
+}
+
+.login-header-row .mute-btn {
+  margin-right: 0;
+}
+
+.right-panel > .login-header-row,
+.right-panel > .login-panel {
   width: 100%;
-  max-width: 320px;
+}
+
+.login-panel > div,
+.login-panel form {
+  width: 100%;
+}
+
+.login-panel form {
+  display: flex;
+  flex-direction: column;
 }
 
 .center-panel {
