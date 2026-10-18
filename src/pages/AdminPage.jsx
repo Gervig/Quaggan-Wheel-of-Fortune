@@ -935,10 +935,13 @@ function AdminPage({
   const canManageGames = allowManagement && facade.hasAnyRole(["ADMIN", "LEADER"]);
   const allowedTabs = useMemo(
     () => {
-      const tabs = allowSync ? ["history", "statistics", "members", "sync"] : ["history", "statistics", "members"];
+      const tabs = allowSync ? ["history", "statistics", "sync"] : ["history", "statistics"];
+      if (!readOnly || isLoggedIn) {
+        tabs.splice(2, 0, "members");
+      }
       return canManageGames ? [...tabs, "nonparticipants"] : tabs;
     },
-    [allowSync, canManageGames],
+    [allowSync, canManageGames, isLoggedIn, readOnly],
   );
   const activeTab = allowedTabs.find((tab) => location.pathname.endsWith(`/${tab}`)) || "history";
   const resolvedDescription =
@@ -1153,12 +1156,14 @@ function AdminPage({
             >
               Statistics
             </TabButton>
-            <TabButton
-              active={activeTab === "members"}
-              onClick={() => navigate(`${normalizedBasePath}/members`)}
-            >
-              Members
-            </TabButton>
+            {allowedTabs.includes("members") ? (
+              <TabButton
+                active={activeTab === "members"}
+                onClick={() => navigate(`${normalizedBasePath}/members`)}
+              >
+                Members
+              </TabButton>
+            ) : null}
             {allowSync ? (
               <TabButton active={activeTab === "sync"} onClick={() => navigate(`${normalizedBasePath}/sync`)}>
                 Sync
