@@ -12,6 +12,7 @@ import QuagganPodium from "../components/QuagganPodium.jsx";
 import WinnersTable from "../components/WinnersTable.jsx";
 import ParticipantsGraph from "../components/ParticipantsGraph.jsx";
 import GuildMembersTab from "../components/GuildMembersTab.jsx";
+import NonparticipantsTab from "../components/NonparticipantsTab.jsx";
 import { enrichItemsWithTradingPostPrices } from "../services/gw2API2/gw2API2";
 
 const rarityColors = {
@@ -28,6 +29,10 @@ function getGameId(game) {
   const candidates = [game?.id, game?.gameId, game?.ID];
   const resolved = candidates.find((candidate) => candidate !== undefined && candidate !== null && candidate !== "");
   return resolved === undefined ? "" : String(resolved);
+}
+
+function getNormalizedName(value) {
+  return (value || "").trim().toLowerCase();
 }
 
 function TabButton({ active, children, onClick }) {
@@ -516,15 +521,32 @@ function SyncTab({
   );
 }
 
-function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }) {
+function StatisticsTab({
+  historyGames,
+  historyLoading,
+  historyError,
+  onRefresh,
+  nonparticipants,
+  nonparticipantError,
+  canManageGames,
+  onMarkNonparticipants,
+}) {
   const [searchTerm, setSearchTerm] = useState("");
   const [sortConfig, setSortConfig] = useState({ key: "wins", direction: "desc" });
   const [selectedParticipantKey, setSelectedParticipantKey] = useState("");
+  const [selectedParticipantKeys, setSelectedParticipantKeys] = useState(new Set());
+  const [markingError, setMarkingError] = useState("");
+  const [markingMessage, setMarkingMessage] = useState("");
+  const [markingProcessing, setMarkingProcessing] = useState(false);
   const [podiumSeedNonce, setPodiumSeedNonce] = useState(() => `${Date.now()}-${Math.random()}`);
+
+  const nonparticipantNames = useMemo(
+    () => new Set((nonparticipants || []).map((item) => getNormalizedName(item?.name)).filter(Boolean)),
+    [nonparticipants],
+  );
 
   const statsRows = useMemo(() => {
     const participantMap = new Map();
-    const getNormalizedName = (value) => (value || "").trim().toLowerCase();
 
     const resolveParticipantKey = ({ displayName, participantId }) => {
       const normalizedName = getNormalizedName(displayName);
@@ -556,6 +578,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
 
       participants.forEach((participant) => {
         const displayName = (participant?.displayName || participant?.name || "").trim();
+        if (nonparticipantNames.has(getNormalizedName(displayName))) return;
         const participantKey = resolveParticipantKey({
           displayName,
           participantId: participant?.id,
@@ -578,6 +601,7 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
       results.forEach((result) => {
         const winnerName = (result?.participantName || "").trim();
         if (!winnerName) return;
+        if (nonparticipantNames.has(getNormalizedName(winnerName))) return;
 
         const normalizedWinnerName = getNormalizedName(winnerName);
         const participantKey =
@@ -643,7 +667,20 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
       ranked,
       podium: ranked.slice(0, 3),
     };
-  }, [historyGames]);
+  }, [historyGames, nonparticipantNames]);
+
+  const filteredGames = useMemo(
+    () => (historyGames || []).map((game) => ({
+      ...game,
+      participants: (game.participants || []).filter(
+        (participant) => !nonparticipantNames.has(getNormalizedName(participant?.displayName || participant?.name)),
+      ),
+      results: (game.results || []).filter(
+        (result) => !nonparticipantNames.has(getNormalizedName(result?.participantName)),
+      ),
+    })),
+    [historyGames, nonparticipantNames],
+  );
 
   const visibleRows = useMemo(() => {
     const filtered = statsRows.ranked.filter((row) =>
@@ -679,6 +716,42 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
   const handleRefreshStatistics = async () => {
     setPodiumSeedNonce(`${Date.now()}-${Math.random()}`);
     await onRefresh();
+  };
+
+  const handleToggleParticipant = (key) => {
+    setSelectedParticipantKeys((current) => {
+      const next = new Set(current);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
+
+  const handleMarkNonparticipants = async () => {
+    const names = [...selectedParticipantKeys]
+      .map((key) => statsRows.ranked.find((row) => row.key === key)?.name)
+      .filter(Boolean)
+      .map((name) => name.trim())
+      .filter((name, index, values) =>
+        values.findIndex((value) => getNormalizedName(value) === getNormalizedName(name)) === index
+      );
+    if (names.length === 0) return;
+    if (!window.confirm(`Mark ${names.length} participant${names.length === 1 ? "" : "s"} as nonparticipant${names.length === 1 ? "" : "s"}? This changes statistics for everyone.`)) return;
+
+    setMarkingProcessing(true);
+    setMarkingError("");
+    setMarkingMessage("");
+    try {
+      const created = await onMarkNonparticipants(names);
+      const createdCount = Array.isArray(created) ? created.length : 0;
+      setMarkingMessage(`Marked ${createdCount} as nonparticipants (${names.length - createdCount} already existed)`);
+      setSelectedParticipantKeys(new Set());
+    } catch (err) {
+      const msg = err?.fullError || err?.message || "Unknown error";
+      setMarkingError(`Failed to mark nonparticipants: ${msg}`);
+    } finally {
+      setMarkingProcessing(false);
+    }
   };
 
   const handleSort = (key) => {
@@ -753,6 +826,18 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
         </>
       ) : null}
 
+      {nonparticipantError ? (
+        <pre className="register-error" style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>
+          {nonparticipantError}
+        </pre>
+      ) : null}
+      {markingError ? (
+        <pre className="register-error" style={{ whiteSpace: "pre-wrap", marginTop: 8 }}>
+          {markingError}
+        </pre>
+      ) : null}
+      {markingMessage ? <p className="login-help-text" style={{ color: "#9ef0b0" }}>{markingMessage}</p> : null}
+
       {!historyLoading && !historyError && statsRows.ranked.length === 0 ? (
         <div
           style={{
@@ -789,9 +874,24 @@ function StatisticsTab({ historyGames, historyLoading, historyError, onRefresh }
             renderSortLabel={renderSortLabel}
             onSelectParticipant={setSelectedParticipantKey}
             formatPercent={formatPercent}
+            selectable={canManageGames}
+            selectedParticipantKeys={selectedParticipantKeys}
+            onToggleParticipant={handleToggleParticipant}
           />
 
-          <ParticipantsGraph historyGames={historyGames} />
+          {canManageGames ? (
+            <div style={{ margin: "12px 0" }}>
+              <button
+                className="names-btn primary"
+                onClick={handleMarkNonparticipants}
+                disabled={markingProcessing || selectedParticipantKeys.size === 0}
+              >
+                {markingProcessing ? "Marking..." : "Mark as nonparticipant(s)"}
+              </button>
+            </div>
+          ) : null}
+
+          <ParticipantsGraph historyGames={filteredGames} />
 
           <ParticipantWindow
             visible={!!selectedParticipant}
@@ -823,18 +923,24 @@ function AdminPage({
   const [historyGames, setHistoryGames] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const [nonparticipants, setNonparticipants] = useState([]);
+  const [nonparticipantsLoading, setNonparticipantsLoading] = useState(false);
+  const [nonparticipantError, setNonparticipantError] = useState("");
   const [deleteTargetGame, setDeleteTargetGame] = useState(null);
   const [deleteSucceeded, setDeleteSucceeded] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [deleteProcessing, setDeleteProcessing] = useState(false);
   const normalizedBasePath = basePath.replace(/\/+$/, "");
   const allowManagement = !readOnly;
+  const canManageGames = allowManagement && facade.hasAnyRole(["ADMIN", "LEADER"]);
   const allowedTabs = useMemo(
-    () => (allowSync ? ["history", "statistics", "members", "sync"] : ["history", "statistics", "members"]),
-    [allowSync],
+    () => {
+      const tabs = allowSync ? ["history", "statistics", "members", "sync"] : ["history", "statistics", "members"];
+      return canManageGames ? [...tabs, "nonparticipants"] : tabs;
+    },
+    [allowSync, canManageGames],
   );
   const activeTab = allowedTabs.find((tab) => location.pathname.endsWith(`/${tab}`)) || "history";
-  const canManageGames = allowManagement && facade.hasAnyRole(["ADMIN", "LEADER"]);
   const resolvedDescription =
     pageDescription ||
     (readOnly
@@ -954,10 +1060,36 @@ function AdminPage({
     }
   };
 
+  const loadNonparticipants = async () => {
+    setNonparticipantsLoading(true);
+    setNonparticipantError("");
+    try {
+      const data = await facade.getNonparticipants();
+      setNonparticipants(Array.isArray(data) ? data : []);
+    } catch (err) {
+      const msg = err?.fullError || err?.message || "Unknown error";
+      setNonparticipantError(`Failed to load nonparticipants: ${msg}`);
+      setNonparticipants([]);
+    } finally {
+      setNonparticipantsLoading(false);
+    }
+  };
+
   useEffect(() => {
-    if (!hasAccess || (activeTab !== "history" && activeTab !== "statistics")) return;
-    loadHistory();
+    if (!hasAccess) return;
+    if (activeTab === "history" || activeTab === "statistics") {
+      loadHistory();
+    }
+    if (activeTab === "statistics" || activeTab === "nonparticipants") {
+      loadNonparticipants();
+    }
   }, [hasAccess, activeTab]);
+
+  const handleMarkNonparticipants = async (names) => {
+    const created = await facade.createNonparticipants(names.map((name) => ({ name })));
+    await loadNonparticipants();
+    return created;
+  };
 
   const handleUpdateGame = (game) => {
     const gameId = getGameId(game);
@@ -1007,6 +1139,14 @@ function AdminPage({
             >
               History
             </TabButton>
+            {canManageGames ? (
+              <TabButton
+                active={activeTab === "nonparticipants"}
+                onClick={() => navigate(`${normalizedBasePath}/nonparticipants`)}
+              >
+                Nonparticipants
+              </TabButton>
+            ) : null}
             <TabButton
               active={activeTab === "statistics"}
               onClick={() => navigate(`${normalizedBasePath}/statistics`)}
@@ -1045,6 +1185,18 @@ function AdminPage({
               historyLoading={historyLoading}
               historyError={historyError}
               onRefresh={loadHistory}
+              nonparticipants={nonparticipants}
+              nonparticipantError={nonparticipantError}
+              canManageGames={canManageGames}
+              onMarkNonparticipants={handleMarkNonparticipants}
+            />
+          ) : activeTab === "nonparticipants" ? (
+            <NonparticipantsTab
+              nonparticipants={nonparticipants}
+              loading={nonparticipantsLoading}
+              error={nonparticipantError}
+              onRefresh={loadNonparticipants}
+              onChanged={loadNonparticipants}
             />
           ) : activeTab === "members" ? (
             <GuildMembersTab guildId={guildId} />
