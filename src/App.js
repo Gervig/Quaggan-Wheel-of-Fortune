@@ -28,6 +28,8 @@ import SettingsModal from "./components/SettingsModal.jsx";
 import AssignmentAmountModal from "./components/AssignmentAmountModal.jsx";
 import GiveawayTitleModal from "./components/GiveawayTitleModal.jsx";
 import ItemSelectWindow from "./components/ItemSelectWindow.jsx";
+import NonparticipantSelectWindow from "./components/NonparticipantSelectWindow.jsx";
+import FunPanel from "./components/FunPanel.jsx";
 import MissionSetupWindow from "./components/MissionSetupWindow.jsx";
 import SimulationTestWindow from "./components/SimulationTestWindow.jsx";
 import { WheelSettingsProvider } from "./context/WheelSettingsContext";
@@ -88,6 +90,8 @@ function AppContent() {
   const { isLoggedIn, username } = useAuth();
   const { settings } = useWheelSettings();
   const [names, setNames] = useState([]);
+  const [nonparticipants, setNonparticipants] = useState([]);
+  const [isNonparticipantWindowOpen, setIsNonparticipantWindowOpen] = useState(false);
   const [input, setInput] = useState("");
   const [spinning, setSpinning] = useState(false);
   const [winnerIndex, setWinnerIndex] = useState(null);
@@ -152,6 +156,22 @@ function AppContent() {
     showSpinner,
     stashItems,
   } = useGuildStashInventory({ isLoggedIn, username });
+
+  useEffect(() => {
+    let active = true;
+
+    facade.getNonparticipants()
+      .then((data) => {
+        if (active) setNonparticipants(Array.isArray(data) ? data : []);
+      })
+      .catch((err) => {
+        console.error("Failed to load nonparticipants", err);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const assignedItemCounts = buildAssignedItemCounts(winners);
   const availableItems = buildAvailableItems(stashItems, assignedItemCounts);
@@ -307,6 +327,19 @@ function AppContent() {
       setNames([...names, input.trim()]);
       setInput("");
     }
+  };
+
+  const handleAddRandomNonparticipant = () => {
+    if (nonparticipants.length === 0) return;
+    const randomIndex = Math.floor(Math.random() * nonparticipants.length);
+    const randomName = String(nonparticipants[randomIndex]?.name || "").trim();
+    if (randomName) setNames((previous) => [...previous, randomName]);
+  };
+
+  const handleAddNonparticipants = (selectedNames) => {
+    if (!selectedNames.length) return;
+    setNames((previous) => [...previous, ...selectedNames]);
+    setIsNonparticipantWindowOpen(false);
   };
 
   // Accepts spin options from SpinButton
@@ -819,6 +852,12 @@ function AppContent() {
         onSelectItem={handleAddItemFromSelector}
         onFinishSelection={handleAddItemsFromSelector}
       />
+      <NonparticipantSelectWindow
+        visible={isNonparticipantWindowOpen}
+        nonparticipants={nonparticipants}
+        onClose={() => setIsNonparticipantWindowOpen(false)}
+        onFinishSelection={handleAddNonparticipants}
+      />
       <Routes>
         <Route
           path="/"
@@ -957,6 +996,11 @@ function AppContent() {
                     <MuteButton muted={muted} setMuted={setMuted} />
                   </div>
                   <LoginForm />
+                  <FunPanel
+                    onAddRandom={handleAddRandomNonparticipant}
+                    onSeeList={() => setIsNonparticipantWindowOpen(true)}
+                    disabled={!!spinning || nonparticipants.length === 0}
+                  />
                   <NamesPanel
                     names={names}
                     setNames={setNames}

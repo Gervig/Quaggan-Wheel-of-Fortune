@@ -1034,6 +1034,19 @@ body,
   box-sizing: border-box;
 }
 
+.fun-panel {
+   background: rgba(20, 30, 60, 0.7);
+   border-radius: 16px;
+   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4);
+   padding: 16px;
+   margin: 12px 0;
+   border: 2px solid rgba(0, 80, 160, 0.3);
+}
+
+.fun-panel h2 {
+   margin-top: 0;
+}
+
 .names-panel h2 {
   margin-top: 0;
 }
@@ -1339,6 +1352,7 @@ body {
 
   .items-panel,
   .names-panel,
+  .fun-panel,
   .login-panel,
   .winners-panel {
     width: 100%;
@@ -1434,6 +1448,7 @@ body {
 
   .items-panel,
   .names-panel,
+  .fun-panel,
   .login-panel,
   .winners-panel {
     margin: 12px 8px;
