@@ -283,6 +283,30 @@ const deleteGame = (id) => {
   return callApi("DELETE", `qwof/game/${id}`, true);
 };
 
+const getNonparticipants = () => {
+  return callApi("GET", "qwof/nonparticipant", false);
+};
+
+const getNonparticipant = (id) => {
+  return callApi("GET", `qwof/nonparticipant/${id}`, false);
+};
+
+const createNonparticipant = (nonparticipant) => {
+  return callApi("POST", "qwof/nonparticipant", true, nonparticipant);
+};
+
+const createNonparticipants = (list) => {
+  return callApi("POST", "qwof/nonparticipant/batch", true, list);
+};
+
+const updateNonparticipant = (id, nonparticipant) => {
+  return callApi("PUT", `qwof/nonparticipant/${id}`, true, nonparticipant);
+};
+
+const deleteNonparticipant = (id) => {
+  return callApi("DELETE", `qwof/nonparticipant/${id}`, true);
+};
+
 const getItems = () => {
   return callApi("GET", "qwof/item", false);
 };
@@ -380,6 +404,12 @@ const facade = {
   getGames,
   updateGame,
   deleteGame,
+  getNonparticipants,
+  getNonparticipant,
+  createNonparticipant,
+  createNonparticipants,
+  updateNonparticipant,
+  deleteNonparticipant,
   getItems,
   searchItems,
   searchGw2Items,

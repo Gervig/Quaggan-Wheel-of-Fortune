@@ -7,6 +7,9 @@ export default function WinnersTable({
   renderSortLabel,
   onSelectParticipant,
   formatPercent,
+  selectable = false,
+  selectedParticipantKeys = new Set(),
+  onToggleParticipant,
 }) {
   return (
     <div
@@ -21,6 +24,7 @@ export default function WinnersTable({
       <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 860 }}>
         <thead>
           <tr style={{ background: "rgba(14, 44, 78, 0.75)" }}>
+            {selectable ? <th style={{ padding: 10, textAlign: "left" }}>Select</th> : null}
             <th style={{ padding: 10, textAlign: "left" }}>
               <button className="names-btn secondary" onClick={() => onSort("rank")}>
                 {renderSortLabel("Ranking", "rank")}
@@ -77,6 +81,16 @@ export default function WinnersTable({
                 cursor: "pointer",
               }}
             >
+              {selectable ? (
+                <td style={{ padding: 10 }} onClick={(event) => event.stopPropagation()}>
+                  <input
+                    type="checkbox"
+                    checked={selectedParticipantKeys.has(row.key)}
+                    onChange={() => onToggleParticipant(row.key)}
+                    aria-label={`Select ${row.name}`}
+                  />
+                </td>
+              ) : null}
               <td style={{ padding: 10, color: "#dff8ff", fontWeight: 700 }}>#{row.rank}</td>
               <td style={{ padding: 10, color: "#eefbff", fontWeight: 700 }}>{row.name}</td>
               <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{row.gamesParticipated}</td>
