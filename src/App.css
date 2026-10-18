@@ -117,24 +117,28 @@
 
 /* Themed scrollbars for scrollable panels */
 .items-scroll-area,
-.names-scroll-area {
+.names-scroll-area,
+.nonparticipant-list-scroll {
   scrollbar-width: thin; /* Firefox */
   scrollbar-color: rgba(64, 200, 255, 0.8) rgba(3, 10, 30, 0.95);
 }
 
 .items-scroll-area::-webkit-scrollbar,
-.names-scroll-area::-webkit-scrollbar {
+.names-scroll-area::-webkit-scrollbar,
+.nonparticipant-list-scroll::-webkit-scrollbar {
   width: 10px;
 }
 
 .items-scroll-area::-webkit-scrollbar-track,
-.names-scroll-area::-webkit-scrollbar-track {
+.names-scroll-area::-webkit-scrollbar-track,
+.nonparticipant-list-scroll::-webkit-scrollbar-track {
   background: rgba(1, 5, 20, 0.9);
   border-radius: 999px;
 }
 
 .items-scroll-area::-webkit-scrollbar-thumb,
-.names-scroll-area::-webkit-scrollbar-thumb {
+.names-scroll-area::-webkit-scrollbar-thumb,
+.nonparticipant-list-scroll::-webkit-scrollbar-thumb {
   background: linear-gradient(
     180deg,
     rgba(32, 120, 200, 0.95),
@@ -146,7 +150,8 @@
 }
 
 .items-scroll-area::-webkit-scrollbar-thumb:hover,
-.names-scroll-area::-webkit-scrollbar-thumb:hover {
+.names-scroll-area::-webkit-scrollbar-thumb:hover,
+.nonparticipant-list-scroll::-webkit-scrollbar-thumb:hover {
   background: linear-gradient(
     180deg,
     rgba(64, 200, 255, 1),

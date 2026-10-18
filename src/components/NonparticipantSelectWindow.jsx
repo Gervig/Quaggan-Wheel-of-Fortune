@@ -85,7 +85,7 @@ export default function NonparticipantSelectWindow({
           }}
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, padding: "22px 22px 12px", borderBottom: "1px solid rgba(144, 224, 239, 0.12)" }}>
-            <div>
+            <div className="nonparticipant-list-scroll" style={{ maxHeight: "60vh", overflowY: "auto", paddingRight: 6 }}>
               <div style={{ fontSize: 22, fontWeight: 800, color: "#40e8ff" }}>Add nonparticipants</div>
               <p className="login-help-text" style={{ marginTop: 6 }}>
                 Choose entries to add to the wheel, then click Finish.
@@ -94,7 +94,7 @@ export default function NonparticipantSelectWindow({
             <button type="button" className="names-btn secondary" onClick={onClose}>Close</button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 0.7fr)", gap: 18, padding: 22, overflowY: "auto" }}>
+          <div className="nonparticipant-list-scroll" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(220px, 0.7fr)", gap: 18, padding: 22, overflowY: "auto" }}>
             <div>
               <input
                 type="text"
