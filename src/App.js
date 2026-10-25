@@ -41,6 +41,7 @@ import { createDefaultLabelFilters } from "./utils/itemFilters";
 import DancingBlueQuaggan from "./images/Dancing Blue Quaggan.gif";
 import DancingPinkQuaggan from "./images/Dancing Pink Quaggan.gif";
 import HalloweenTheme from "./components/HalloweenTheme.jsx";
+import FishSwimmer from "./components/FishSwimmer.jsx";
 
 const cloneItems = (items) => items.map((item) => ({ ...item }));
 
@@ -1070,6 +1071,7 @@ function App() {
   return (
     <>
       <HalloweenTheme />
+      <FishSwimmer />
       <AuthProvider>
         <WheelSettingsProvider>
           <AppContent />
