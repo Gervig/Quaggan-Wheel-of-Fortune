@@ -40,6 +40,7 @@ import { enrichItemsWithTradingPostPrices } from "./services/gw2API2/gw2API2";
 import { createDefaultLabelFilters } from "./utils/itemFilters";
 import DancingBlueQuaggan from "./images/Dancing Blue Quaggan.gif";
 import DancingPinkQuaggan from "./images/Dancing Pink Quaggan.gif";
+import HalloweenTheme from "./components/HalloweenTheme.jsx";
 
 const cloneItems = (items) => items.map((item) => ({ ...item }));
 
@@ -1067,11 +1068,14 @@ function AppContent() {
 
 function App() {
   return (
-    <AuthProvider>
-      <WheelSettingsProvider>
-        <AppContent />
-      </WheelSettingsProvider>
-    </AuthProvider>
+    <>
+      <HalloweenTheme />
+      <AuthProvider>
+        <WheelSettingsProvider>
+          <AppContent />
+        </WheelSettingsProvider>
+      </AuthProvider>
+    </>
   );
 }
 
