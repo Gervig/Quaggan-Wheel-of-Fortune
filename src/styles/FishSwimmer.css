@@ -1,0 +1,48 @@
+.fish-swimmer {
+  position: fixed;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: fish-swim var(--swim-duration) linear forwards;
+}
+
+.fish-swimmer img {
+  display: block;
+  width: 90px;
+  height: auto;
+}
+
+/* Swim left: start on the right and face left */
+.fish-swimmer.reverse {
+  left: auto;
+  right: 0;
+  animation-name: fish-swim-reverse;
+}
+
+.fish-swimmer.reverse img {
+  transform: scaleX(-1);
+}
+
+@keyframes fish-swim {
+  from {
+    transform: translateX(-120px);
+  }
+  to {
+    transform: translateX(100vw);
+  }
+}
+
+@keyframes fish-swim-reverse {
+  from {
+    transform: translateX(120px);
+  }
+  to {
+    transform: translateX(-100vw);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fish-swimmer {
+    display: none;
+  }
+}
