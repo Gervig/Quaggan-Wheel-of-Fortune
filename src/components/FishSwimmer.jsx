@@ -47,9 +47,7 @@ export default function FishSwimmer() {
   return (
     <div
       key={fish.id}
-      className={`fish-swimmer ${
-        fish.direction === -1 ? "reverse" : ""
-      }`}
+      className={`fish-swimmer ${fish.direction === -1 ? "reverse" : ""}`}
       style={{
         top: `${fish.top}vh`,
         "--swim-duration": `${fish.duration}s`,
