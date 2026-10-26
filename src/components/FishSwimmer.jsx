@@ -1,39 +1,42 @@
 import { useEffect, useState } from "react";
 import "../styles/FishSwimmer.css";
+import quagganSwimmer from "../images/quaggan_cut_frostsaw.gif";
 import anglerFish from "../images/angler.gif";
 
+const SWIMMERS = [quagganSwimmer, anglerFish];
+
 export default function FishSwimmer() {
-  const [fish, setFish] = useState(null);
+  const [swimmer, setSwimmer] = useState(null);
 
   useEffect(() => {
     let spawnTimer;
     let removeTimer;
     let cancelled = false;
 
-    function scheduleFish() {
+    function scheduleSwimmer() {
       const delay = 20000 + Math.random() * 3000;
 
       spawnTimer = setTimeout(() => {
         if (cancelled) return;
 
         const duration = 12 + Math.random() * 8;
-        const direction = Math.random() < 0.5 ? 1 : -1;
 
-        setFish({
+        setSwimmer({
           id: Date.now(),
+          src: SWIMMERS[Math.floor(Math.random() * SWIMMERS.length)],
           duration,
-          direction,
+          direction: Math.random() < 0.5 ? 1 : -1,
           top: 10 + Math.random() * 75,
         });
 
         removeTimer = setTimeout(() => {
-          setFish(null);
-          if (!cancelled) scheduleFish();
+          setSwimmer(null);
+          if (!cancelled) scheduleSwimmer();
         }, duration * 1000);
       }, delay);
     }
 
-    scheduleFish();
+    scheduleSwimmer();
 
     return () => {
       cancelled = true;
@@ -42,18 +45,18 @@ export default function FishSwimmer() {
     };
   }, []);
 
-  if (!fish) return null;
+  if (!swimmer) return null;
 
   return (
     <div
-      key={fish.id}
-      className={`fish-swimmer ${fish.direction === -1 ? "reverse" : ""}`}
+      key={swimmer.id}
+      className={`fish-swimmer ${swimmer.direction === -1 ? "reverse" : ""}`}
       style={{
-        top: `${fish.top}vh`,
-        "--swim-duration": `${fish.duration}s`,
+        top: `${swimmer.top}vh`,
+        "--swim-duration": `${swimmer.duration}s`,
       }}
     >
-      <img src={anglerFish} alt="" />
+      <img src={swimmer.src} alt="" />
     </div>
   );
 }
