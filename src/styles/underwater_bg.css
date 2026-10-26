@@ -22,16 +22,16 @@ body {
 
 /* ── Base ocean gradient ── */
 
-.underwater-bg {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  background: linear-gradient(180deg, #0a2340 0%, #1a3a5d 70%, #235a8a 90%, #3fa7d6 100%);
-}
+  .underwater-bg {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    background: linear-gradient(180deg, #0a2340 0%, #1a3a5d 70%, #235a8a 90%, #3fa7d6 100%);
+  }
 
 /* ── Caustic light rays ── */
 .rays {

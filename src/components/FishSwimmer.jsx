@@ -1,61 +1,99 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import "../styles/FishSwimmer.css";
-import anglerFish from "../images/angler.gif";
+import {
+  SWIMMERS,
+  SPAWN_CONFIG,
+  SWIM_CONFIG,
+} from "../config/swimmersConfig.js";
+
+const randomBetween = ({ min, max }) => min + Math.random() * (max - min);
 
 export default function FishSwimmer() {
-  const [fish, setFish] = useState(null);
+  const [active, setActive] = useState([]);
+  const activeRef = useRef([]); // always holds the latest list for the timers
 
   useEffect(() => {
-    let spawnTimer;
-    let removeTimer;
+    let checkTimer;
     let cancelled = false;
+    const removeTimers = new Set();
 
-    function scheduleFish() {
-      const delay = 20000 + Math.random() * 3000;
-
-      spawnTimer = setTimeout(() => {
-        if (cancelled) return;
-
-        const duration = 12 + Math.random() * 8;
-        const direction = Math.random() < 0.5 ? 1 : -1;
-
-        setFish({
-          id: Date.now(),
-          duration,
-          direction,
-          top: 10 + Math.random() * 75,
-        });
-
-        removeTimer = setTimeout(() => {
-          setFish(null);
-          if (!cancelled) scheduleFish();
-        }, duration * 1000);
-      }, delay);
+    function updateActive(next) {
+      activeRef.current = next;
+      setActive(next);
     }
 
-    scheduleFish();
+    function spawnCheck() {
+      if (cancelled) return;
+
+      const current = activeRef.current;
+
+      // only types that aren't already swimming
+      const available = SWIMMERS.filter(
+        (s) => !current.some((a) => a.type === s.type),
+      );
+
+      const chance = Math.pow(SPAWN_CONFIG.decay, current.length);
+
+      if (available.length > 0 && Math.random() < chance) {
+        const picked = available[Math.floor(Math.random() * available.length)];
+        const duration = randomBetween(picked.duration ?? SWIM_CONFIG.duration);
+        const top = randomBetween(picked.top ?? SWIM_CONFIG.top);
+        const key = `${picked.type}-${Date.now()}`;
+
+        updateActive([
+          ...current,
+          {
+            key,
+            type: picked.type,
+            src: picked.src,
+            duration,
+            top,
+            width: SWIM_CONFIG.baseWidth * (picked.scale ?? 1),
+            direction: Math.random() < 0.5 ? 1 : -1,
+          },
+        ]);
+
+        const removeTimer = setTimeout(() => {
+          removeTimers.delete(removeTimer);
+          updateActive(activeRef.current.filter((s) => s.key !== key));
+        }, duration * 1000);
+        removeTimers.add(removeTimer);
+      }
+
+      checkTimer = setTimeout(
+        spawnCheck,
+        randomBetween(SPAWN_CONFIG.checkDelay),
+      );
+    }
+
+    checkTimer = setTimeout(spawnCheck, SPAWN_CONFIG.firstCheckDelay);
 
     return () => {
       cancelled = true;
-      clearTimeout(spawnTimer);
-      clearTimeout(removeTimer);
+      clearTimeout(checkTimer);
+      removeTimers.forEach(clearTimeout);
     };
   }, []);
 
-  if (!fish) return null;
-
   return (
-    <div
-      key={fish.id}
-      className={`fish-swimmer ${
-        fish.direction === -1 ? "reverse" : ""
-      }`}
-      style={{
-        top: `${fish.top}vh`,
-        "--swim-duration": `${fish.duration}s`,
-      }}
-    >
-      <img src={anglerFish} alt="" />
-    </div>
+    <>
+      {active.map((s) => (
+        <div
+          key={s.key}
+          className={`fish-swimmer ${s.direction === -1 ? "reverse" : ""}`}
+          style={{
+            top: `${s.top}vh`,
+            "--swim-duration": `${s.duration}s`,
+            "--swimmer-width": `${s.width}px`,
+          }}
+        >
+          <img
+            src={s.src}
+            alt=""
+            style={{ width: `${s.width}px`, maxWidth: "none" }}
+          />
+        </div>
+      ))}
+    </>
   );
 }
