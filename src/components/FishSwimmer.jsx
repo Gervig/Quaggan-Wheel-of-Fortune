@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import "../styles/FishSwimmer.css";
-import { SWIMMERS, SPAWN_CONFIG, SWIM_CONFIG } from "../config/swimmersConfig.js";
+import {
+  SWIMMERS,
+  SPAWN_CONFIG,
+  SWIM_CONFIG,
+} from "../config/swimmersConfig.js";
 
 const randomBetween = ({ min, max }) => min + Math.random() * (max - min);
 
@@ -25,7 +29,7 @@ export default function FishSwimmer() {
 
       // only types that aren't already swimming
       const available = SWIMMERS.filter(
-        (s) => !current.some((a) => a.type === s.type)
+        (s) => !current.some((a) => a.type === s.type),
       );
 
       const chance = Math.pow(SPAWN_CONFIG.decay, current.length);
@@ -44,6 +48,7 @@ export default function FishSwimmer() {
             src: picked.src,
             duration,
             top,
+            width: SWIM_CONFIG.baseWidth * (picked.scale ?? 1),
             direction: Math.random() < 0.5 ? 1 : -1,
           },
         ]);
@@ -55,7 +60,10 @@ export default function FishSwimmer() {
         removeTimers.add(removeTimer);
       }
 
-      checkTimer = setTimeout(spawnCheck, randomBetween(SPAWN_CONFIG.checkDelay));
+      checkTimer = setTimeout(
+        spawnCheck,
+        randomBetween(SPAWN_CONFIG.checkDelay),
+      );
     }
 
     checkTimer = setTimeout(spawnCheck, SPAWN_CONFIG.firstCheckDelay);
@@ -76,9 +84,14 @@ export default function FishSwimmer() {
           style={{
             top: `${s.top}vh`,
             "--swim-duration": `${s.duration}s`,
+            "--swimmer-width": `${s.width}px`,
           }}
         >
-          <img src={s.src} alt="" />
+          <img
+            src={s.src}
+            alt=""
+            style={{ width: `${s.width}px`, maxWidth: "none" }}
+          />
         </div>
       ))}
     </>
