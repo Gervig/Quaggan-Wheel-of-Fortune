@@ -12,6 +12,18 @@ export default function FishSwimmer() {
   const [active, setActive] = useState([]);
   const activeRef = useRef([]); // always holds the latest list for the timers
 
+  // builds a school of fish swimmers
+  function buildSchool({ sources, count, fishWidth, spread }) {
+    const n = Math.round(randomBetween(count));
+    return Array.from({ length: n }, () => ({
+      src: sources[Math.floor(Math.random() * sources.length)],
+      width: randomBetween(fishWidth),
+      x: Math.random() * spread.x,
+      y: Math.random() * spread.y,
+      bobDelay: -Math.random() * 3, // negative = already mid-bob at spawn
+    }));
+  }
+
   useEffect(() => {
     let checkTimer;
     let cancelled = false;
@@ -40,6 +52,8 @@ export default function FishSwimmer() {
         const top = randomBetween(picked.top ?? SWIM_CONFIG.top);
         const key = `${picked.type}-${Date.now()}`;
 
+        const school = picked.school;
+
         updateActive([
           ...current,
           {
@@ -48,7 +62,11 @@ export default function FishSwimmer() {
             src: picked.src,
             duration,
             top,
-            width: SWIM_CONFIG.baseWidth * (picked.scale ?? 1),
+            width: school
+              ? school.spread.x + school.fishWidth.max
+              : SWIM_CONFIG.baseWidth * (picked.scale ?? 1),
+            height: school ? school.spread.y + school.fishWidth.max : undefined,
+            members: school ? buildSchool(school) : null,
             direction: Math.random() < 0.5 ? 1 : -1,
           },
         ]);
@@ -87,11 +105,34 @@ export default function FishSwimmer() {
             "--swimmer-width": `${s.width}px`,
           }}
         >
-          <img
-            src={s.src}
-            alt=""
-            style={{ width: `${s.width}px`, maxWidth: "none" }}
-          />
+          {s.members ? (
+            <div
+              className="school"
+              style={{ width: s.width, height: s.height }}
+            >
+              {s.members.map((m, i) => (
+                <img
+                  key={i}
+                  className="school-fish"
+                  src={m.src}
+                  alt=""
+                  style={{
+                    left: m.x,
+                    top: m.y,
+                    width: m.width,
+                    maxWidth: "none",
+                    animationDelay: `${m.bobDelay}s`,
+                  }}
+                />
+              ))}
+            </div>
+          ) : (
+            <img
+              src={s.src}
+              alt=""
+              style={{ width: `${s.width}px`, maxWidth: "none" }}
+            />
+          )}
         </div>
       ))}
     </>
