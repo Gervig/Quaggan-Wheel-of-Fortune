@@ -46,3 +46,18 @@
     display: none;
   }
 }
+
+.school {
+  position: relative;
+}
+
+.school-fish {
+  position: absolute;
+  animation: school-bob 1.2s ease-in-out infinite;
+}
+
+@keyframes school-bob {
+  50% {
+    translate: 0 6px;
+  }
+}
