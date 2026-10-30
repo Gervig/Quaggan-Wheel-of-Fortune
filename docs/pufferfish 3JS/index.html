@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxel Pufferfish</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d5a7a; }
+  canvas { display: block; }
+  #hint { position: fixed; left: 12px; bottom: 10px; font: 13px/1.4 system-ui, sans-serif;
+          color: #d8f0ff; opacity: .8; user-select: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="hint">drag to orbit · scroll to zoom</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d5a7a);
+
+const camera = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(1.6, 0.9, 3.6);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 0, 0);
+
+// Soft ambient + one key light from the top-left-front keeps the pixel-art colours readable.
+scene.add(new THREE.HemisphereLight(0xffffff, 0xb8d4e8, 1.9));
+const key = new THREE.DirectionalLight(0xffffff, 1.6);
+key.position.set(-2, 3, 4);
+scene.add(key);
+
+let mixer;
+new GLTFLoader().load('pufferfish.glb', (gltf) => {
+  const fish = gltf.scene;
+  scene.add(fish);
+
+  // The GLB carries one looping animation ("puff") that matches the GIF timing.
+  mixer = new THREE.AnimationMixer(fish);
+  mixer.clipAction(gltf.animations[0]).play();
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  mixer?.update(clock.getDelta());
+  controls.update();
+  renderer.render(scene, camera);
+});
+
+// Test hook for headless screenshots: ?t=0.9&az=40&el=10 freezes the clip at a time and angle.
+const q = new URLSearchParams(location.search);
+if (q.has('t')) {
+  renderer.setAnimationLoop(null);
+  const t = parseFloat(q.get('t')), az = THREE.MathUtils.degToRad(+q.get('az') || 0),
+        el = THREE.MathUtils.degToRad(+q.get('el') || 0), d = 4;
+  const wait = setInterval(() => {
+    if (!mixer) return;
+    clearInterval(wait);
+    mixer.setTime(t);
+    camera.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d);
+    camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+    document.title = 'ready';
+  }, 50);
+}
+</script>
+</body>
+</html>
