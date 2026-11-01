@@ -363,7 +363,6 @@
   box-sizing: border-box;
   background: transparent;
   position: relative;
-  z-index: 2;
 }
 
 .side-panel {
