@@ -133,12 +133,21 @@ export default function WinnersPanel({
     setWikiLoading((prev) => ({ ...prev, [wikiTarget.id]: true }));
 
     (async () => {
-      const src = await fetchWikiImageForItem(wikiTarget);
-      if (cancelled) return;
-      if (src) {
-        setWikiThumbs((prev) => ({ ...prev, [wikiTarget.id]: src }));
+      try {
+        const src = await fetchWikiImageForItem(wikiTarget);
+        if (cancelled) return;
+        if (src) {
+          setWikiThumbs((prev) => ({ ...prev, [wikiTarget.id]: src }));
+        }
+      } catch (error) {
+        if (!cancelled) {
+          console.warn("Unable to load wiki image for winner item.", error);
+        }
+      } finally {
+        if (!cancelled) {
+          setWikiLoading((prev) => ({ ...prev, [wikiTarget.id]: false }));
+        }
       }
-      setWikiLoading((prev) => ({ ...prev, [wikiTarget.id]: false }));
     })();
 
     return () => {

@@ -866,7 +866,7 @@ function AppContent() {
           path="/"
           element={
             <>
-              <div className="main-layout">
+              <div className={`main-layout${assigningWinner ? " winner-assignment-active" : ""}`}>
                 <div className="side-panel left-panel">
                   <ItemsPanel
                     isLoggedIn={isLoggedIn}
