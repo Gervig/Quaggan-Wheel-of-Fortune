@@ -11,9 +11,15 @@ import ParticipantWindow from "../components/ParticipantWindow.jsx";
 import QuagganPodium from "../components/QuagganPodium.jsx";
 import WinnersTable from "../components/WinnersTable.jsx";
 import ParticipantsGraph from "../components/ParticipantsGraph.jsx";
+import LuckStatistics from "../components/LuckStatistics.jsx";
 import GuildMembersTab from "../components/GuildMembersTab.jsx";
 import NonparticipantsTab from "../components/NonparticipantsTab.jsx";
 import { enrichItemsWithTradingPostPrices } from "../services/gw2API2/gw2API2";
+import {
+  calculateLuckStatistics,
+  getLuckRankings,
+  MIN_GAMES_FOR_LUCK_RANKING,
+} from "../utils/giveawayLuck";
 
 const rarityColors = {
   Basic: "#dce7ef",
@@ -642,15 +648,21 @@ function StatisticsTab({
     });
 
     const totalGames = (historyGames || []).length;
+    const luckByName = new Map(
+      calculateLuckStatistics(historyGames, nonparticipantNames)
+        .map((participant) => [getNormalizedName(participant.name), participant.luckScore]),
+    );
 
     const ranked = Array.from(participantMap.values())
       .map((row) => {
         const attendance = totalGames > 0 ? (row.gamesParticipated / totalGames) * 100 : 0;
         const winRate = row.gamesParticipated > 0 ? (row.wins / row.gamesParticipated) * 100 : 0;
+        const luckScore = luckByName.get(getNormalizedName(row.name)) || 0;
         return {
           ...row,
           attendance,
           winRate,
+          luckScore,
           games: Array.from(row.gamesSet),
         };
       })
@@ -667,6 +679,11 @@ function StatisticsTab({
       ranked,
       podium: ranked.slice(0, 3),
     };
+  }, [historyGames, nonparticipantNames]);
+
+  const luckRankings = useMemo(() => {
+    const luckParticipants = calculateLuckStatistics(historyGames, nonparticipantNames);
+    return getLuckRankings(luckParticipants, MIN_GAMES_FOR_LUCK_RANKING);
   }, [historyGames, nonparticipantNames]);
 
   const filteredGames = useMemo(
@@ -890,6 +907,12 @@ function StatisticsTab({
               </button>
             </div>
           ) : null}
+
+          <LuckStatistics
+            luckiest={luckRankings.luckiest}
+            unluckiest={luckRankings.unluckiest}
+            minimumGames={MIN_GAMES_FOR_LUCK_RANKING}
+          />
 
           <ParticipantsGraph historyGames={filteredGames} />
 

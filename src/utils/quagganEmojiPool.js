@@ -1,45 +1,49 @@
-// Dynamically load all emoji images from QuagganEmojis folder structure
-// Images are organized by category in subfolders
+// Dynamically load all emoji images from the QuagganEmojis folder structure.
 const emojiContext = require.context(
   "../images/QuagganEmojis",
   true,
-  /\.(webp|png|gif)$/
+  /\.(webp|png|gif)$/i,
 );
 
-// Build emoji pools by category (folder name)
-const categoryPools = {};
+const categoryEmojiMetadata = {};
 
 emojiContext.keys().forEach((key) => {
-  // Extract category from path: ./category/image.webp -> category
   const pathParts = key.split("/");
-  const category = pathParts[1]; // Index 0 is ".", index 1 is category
+  const category = pathParts[1];
+  const filename = pathParts[pathParts.length - 1];
+  const name = filename.replace(/\.[^.]+$/, "");
   const imageModule = emojiContext(key);
+  const src = imageModule.default || imageModule;
 
-  if (!categoryPools[category]) {
-    categoryPools[category] = [];
+  if (!categoryEmojiMetadata[category]) {
+    categoryEmojiMetadata[category] = [];
   }
 
-  categoryPools[category].push(imageModule.default || imageModule);
+  categoryEmojiMetadata[category].push({ name, src, category });
 });
 
-// Export traditional pools for backward compatibility
+// Keep the existing public pools as image source arrays for compatibility.
+const categoryPools = Object.fromEntries(
+  Object.entries(categoryEmojiMetadata).map(([category, emojis]) => [
+    category,
+    emojis.map((emoji) => emoji.src),
+  ]),
+);
+
 export const SUCCESS_EMOJIS = categoryPools.success || [];
 export const FAILURE_EMOJIS = categoryPools.failure || [];
 export const OTHER_EMOJIS = categoryPools.other || [];
 
-const ALL_EMOJIS = Object.values(categoryPools).flat();
+const ALL_EMOJIS = Object.values(categoryEmojiMetadata).flat();
 
-// Export dynamic pools - any category can be accessed
 export const getEmojiPool = (categoryName) => {
   return categoryPools[categoryName] || [];
 };
 
-// Export all available categories
 export const getAvailableCategories = () => {
   return Object.keys(categoryPools);
 };
 
-// Export all pools for flexibility
 export const getAllPoolsMap = () => {
   return { ...categoryPools };
 };
@@ -59,8 +63,8 @@ export const pickQuagganEmoji = ({ type = "failure", seed } = {}) => {
     type === "success"
       ? SUCCESS_EMOJIS
       : type === "all"
-      ? ALL_EMOJIS
-      : FAILURE_EMOJIS;
+        ? Object.values(categoryPools).flat()
+        : FAILURE_EMOJIS;
 
   if (pool.length === 0) {
     return "";
@@ -72,4 +76,9 @@ export const pickQuagganEmoji = ({ type = "failure", seed } = {}) => {
 
   const selectedIndex = hashString(seed) % pool.length;
   return pool[selectedIndex];
+};
+
+export const getEmojiByName = (name) => {
+  const normalizedName = String(name || "").toLowerCase();
+  return ALL_EMOJIS.find((emoji) => emoji.name.toLowerCase() === normalizedName)?.src || "";
 };
