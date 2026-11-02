@@ -11,6 +11,8 @@ export default function WinnersTable({
   selectedParticipantKeys = new Set(),
   onToggleParticipant,
 }) {
+  const formatLuckScore = (value) => `${value >= 0 ? "+" : ""}${value.toFixed(2)}`;
+
   return (
     <div
       className={className}
@@ -48,6 +50,11 @@ export default function WinnersTable({
             <th style={{ padding: 10, textAlign: "right" }}>
               <button className="names-btn secondary" onClick={() => onSort("winRate")}>
                 {renderSortLabel("Win Rate", "winRate")}
+              </button>
+            </th>
+            <th style={{ padding: 10, textAlign: "right" }}>
+              <button className="names-btn secondary" onClick={() => onSort("luckScore")}>
+                {renderSortLabel("Luck Score", "luckScore")}
               </button>
             </th>
             <th style={{ padding: 10, textAlign: "right" }}>
@@ -96,6 +103,16 @@ export default function WinnersTable({
               <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{row.gamesParticipated}</td>
               <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.attendance)}</td>
               <td style={{ padding: 10, textAlign: "right", color: "#eefbff" }}>{formatPercent(row.winRate)}</td>
+              <td
+                style={{
+                  padding: 10,
+                  textAlign: "right",
+                  color: row.luckScore >= 0 ? "#9ef0b0" : "#ff9d9d",
+                  fontWeight: 700,
+                }}
+              >
+                {formatLuckScore(row.luckScore)}
+              </td>
               <td style={{ padding: 10, textAlign: "right", color: "#ffea9a", fontWeight: 700 }}>{row.wins}</td>
               <td style={{ padding: 10, textAlign: "right", color: "#d8f5ff" }}>
                 <CoinAmount value={row.totalValue} compact />

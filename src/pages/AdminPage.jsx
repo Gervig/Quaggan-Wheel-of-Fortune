@@ -648,15 +648,21 @@ function StatisticsTab({
     });
 
     const totalGames = (historyGames || []).length;
+    const luckByName = new Map(
+      calculateLuckStatistics(historyGames, nonparticipantNames)
+        .map((participant) => [getNormalizedName(participant.name), participant.luckScore]),
+    );
 
     const ranked = Array.from(participantMap.values())
       .map((row) => {
         const attendance = totalGames > 0 ? (row.gamesParticipated / totalGames) * 100 : 0;
         const winRate = row.gamesParticipated > 0 ? (row.wins / row.gamesParticipated) * 100 : 0;
+        const luckScore = luckByName.get(getNormalizedName(row.name)) || 0;
         return {
           ...row,
           attendance,
           winRate,
+          luckScore,
           games: Array.from(row.gamesSet),
         };
       })

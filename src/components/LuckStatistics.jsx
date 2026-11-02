@@ -114,6 +114,9 @@ export default function LuckStatistics({ luckiest, unluckiest, minimumGames }) {
         <p className="login-help-text" style={{ margin: "6px 0 0" }}>
           We compare each participant&apos;s actual wins with how many wins were statistically expected. A positive luck score means they won more often than expected; a negative score means they won less often.
         </p>
+        <p className="login-help-text" style={{ margin: "6px 0 0" }}>
+          A minimum of {minimumGames} games is required to qualify for luck rankings.
+        </p>
       </div>
       {!hasRankings ? (
         <div
