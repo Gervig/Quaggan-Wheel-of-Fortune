@@ -11,9 +11,15 @@ import ParticipantWindow from "../components/ParticipantWindow.jsx";
 import QuagganPodium from "../components/QuagganPodium.jsx";
 import WinnersTable from "../components/WinnersTable.jsx";
 import ParticipantsGraph from "../components/ParticipantsGraph.jsx";
+import LuckStatistics from "../components/LuckStatistics.jsx";
 import GuildMembersTab from "../components/GuildMembersTab.jsx";
 import NonparticipantsTab from "../components/NonparticipantsTab.jsx";
 import { enrichItemsWithTradingPostPrices } from "../services/gw2API2/gw2API2";
+import {
+  calculateLuckStatistics,
+  getLuckRankings,
+  MIN_GAMES_FOR_LUCK_RANKING,
+} from "../utils/giveawayLuck";
 
 const rarityColors = {
   Basic: "#dce7ef",
@@ -669,6 +675,11 @@ function StatisticsTab({
     };
   }, [historyGames, nonparticipantNames]);
 
+  const luckRankings = useMemo(() => {
+    const luckParticipants = calculateLuckStatistics(historyGames, nonparticipantNames);
+    return getLuckRankings(luckParticipants, MIN_GAMES_FOR_LUCK_RANKING);
+  }, [historyGames, nonparticipantNames]);
+
   const filteredGames = useMemo(
     () => (historyGames || []).map((game) => ({
       ...game,
@@ -890,6 +901,12 @@ function StatisticsTab({
               </button>
             </div>
           ) : null}
+
+          <LuckStatistics
+            luckiest={luckRankings.luckiest}
+            unluckiest={luckRankings.unluckiest}
+            minimumGames={MIN_GAMES_FOR_LUCK_RANKING}
+          />
 
           <ParticipantsGraph historyGames={filteredGames} />
 
