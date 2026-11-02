@@ -11,7 +11,7 @@ Existing code will continue to work without changes:
 Use these new functions to make the code more flexible:
 
 ```javascript
-import { getEmojiPool, getAvailableCategories, getAllPoolsMap } from './utils/quagganEmojiPool';
+import { getEmojiPool, getAvailableCategories, getAllPoolsMap, getEmojiByName } from './utils/quagganEmojiPool';
 
 // Get any category dynamically
 const customPool = getEmojiPool('mycustomcategory');
@@ -21,6 +21,7 @@ const categories = getAvailableCategories(); // ['success', 'failure', 'other']
 
 // Get all pools as a map
 const allPools = getAllPoolsMap(); // { success: [...], failure: [...], other: [...] }
+const namedEmoji = getEmojiByName('QuagBootie'); // Returns the image source, or ""
 ```
 
 ## Adding New Emoji Categories

@@ -182,7 +182,13 @@ export default function ParticipantsGraph({ historyGames }) {
       }}
     >
       <div style={{ fontWeight: 700, color: "#90e0ef", marginBottom: 10 }}>Participants Per Giveaway</div>
-      <svg viewBox={`0 0 ${width} ${height}`} width="100%" height="auto" role="img" aria-label="Participants per giveaway over time">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        width="100%"
+        style={{ height: "auto", display: "block" }}
+        role="img"
+        aria-label="Participants per giveaway over time"
+      >
         <defs>
           <linearGradient id="participants-line-gradient" x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#66e3ff" />
