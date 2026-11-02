@@ -1,8 +1,8 @@
-import React from "react";
+import React, { useState } from "react";
 import GoldCoin from "../images/Gold_coin.png";
 import SilverCoin from "../images/Silver_coin.png";
 import CopperCoin from "../images/Copper_coin.png";
-import { pickQuagganEmoji } from "../utils/quagganEmojiPool.js";
+import { pickQuagganEmoji, getEmojiByName } from "../utils/quagganEmojiPool.js";
 
 function ordinal(position) {
   if (position === 1) return "1st";
@@ -35,6 +35,91 @@ function medal(position) {
 
 function formatScore(value) {
   return `${value >= 0 ? "+" : ""}${value.toFixed(2)}`;
+}
+
+function RankingEntry({ row, position, positive, accent }) {
+  const [emojiSrc] = useState(() =>
+    pickQuagganEmoji({ type: positive ? "success" : "failure" }),
+  );
+
+  return (
+    <div
+      style={{
+        display: "grid",
+        gridTemplateColumns: "48px minmax(0, 1fr) auto",
+        gap: 14,
+        alignItems: "center",
+        padding: "9px 10px",
+        borderRadius: 11,
+        background: "rgba(10, 28, 55, 0.78)",
+        border: "1px solid rgba(144,224,239,0.12)",
+      }}
+    >
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "space-between",
+          alignSelf: "stretch",
+          minHeight: 76,
+          gap: 6,
+        }}
+      >
+        {emojiSrc ? (
+          <img
+            src={emojiSrc}
+            alt={`${positive ? "Lucky" : "Unlucky"} Quaggan`}
+            style={{ width: 42, height: 42, objectFit: "contain", flexShrink: 0 }}
+          />
+        ) : null}
+        <strong
+          style={{
+            color: "#ffea9a",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 4,
+            whiteSpace: "nowrap",
+          }}
+        >
+          {ordinal(position)} {medal(position)}
+        </strong>
+      </div>
+      <div style={{ minWidth: 0 }}>
+        <div
+          title={row.name}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: 0,
+            color: "#eefbff",
+            fontWeight: 700,
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+            marginBottom: 8,
+          }}
+        >
+          <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{row.name}</span>
+        </div>
+
+        <div style={{ color: "rgba(214,232,255,0.78)", fontSize: 12, lineHeight: 1.5 }}>
+          Participated in {row.gamesParticipated} giveaways.
+        </div>
+        <div style={{ color: "rgba(214,232,255,0.78)", fontSize: 12, lineHeight: 1.5 }}>
+          Actual wins: {row.actualWins}. Expected wins: about {row.expectedWins.toFixed(2)}.
+        </div>
+        <div style={{ color: "rgba(214,232,255,0.78)", fontSize: 12, lineHeight: 1.5 }}>
+          {row.winDifference >= 0
+            ? `${row.winDifference.toFixed(2)} more wins than expected.`
+            : `${Math.abs(row.winDifference).toFixed(2)} fewer wins than expected.`}
+        </div>
+      </div>
+
+      <strong style={{ color: accent, whiteSpace: "nowrap" }} title="Standardized luck score">
+        Luck score: {formatScore(row.luckScore)}
+      </strong>
+    </div>
+  );
 }
 
 function RankingCard({ title, icon, rows, positive, subtitle }) {
@@ -83,85 +168,13 @@ function RankingCard({ title, icon, rows, positive, subtitle }) {
       ) : (
         <div style={{ display: "grid", gap: 8 }}>
           {rows.map((row, index) => (
-            <div
+            <RankingEntry
               key={row.key}
-              style={{
-                display: "grid",
-                gridTemplateColumns: "56px minmax(0, 1fr) auto",
-                gap: 16,
-                alignItems: "center",
-                padding: "9px 10px",
-                borderRadius: 11,
-                background: "rgba(10, 28, 55, 0.78)",
-                border: "1px solid rgba(144,224,239,0.12)",
-              }}
-            >
-              <strong
-                style={{
-                  color: "#ffea9a",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 5,
-                }}
-              >
-                {medal(index + 1)} {ordinal(index + 1)}
-              </strong>
-              <div style={{ minWidth: 0 }}>
-                <div
-                  title={row.name}
-                  style={{
-                    color: "#eefbff",
-                    fontWeight: 700,
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                    marginBottom: 8,
-                  }}
-                >
-                  {row.name}
-                </div>
-
-                <div
-                  style={{
-                    color: "rgba(214,232,255,0.78)",
-                    fontSize: 12,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  Participated in {row.gamesParticipated} giveaways.
-                </div>
-
-                <div
-                  style={{
-                    color: "rgba(214,232,255,0.78)",
-                    fontSize: 12,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  Actual wins: {row.actualWins}. Expected wins: about{" "}
-                  {row.expectedWins.toFixed(2)}.
-                </div>
-
-                <div
-                  style={{
-                    color: "rgba(214,232,255,0.78)",
-                    fontSize: 12,
-                    lineHeight: 1.5,
-                  }}
-                >
-                  {row.winDifference >= 0
-                    ? `${row.winDifference.toFixed(2)} more wins than expected.`
-                    : `${Math.abs(row.winDifference).toFixed(2)} fewer wins than expected.`}
-                </div>
-              </div>
-
-              <strong
-                style={{ color: accent, whiteSpace: "nowrap" }}
-                title="Standardized luck score"
-              >
-                Luck score: {formatScore(row.luckScore)}
-              </strong>
-            </div>
+              row={row}
+              position={index + 1}
+              positive={positive}
+              accent={accent}
+            />
           ))}
         </div>
       )}
@@ -212,10 +225,7 @@ export default function LuckStatistics({ luckiest, unluckiest, minimumGames }) {
             title="Luckiest Quaggans"
             icon={
               <img
-                src={pickQuagganEmoji({
-                  type: "success",
-                  seed: "luckiest-participants",
-                })}
+                src={getEmojiByName("quaggan_rich")}
                 alt=""
                 style={{
                   width: 28,
@@ -232,10 +242,7 @@ export default function LuckStatistics({ luckiest, unluckiest, minimumGames }) {
             title="Unluckiest Quaggans"
             icon={
               <img
-                src={pickQuagganEmoji({
-                  type: "failure",
-                  seed: "unluckiest-participants",
-                })}
+                src={getEmojiByName("QuagTableFlip")}
                 alt=""
                 style={{
                   width: 28,
