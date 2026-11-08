@@ -239,20 +239,29 @@ function ParticipantWindow({ visible, participant, onClose }) {
                           {prize.itemName || "Unknown item"}
                         </div>
                         <div style={{ display: "grid", gap: 2, marginTop: 4 }}>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#cbe8ff", fontSize: 11 }}>
-                            <span>Buy</span>
-                            <CoinAmount value={prize.tpBuyPrice} compact color="#cbe8ff" />
-                          </div>
-                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#cbe8ff", fontSize: 11 }}>
-                            <span>Sell</span>
-                            <CoinAmount value={prize.tpSellPrice} compact color="#cbe8ff" />
-                          </div>
-
-                          {(prize.quantity || 1) !== 1 && (
+                          {prize.itemType === "Coin" ? (
                             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#ddffd1", fontSize: 11 }}>
-                              <span>Sell total</span>
+                              <span>Value</span>
                               <CoinAmount value={prize.totalSellValue} compact color="#ddffd1" />
                             </div>
+                          ) : (
+                            <>
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#cbe8ff", fontSize: 11 }}>
+                                <span>Buy</span>
+                                <CoinAmount value={prize.tpBuyPrice} compact color="#cbe8ff" />
+                              </div>
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#cbe8ff", fontSize: 11 }}>
+                                <span>Sell</span>
+                                <CoinAmount value={prize.tpSellPrice} compact color="#cbe8ff" />
+                              </div>
+
+                              {(prize.quantity || 1) !== 1 && (
+                                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", color: "#ddffd1", fontSize: 11 }}>
+                                  <span>Sell total</span>
+                                  <CoinAmount value={prize.totalSellValue} compact color="#ddffd1" />
+                                </div>
+                              )}
+                            </>
                           )}
                         </div>
                       </div>

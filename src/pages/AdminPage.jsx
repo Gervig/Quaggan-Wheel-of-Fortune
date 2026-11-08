@@ -138,25 +138,34 @@ function PrizeCard({ result, index }) {
           {item?.rarity ? ` · ${item.rarity}` : ""}
         </div>
         <div style={{ display: "grid", gap: 2, marginTop: 6 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
-            <span>Buy</span>
-            <CoinAmount value={buyUnit} compact />
-          </div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
-            <span>Sell</span>
-            <CoinAmount value={sellUnit} compact />
-          </div>
-          {quantity > 1 && (
+          {item?.type === "Coin" ? (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
-              <span>Sell total</span>
+              <span>Value</span>
               <CoinAmount value={sellTotal} compact />
             </div>
-          )}
-          {quantity > 1 && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
-              <span>Buy total</span>
-              <CoinAmount value={buyTotal} compact />
-            </div>
+          ) : (
+            <>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+                <span>Buy</span>
+                <CoinAmount value={buyUnit} compact />
+              </div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+                <span>Sell</span>
+                <CoinAmount value={sellUnit} compact />
+              </div>
+              {quantity > 1 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+                  <span>Sell total</span>
+                  <CoinAmount value={sellTotal} compact />
+                </div>
+              )}
+              {quantity > 1 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+                  <span>Buy total</span>
+                  <CoinAmount value={buyTotal} compact />
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -634,6 +643,7 @@ function StatisticsTab({
           quantity,
           tpSellPrice: sellPrice,
           tpBuyPrice: buyPrice,
+          itemType: result?.item?.type || "",
           totalSellValue,
           totalBuyValue,
           gameTitle,
