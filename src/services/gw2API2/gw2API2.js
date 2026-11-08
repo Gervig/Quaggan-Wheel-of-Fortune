@@ -3,6 +3,7 @@
 const BASE_URL = "https://api.guildwars2.com/v2";
 const COMMERCE_PRICES_ENDPOINT = "commerce/prices";
 const MAX_IDS_PER_REQUEST = 150;
+const COPPER_PER_GOLD = 10000;
 
 function toValidIds(ids = []) {
 	return [...new Set(
@@ -64,30 +65,44 @@ export async function getCommercePrice(itemId) {
 export async function enrichItemsWithTradingPostPrices(items = []) {
 	if (!Array.isArray(items) || !items.length) return [];
 
-	const ids = items.map((item) => item?.id);
+	const itemsToPrice = items.filter((item) => item?.type !== "Coin");
+	const ids = itemsToPrice.map((item) => item?.id);
+	let priceById = new Map();
 
-	try {
-		const prices = await getCommercePricesByIds(ids);
-		const priceById = new Map(
-			prices.map((price) => [
-				String(price.id),
-				{
-					tp_whitelisted: Boolean(price.whitelisted),
-					tp_buy_price: Number(price?.buys?.unit_price) || 0,
-					tp_buy_quantity: Number(price?.buys?.quantity) || 0,
-					tp_sell_price: Number(price?.sells?.unit_price) || 0,
-					tp_sell_quantity: Number(price?.sells?.quantity) || 0,
-				},
-			]),
-		);
-
-		return items.map((item) => {
-			const pricing = priceById.get(String(item?.id));
-			return pricing ? { ...item, ...pricing } : item;
-		});
-	} catch (error) {
-		console.error("Failed to enrich items with trading post prices", error);
-		return items;
+	if (ids.length) {
+		try {
+			const prices = await getCommercePricesByIds(ids);
+			priceById = new Map(
+				prices.map((price) => [
+					String(price.id),
+					{
+						tp_whitelisted: Boolean(price.whitelisted),
+						tp_buy_price: Number(price?.buys?.unit_price) || 0,
+						tp_buy_quantity: Number(price?.buys?.quantity) || 0,
+						tp_sell_price: Number(price?.sells?.unit_price) || 0,
+						tp_sell_quantity: Number(price?.sells?.quantity) || 0,
+					},
+				]),
+			);
+		} catch (error) {
+			console.error("Failed to enrich items with trading post prices", error);
+		}
 	}
+
+	return items.map((item) => {
+		if (item?.type === "Coin") {
+			return {
+				...item,
+				tp_whitelisted: false,
+				tp_buy_price: COPPER_PER_GOLD,
+				tp_buy_quantity: 0,
+				tp_sell_price: COPPER_PER_GOLD,
+				tp_sell_quantity: 0,
+			};
+		}
+
+		const pricing = priceById.get(String(item?.id));
+		return pricing ? { ...item, ...pricing } : item;
+	});
 }
 

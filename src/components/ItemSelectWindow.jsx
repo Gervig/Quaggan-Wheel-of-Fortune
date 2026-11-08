@@ -19,7 +19,7 @@ const DEFAULT_LABEL_FILTERS = createDefaultLabelFilters();
 const ITEM_PAGE_SIZE_OPTIONS = [60, 120, 240];
 const DEFAULT_ITEM_PAGE_SIZE = 120;
 
-const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial"]);
+const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set(["Container", "CraftingMaterial", "Coin"]);
 
 function FilterChip({ label, value, onClick }) {
   const palette = value === 1
@@ -218,8 +218,8 @@ export default function ItemSelectWindow({
       <AssignmentAmountModal
         visible={!!pendingQuantityItem}
         itemName={pendingQuantityItem?.name || "this item"}
-        maxQuantity={250}
-        defaultQuantity={250}
+        maxQuantity={pendingQuantityItem?.type === "Coin" ? undefined : 250}
+        defaultQuantity={pendingQuantityItem?.type === "Coin" ? 1 : 250}
         zIndexBase={1450}
         onCancel={() => setPendingQuantityItem(null)}
         onConfirm={(quantity) => {

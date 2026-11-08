@@ -10,15 +10,20 @@ export default function AssignmentAmountModal({
   onCancel,
   zIndexBase = 1300,
 }) {
-  const [quantity, setQuantity] = useState(defaultQuantity);
+  const [quantity, setQuantity] = useState(String(defaultQuantity ?? ""));
 
   useEffect(() => {
-    setQuantity(defaultQuantity);
+    setQuantity(String(defaultQuantity ?? ""));
   }, [defaultQuantity, visible]);
 
   if (!visible) return null;
 
-  const safeQuantity = Math.max(1, Math.min(Number(quantity) || 1, maxQuantity));
+  const hasMaxQuantity = Number.isFinite(Number(maxQuantity)) && Number(maxQuantity) > 0;
+  const parsedQuantity = Number(quantity);
+  const isValidQuantity = quantity.trim() !== "" && Number.isSafeInteger(parsedQuantity) && parsedQuantity >= 1;
+  const safeQuantity = isValidQuantity
+    ? Math.max(1, hasMaxQuantity ? Math.min(parsedQuantity, maxQuantity) : parsedQuantity)
+    : 1;
 
   return createPortal(
     <div>
@@ -67,26 +72,30 @@ export default function AssignmentAmountModal({
 
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 8 }}>
             <span style={{ fontWeight: 700 }}>Amount</span>
-            <span style={{ color: "#9be7ff", fontWeight: 700 }}>{safeQuantity} / {maxQuantity}</span>
+            <span style={{ color: "#9be7ff", fontWeight: 700 }}>
+              {quantity.trim() ? (hasMaxQuantity ? `${safeQuantity} / ${maxQuantity}` : safeQuantity) : "-"}
+            </span>
           </div>
 
-          <input
-            type="range"
-            min={1}
-            max={maxQuantity}
-            step={1}
-            value={safeQuantity}
-            onChange={(event) => setQuantity(Number(event.target.value))}
-            style={{ width: "100%", marginBottom: 12, accentColor: "#5a9cff" }}
-          />
+          {hasMaxQuantity ? (
+            <input
+              type="range"
+              min={1}
+              max={maxQuantity}
+              step={1}
+              value={safeQuantity}
+              onChange={(event) => setQuantity(event.target.value)}
+              style={{ width: "100%", marginBottom: 12, accentColor: "#5a9cff" }}
+            />
+          ) : null}
 
           <input
             type="number"
             min={1}
-            max={maxQuantity}
+            max={hasMaxQuantity ? maxQuantity : undefined}
             step={1}
-            value={safeQuantity}
-            onChange={(event) => setQuantity(Number(event.target.value))}
+            value={quantity}
+            onChange={(event) => setQuantity(event.target.value)}
             style={{
               width: "100%",
               boxSizing: "border-box",
@@ -102,7 +111,13 @@ export default function AssignmentAmountModal({
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
             <button className="names-btn secondary" onClick={onCancel}>Cancel</button>
-            <button className="names-btn primary" onClick={() => onConfirm(safeQuantity)}>Confirm</button>
+            <button
+              className="names-btn primary"
+              onClick={() => onConfirm(safeQuantity)}
+              disabled={!isValidQuantity}
+            >
+              Confirm
+            </button>
           </div>
         </div>
       </div>

@@ -53,6 +53,19 @@ function TabButton({ active, children, onClick }) {
   );
 }
 
+function GameTypeFilterButton({ active, children, onClick }) {
+  return (
+    <button
+      type="button"
+      className={`names-btn ${active ? "primary" : "secondary"}`}
+      onClick={onClick}
+      aria-pressed={active}
+    >
+      {children}
+    </button>
+  );
+}
+
 function PrizeCard({ result, index }) {
   const item = result.item;
   const accent = rarityColors[item?.rarity] || "#90e0ef";
@@ -138,25 +151,34 @@ function PrizeCard({ result, index }) {
           {item?.rarity ? ` · ${item.rarity}` : ""}
         </div>
         <div style={{ display: "grid", gap: 2, marginTop: 6 }}>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
-            <span>Buy</span>
-            <CoinAmount value={buyUnit} compact />
-          </div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
-            <span>Sell</span>
-            <CoinAmount value={sellUnit} compact />
-          </div>
-          {quantity > 1 && (
+          {item?.type === "Coin" ? (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
-              <span>Sell total</span>
+              <span>Value</span>
               <CoinAmount value={sellTotal} compact />
             </div>
-          )}
-          {quantity > 1 && (
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
-              <span>Buy total</span>
-              <CoinAmount value={buyTotal} compact />
-            </div>
+          ) : (
+            <>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+                <span>Buy</span>
+                <CoinAmount value={buyUnit} compact />
+              </div>
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+                <span>Sell</span>
+                <CoinAmount value={sellUnit} compact />
+              </div>
+              {quantity > 1 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+                  <span>Sell total</span>
+                  <CoinAmount value={sellTotal} compact />
+                </div>
+              )}
+              {quantity > 1 && (
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 12, color: "#cfeeff" }}>
+                  <span>Buy total</span>
+                  <CoinAmount value={buyTotal} compact />
+                </div>
+              )}
+            </>
           )}
         </div>
       </div>
@@ -169,6 +191,10 @@ function HistoryTab({
   historyLoading,
   historyError,
   onRefresh,
+  showGiveaways,
+  onToggleGiveaways,
+  showLotteries,
+  onToggleLotteries,
   canManageGames,
   onDeleteGameRequest,
   onUpdateGame,
@@ -192,9 +218,17 @@ function HistoryTab({
           </p>
         </div>
 
-        <button className="names-btn primary" onClick={onRefresh} disabled={historyLoading}>
-          Refresh history
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <GameTypeFilterButton active={showGiveaways} onClick={onToggleGiveaways}>
+            Giveaways
+          </GameTypeFilterButton>
+          <GameTypeFilterButton active={showLotteries} onClick={onToggleLotteries}>
+            Lotteries
+          </GameTypeFilterButton>
+          <button className="names-btn primary" onClick={onRefresh} disabled={historyLoading}>
+            Refresh history
+          </button>
+        </div>
       </div>
 
       {historyLoading ? (
@@ -532,6 +566,10 @@ function StatisticsTab({
   historyLoading,
   historyError,
   onRefresh,
+  showGiveaways,
+  onToggleGiveaways,
+  showLotteries,
+  onToggleLotteries,
   nonparticipants,
   nonparticipantError,
   canManageGames,
@@ -634,6 +672,7 @@ function StatisticsTab({
           quantity,
           tpSellPrice: sellPrice,
           tpBuyPrice: buyPrice,
+          itemType: result?.item?.type || "",
           totalSellValue,
           totalBuyValue,
           gameTitle,
@@ -811,9 +850,17 @@ function StatisticsTab({
           </p>
         </div>
 
-        <button className="names-btn primary" onClick={handleRefreshStatistics} disabled={historyLoading}>
-          Refresh statistics
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <GameTypeFilterButton active={showGiveaways} onClick={onToggleGiveaways}>
+            Giveaways
+          </GameTypeFilterButton>
+          <GameTypeFilterButton active={showLotteries} onClick={onToggleLotteries}>
+            Lotteries
+          </GameTypeFilterButton>
+          <button className="names-btn primary" onClick={handleRefreshStatistics} disabled={historyLoading}>
+            Refresh statistics
+          </button>
+        </div>
       </div>
 
       {historyLoading ? (
@@ -946,6 +993,8 @@ function AdminPage({
   const [historyGames, setHistoryGames] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyError, setHistoryError] = useState("");
+  const [showGiveaways, setShowGiveaways] = useState(true);
+  const [showLotteries, setShowLotteries] = useState(true);
   const [nonparticipants, setNonparticipants] = useState([]);
   const [nonparticipantsLoading, setNonparticipantsLoading] = useState(false);
   const [nonparticipantError, setNonparticipantError] = useState("");
@@ -967,6 +1016,15 @@ function AdminPage({
     [allowSync, canManageGames, isLoggedIn, readOnly],
   );
   const activeTab = allowedTabs.find((tab) => location.pathname.endsWith(`/${tab}`)) || "history";
+  const filteredHistoryGames = useMemo(
+    () => historyGames.filter((game) => {
+      const title = String(game?.title || "").trim().toLowerCase();
+      if (title.startsWith("giveaway")) return showGiveaways;
+      if (title.startsWith("lottery")) return showLotteries;
+      return true;
+    }),
+    [historyGames, showGiveaways, showLotteries],
+  );
   const resolvedDescription =
     pageDescription ||
     (readOnly
@@ -1196,10 +1254,14 @@ function AdminPage({
 
           {activeTab === "history" ? (
             <HistoryTab
-              historyGames={historyGames}
+              historyGames={filteredHistoryGames}
               historyLoading={historyLoading}
               historyError={historyError}
               onRefresh={loadHistory}
+              showGiveaways={showGiveaways}
+              onToggleGiveaways={() => setShowGiveaways((visible) => !visible)}
+              showLotteries={showLotteries}
+              onToggleLotteries={() => setShowLotteries((visible) => !visible)}
               canManageGames={canManageGames}
               onDeleteGameRequest={(game) => {
                 setDeleteError("");
@@ -1209,10 +1271,14 @@ function AdminPage({
             />
           ) : activeTab === "statistics" ? (
             <StatisticsTab
-              historyGames={historyGames}
+              historyGames={filteredHistoryGames}
               historyLoading={historyLoading}
               historyError={historyError}
               onRefresh={loadHistory}
+              showGiveaways={showGiveaways}
+              onToggleGiveaways={() => setShowGiveaways((visible) => !visible)}
+              showLotteries={showLotteries}
+              onToggleLotteries={() => setShowLotteries((visible) => !visible)}
               nonparticipants={nonparticipants}
               nonparticipantError={nonparticipantError}
               canManageGames={canManageGames}

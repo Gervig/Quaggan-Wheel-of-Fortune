@@ -73,6 +73,7 @@ const buildAvailableItems = (stashItems, assignedItemCounts) => {
 const ITEM_TYPES_WITH_AMOUNT_PICKER = new Set([
   "Container",
   "CraftingMaterial",
+  "Coin",
 ]);
 
 const getUniqueParticipantNames = (names, winners) => {
@@ -622,17 +623,36 @@ function AppContent() {
   const handleAddItemsFromSelector = (selectedEntries = []) => {
     if (!Array.isArray(selectedEntries) || !selectedEntries.length) return;
 
-    const addedItems = [];
+    const validEntries = selectedEntries.flatMap((entry) => {
+      const item = entry?.item;
+      if (!item) return [];
+
+      const itemId = [
+        item.id,
+        item.itemId,
+        item.itemID,
+        item.item_id,
+        item.gw2ApiId,
+        item.ID,
+        item.Id,
+      ].find((candidate) => candidate !== undefined && candidate !== null && candidate !== "");
+
+      return itemId === undefined ? [] : [{ ...entry, item: { ...item, id: itemId } }];
+    });
+    if (!validEntries.length) {
+      setIsAddItemWindowOpen(false);
+      showWheelStatus("Unable to add selected item: item ID is missing.", "error", 3000);
+      return;
+    }
+
+    const addedItems = validEntries.map((entry) => entry.item);
 
     setStashItems((previous) => {
       let next = [...previous];
 
-      selectedEntries.forEach((entry) => {
+      validEntries.forEach((entry) => {
         const selectedItem = entry?.item;
         const quantity = entry?.quantity;
-
-        if (!selectedItem?.id) return;
-        addedItems.push(selectedItem);
 
         const normalizedCount = Math.max(1, Number(quantity) || 1);
         const existingIndex = next.findIndex(
@@ -659,10 +679,11 @@ function AppContent() {
     });
 
     applyTradingPostPricesToItems(addedItems);
+    setItemLabelFilters(createDefaultLabelFilters());
 
     setIsAddItemWindowOpen(false);
     showWheelStatus(
-      `Successfully added ${selectedEntries.length} item type(s)`,
+      `Successfully added ${validEntries.length} item type(s)`,
       "success",
       1800,
     );
