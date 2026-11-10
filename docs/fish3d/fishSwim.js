@@ -33,15 +33,23 @@ uniform vec4  uBody;        // x: body length, y: snout x, z: wavelength (body l
 uniform vec3  uEnv;         // amplitude envelope polynomial: e0 (head), e1, e2 (tail)
 uniform float uFinStroke;   // pectoral flap size in radians
 uniform vec3  uBendAxis;    // direction the body bends in: (0,0,1) = sideways, (0,1,0) = up/down
+#ifdef SWIM_INSTANCED
+attribute float aSwimPhase; // per-fish tail-beat phase (InstancedBufferAttribute), used by fishSchool.js
+#endif
 `;
 
 const VERTEX_BEGIN = /* glsl */ `
 vec3 transformed = vec3(position);
 
+float swimPhase = uPhase;
+#ifdef SWIM_INSTANCED
+swimPhase += aSwimPhase;
+#endif
+
 // pectoral fins (part 4) flap around their pivot
 if (abs(_fin.x - 4.0) < 0.5) {
   float side  = sign(_pivot.z + 0.000001);
-  float angle = side * (0.18 + uFinStroke * sin(uPhase * 0.5 + side * 0.8)) * _fin.y;
+  float angle = side * (0.18 + uFinStroke * sin(swimPhase * 0.5 + side * 0.8)) * _fin.y;
   vec3  axis  = normalize(vec3(0.196, 0.981, 0.0));
   vec3  rel   = transformed - _pivot;
   float c = cos(angle), s = sin(angle);
@@ -52,25 +60,41 @@ if (abs(_fin.x - 4.0) < 0.5) {
 // body: sine wave travelling nose -> tail, small at the head, large at the tail
 float d    = (uBody.y - transformed.x) / uBody.x;           // 0 at the nose, 1 at the tail
 float env  = uEnv.x * 0.2 + uEnv.y * d + uEnv.z * d * d;
-transformed += uBendAxis * (-sin(6.28318530718 * d / uBody.z - uPhase) * env * uBody.x * uBody.w);
+transformed += uBendAxis * (-sin(6.28318530718 * d / uBody.z - swimPhase) * env * uBody.x * uBody.w);
 `;
 
-function patchMaterial(material, uniforms) {
+/**
+ * Patch a (cloned!) material so it runs the swim shader.
+ * instanced = true: the phase comes from the `aSwimPhase` instanced attribute (many fish in one InstancedMesh).
+ */
+export function patchSwimMaterial(material, uniforms, instanced = false) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\n" + VERTEX_DECLARATIONS)
       .replace("#include <begin_vertex>", VERTEX_BEGIN);
   };
-  // all swim materials share one program; the uniforms differ per instance
-  material.customProgramCacheKey = () => "fish-swim-v1";
+  if (instanced) material.defines = { ...(material.defines || {}), SWIM_INSTANCED: "" };
+  // all swim materials of one kind share one program; the uniforms differ per material
+  material.customProgramCacheKey = () => (instanced ? "fish-swim-v2-instanced" : "fish-swim-v2");
   material.needsUpdate = true;
 }
 
-const bendAxis = (deg) => {
+export const bendAxis = (deg) => {
   const a = THREE.MathUtils.degToRad(deg);
   return new THREE.Vector3(0, Math.sin(a), Math.cos(a));
 };
+
+/** The shader uniforms for one species (from the GLB's userData.fish). */
+export function createSwimUniforms(info, { phase = 0, finStroke = 0.12, bend = 70, exaggerate = 2 } = {}) {
+  return {
+    uPhase: { value: phase },
+    uBody: { value: new THREE.Vector4(info.length, info.snout, info.wavelength, info.amplitude * exaggerate) },
+    uEnv: { value: new THREE.Vector3(...info.env) },
+    uFinStroke: { value: finStroke },
+    uBendAxis: { value: bendAxis(bend) },
+  };
+}
 
 /** Find the species parameters stored in the GLB (node extras). */
 export function getFishInfo(root) {
@@ -103,13 +127,7 @@ export function cloneFish(root) {
  */
 export function enableSwim(root, { speed = 1, phase = Math.random() * TAU, finStroke = 0.12, bend = 70, exaggerate = 2 } = {}) {
   const info = getFishInfo(root);
-  const uniforms = {
-    uPhase: { value: phase },
-    uBody: { value: new THREE.Vector4(info.length, info.snout, info.wavelength, info.amplitude * exaggerate) },
-    uEnv: { value: new THREE.Vector3(...info.env) },
-    uFinStroke: { value: finStroke },
-    uBendAxis: { value: bendAxis(bend) },
-  };
+  const uniforms = createSwimUniforms(info, { phase, finStroke, bend, exaggerate });
   root.traverse((o) => {
     if (!o.isMesh) return;
     if (!o.userData.__swimOwned) {
@@ -117,7 +135,7 @@ export function enableSwim(root, { speed = 1, phase = Math.random() * TAU, finSt
       o.userData.__swimOwned = true;
     }
     o.frustumCulled = false; // the shader moves vertices outside the static bounding box
-    patchMaterial(o.material, uniforms);
+    patchSwimMaterial(o.material, uniforms);
   });
   return {
     info,

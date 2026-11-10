@@ -91,6 +91,23 @@ export const SWIMMERS_3D = [
       bob: { amplitude: 10, frequency: 0.4 },
     },
   },
+  {
+    type: "mackerelSchool",
+    behavior: "school",
+    spawnWeight: 0.1,
+    school: {
+      species: [
+        { model: sabaModel, weight: 6 },
+        { model: madaiModel, weight: 3 },
+        { model: kihadaModel, weight: 1 },
+      ],
+      count: { min: 70, max: 130 },
+      pxPerMeter: 140,
+      speed: 140,
+      mode: "cross",
+      cross: { top: { min: 15, max: 80 }, wobble: 0.12 },
+    },
+  },
 ];
 
 export const SPAWN_CONFIG_3D = {

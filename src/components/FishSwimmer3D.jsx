@@ -5,10 +5,18 @@ import { SWIMMERS_3D, SPAWN_CONFIG_3D } from "../config/swimmers3dConfig.js";
 import createDriftBehavior from "../behaviors/drift.js";
 import createCrossBehavior from "../behaviors/cross.js";
 import { cloneFish, enableSwim } from "../lib/fishSwim.js";
+import { createSchool } from "../lib/fishSchool.js";
 import "../styles/FishSwimmer3D.css";
 
 const BEHAVIORS = { drift: createDriftBehavior, cross: createCrossBehavior };
 const randomBetween = ({ min, max }) => min + Math.random() * (max - min);
+const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+function getDevOverride() {
+  if (process.env.NODE_ENV !== "development" || typeof window === "undefined") return null;
+  const type = new URLSearchParams(window.location.search).get("fish");
+  return SWIMMERS_3D.find((config) => config.type === type) ?? null;
+}
 
 const cloneScene = (source) => {
   const clone = source.clone(true);
@@ -103,6 +111,101 @@ function FishInstance({ entry, viewport, onFinished }) {
   );
 }
 
+function SchoolSwimmer({ entry, viewport, onFinished }) {
+  const config = entry.school;
+  const gltfs = useGLTF(config.species.map((species) => species.model));
+  const finished = useRef(false);
+  const onFinishedRef = useRef(onFinished);
+  onFinishedRef.current = onFinished;
+
+  const schoolSetup = useMemo(() => {
+    const widthScale = viewport.width / 1280;
+    const countScale = Math.min(1, widthScale);
+    const { species, count, pxPerMeter, speed = 140, mode = "cross", cross, stay, ...tuning } = config;
+    const countValue = Math.max(1, Math.round(randomBetween(count) * countScale));
+    const pxPerMeterScale = clamp(widthScale, 0.6, 1.2);
+    let spawn;
+    let movement;
+    let direction = 1;
+
+    if (mode === "stay") {
+      const area = stay.area;
+      const xMin = area.x.min * viewport.width - viewport.width / 2;
+      const xMax = area.x.max * viewport.width - viewport.width / 2;
+      const yMax = viewport.height / 2 - area.y.min * viewport.height;
+      const yMin = viewport.height / 2 - area.y.max * viewport.height;
+      const center = [(xMin + xMax) / 2, (yMin + yMax) / 2, 0];
+      const half = [(xMax - xMin) / 2, (yMax - yMin) / 2, 100];
+
+      spawn = {
+        center,
+        size: [half[0] * 0.6, half[1] * 0.6, 60],
+        heading: [1, 0.3, 0],
+      };
+      movement = { bounds: { center, half } };
+    } else {
+      direction = Math.random() < 0.5 ? 1 : -1;
+      const y = viewport.height / 2 - (randomBetween(cross.top) / 100) * viewport.height;
+      spawn = {
+        center: [direction * -(viewport.width / 2 + 300), y, 0],
+        size: [260, 140, 60],
+        heading: [direction, 0, 0],
+      };
+      movement = {
+        migrate: {
+          direction: [direction, 0, 0],
+          lead: 700,
+          wobble: {
+            amplitude: viewport.height * cross.wobble,
+            frequency: 0.08,
+          },
+        },
+      };
+    }
+
+    const instance = createSchool({
+      ...tuning,
+      species: species.map((spec, index) => ({ scene: gltfs[index].scene, weight: spec.weight })),
+      count: countValue,
+      pxPerMeter: pxPerMeter * pxPerMeterScale,
+      speed,
+      spawn,
+      ...movement,
+    });
+    return { instance, direction };
+  }, [config, gltfs, viewport.height, viewport.width]);
+  const { instance: school, direction } = schoolSetup;
+
+  useEffect(() => {
+    finished.current = false;
+    if (config.mode === "stay") return undefined;
+    const timeout = Math.max(30000, ((viewport.width + 600) / (config.speed ?? 140)) * 4000 + 10000);
+    const timer = setTimeout(() => {
+      if (!finished.current) {
+        finished.current = true;
+        onFinishedRef.current();
+      }
+    }, timeout);
+    return () => clearTimeout(timer);
+  }, [config.mode, config.speed, school, viewport.width]);
+
+  useEffect(() => () => school.dispose(), [school]);
+
+  useFrame((_state, delta) => {
+    school.update(delta);
+    if (
+      config.mode !== "stay" &&
+      !finished.current &&
+      school.center.x * direction > viewport.width / 2 + 300
+    ) {
+      finished.current = true;
+      onFinishedRef.current();
+    }
+  });
+
+  return <primitive object={school.group} />;
+}
+
 function Scene({ active, onFinished }) {
   const { size } = useThree();
   const viewport = useMemo(
@@ -116,12 +219,21 @@ function Scene({ active, onFinished }) {
       <hemisphereLight args={[0xffffff, 0xb8d4e8, 1.9]} />
       <directionalLight position={[-2, 3, 4]} intensity={1.6} />
       {active.map((entry) => (
-        <FishInstance
-          key={entry.key}
-          entry={entry.config}
-          viewport={viewport}
-          onFinished={() => onFinished(entry.key)}
-        />
+        entry.config.behavior === "school" ? (
+          <SchoolSwimmer
+            key={entry.key}
+            entry={entry.config}
+            viewport={viewport}
+            onFinished={() => onFinished(entry.key)}
+          />
+        ) : (
+          <FishInstance
+            key={entry.key}
+            entry={entry.config}
+            viewport={viewport}
+            onFinished={() => onFinished(entry.key)}
+          />
+        )
       ))}
     </>
   );
@@ -168,10 +280,16 @@ function useReducedMotion() {
 export default function FishSwimmer3D() {
   const reducedMotion = useReducedMotion();
   const [webglAvailable, setWebglAvailable] = useState(false);
+  const devOverride = useMemo(getDevOverride, []);
   const [active, setActive] = useState(() =>
-    SWIMMERS_3D
+    [
+      ...SWIMMERS_3D
       .filter((config) => config.persistent)
       .map((config) => ({ key: `${config.type}-persistent`, config })),
+      ...(devOverride && !devOverride.persistent
+        ? [{ key: `${devOverride.type}-dev-${Date.now()}`, config: devOverride }]
+        : []),
+    ],
   );
   const activeRef = useRef(active);
 
@@ -182,7 +300,7 @@ export default function FishSwimmer3D() {
   }, [active]);
 
   useEffect(() => {
-    if (reducedMotion) return undefined;
+    if (reducedMotion || devOverride) return undefined;
     let checkTimer;
     let cancelled = false;
     const spawned = () => activeRef.current.filter((entry) => !entry.config.persistent);
@@ -190,11 +308,19 @@ export default function FishSwimmer3D() {
     const spawnCheck = () => {
       if (cancelled) return;
       const current = spawned();
-      const available = SWIMMERS_3D.filter((config) => !config.persistent);
+      const available = SWIMMERS_3D.filter((config) =>
+        !config.persistent &&
+        (config.behavior !== "school" || !current.some((entry) => entry.config.type === config.type)),
+      );
       const chance = Math.pow(SPAWN_CONFIG_3D.decay, current.length);
 
       if (available.length > 0 && Math.random() < chance) {
-        const config = available[Math.floor(Math.random() * available.length)];
+        const totalWeight = available.reduce((total, config) => total + (config.spawnWeight ?? 1), 0);
+        let selection = Math.random() * totalWeight;
+        const config = available.find((candidate) => {
+          selection -= candidate.spawnWeight ?? 1;
+          return selection < 0;
+        }) ?? available[available.length - 1];
         const key = `${config.type}-${Date.now()}`;
         setActive((previous) => [...previous, { key, config }]);
       }
@@ -207,7 +333,7 @@ export default function FishSwimmer3D() {
       cancelled = true;
       clearTimeout(checkTimer);
     };
-  }, [reducedMotion]);
+  }, [devOverride, reducedMotion]);
 
   const handleFinished = (key) => {
     setActive((previous) => previous.filter((entry) => entry.key !== key));
@@ -236,4 +362,7 @@ export default function FishSwimmer3D() {
   );
 }
 
-SWIMMERS_3D.forEach(({ model }) => useGLTF.preload(model));
+SWIMMERS_3D.forEach((config) => {
+  if (config.model) useGLTF.preload(config.model);
+  if (config.school) useGLTF.preload(config.school.species.map((species) => species.model));
+});
