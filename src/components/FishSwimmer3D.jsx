@@ -9,8 +9,15 @@ import { createSchool } from "../lib/fishSchool.js";
 import "../styles/FishSwimmer3D.css";
 
 const BEHAVIORS = { drift: createDriftBehavior, cross: createCrossBehavior };
+const RANDOM_SCHOOL_EVENT = "fish-swimmer-3d:spawn-random-school";
 const randomBetween = ({ min, max }) => min + Math.random() * (max - min);
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+
+export function requestRandomFishSchool() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event(RANDOM_SCHOOL_EVENT));
+  }
+}
 
 function getDevOverride() {
   if (process.env.NODE_ENV !== "development" || typeof window === "undefined") return null;
@@ -111,7 +118,7 @@ function FishInstance({ entry, viewport, onFinished }) {
   );
 }
 
-function SchoolSwimmer({ entry, viewport, onDone }) {
+function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
   const config = entry.school;
   const gltfs = useGLTF(config.species.map((species) => species.model));
   const finished = useRef(false);
@@ -145,10 +152,16 @@ function SchoolSwimmer({ entry, viewport, onDone }) {
       movement = { bounds: { center, half } };
     } else {
       direction = Math.random() < 0.5 ? 1 : -1;
-      const y = viewport.height / 2 - (randomBetween(cross.top) / 100) * viewport.height;
+      const y = spawnInView
+        ? 0
+        : viewport.height / 2 - (randomBetween(cross.top) / 100) * viewport.height;
       spawn = {
-        center: [direction * -(viewport.width / 2 + 300), y, 0],
-        size: [260, 140, 60],
+        center: [
+          spawnInView ? direction * viewport.width * 0.43 : direction * -(viewport.width / 2 + 300),
+          y,
+          0,
+        ],
+        size: spawnInView ? [160, 100, 40] : [260, 140, 60],
         heading: [direction, 0, 0],
       };
       movement = {
@@ -173,7 +186,7 @@ function SchoolSwimmer({ entry, viewport, onDone }) {
       ...movement,
     });
     return { instance, direction, mode, speed };
-  }, [config, gltfs, viewport.height, viewport.width]);
+  }, [config, gltfs, spawnInView, viewport.height, viewport.width]);
   const { instance: school, direction, mode, speed } = schoolSetup;
 
   const finish = useCallback((reason) => {
@@ -229,6 +242,7 @@ function Scene({ active, onFinished }) {
             key={entry.key}
             entry={entry.config}
             viewport={viewport}
+            spawnInView={entry.spawnInView}
             onDone={() => onFinished(entry.key)}
           />
         ) : (
@@ -303,6 +317,25 @@ export default function FishSwimmer3D() {
   useEffect(() => {
     activeRef.current = active;
   }, [active]);
+
+  useEffect(() => {
+    if (reducedMotion) return undefined;
+    const spawnRandomSchool = () => {
+      const schoolConfigs = SWIMMERS_3D.filter(
+        (config) => config.behavior === "school" && !config.persistent,
+      );
+      if (schoolConfigs.length === 0) return;
+      const config = schoolConfigs[Math.floor(Math.random() * schoolConfigs.length)];
+      if (process.env.NODE_ENV === "development") {
+        console.info(`[FishSwimmer3D] banner requested ${config.type}`);
+      }
+      const key = `${config.type}-${Date.now()}-${Math.random()}`;
+      setActive((previous) => [...previous, { key, config, spawnInView: true }]);
+    };
+
+    window.addEventListener(RANDOM_SCHOOL_EVENT, spawnRandomSchool);
+    return () => window.removeEventListener(RANDOM_SCHOOL_EVENT, spawnRandomSchool);
+  }, [reducedMotion]);
 
   useEffect(() => {
     if (reducedMotion || devOverride) return undefined;

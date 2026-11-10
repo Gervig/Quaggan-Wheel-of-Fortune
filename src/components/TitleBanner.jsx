@@ -4,11 +4,25 @@ function TitleBanner({
   leftGif,
   rightGif,
   bobbing = true,
+  onClick,
 }) {
   const showSubtitle = Boolean(subtitle);
+  const handleKeyDown = (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onClick?.();
+    }
+  };
 
   return (
-    <div className="qw-banner">
+    <div
+      className={`qw-banner${onClick ? " qw-banner-clickable" : ""}`}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      aria-label={onClick ? `${title}, spawn a random fish school` : undefined}
+      onClick={onClick}
+      onKeyDown={onClick ? handleKeyDown : undefined}
+    >
       <div className="qw-banner-inner" />
 
       {/* Sparkles */}
