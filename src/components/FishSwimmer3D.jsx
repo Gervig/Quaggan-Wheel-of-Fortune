@@ -123,9 +123,11 @@ function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
   const gltfs = useGLTF(config.species.map((species) => species.model));
   const finished = useRef(false);
   const onDoneRef = useRef(onDone);
+  const [schoolSetup, setSchoolSetup] = useState(null);
+  const [schoolError, setSchoolError] = useState(null);
   onDoneRef.current = onDone;
 
-  const schoolSetup = useMemo(() => {
+  const schoolOptions = useMemo(() => {
     const widthScale = viewport.width / 1280;
     const countScale = Math.min(1, widthScale);
     const { species, count, pxPerMeter, speed = 140, mode = "cross", cross, stay, ...tuning } = config;
@@ -157,7 +159,7 @@ function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
         : viewport.height / 2 - (randomBetween(cross.top) / 100) * viewport.height;
       spawn = {
         center: [
-          spawnInView ? -direction * viewport.width * 0.4 : direction * -(viewport.width / 2 + 300),
+          spawnInView ? -direction * viewport.width * 0.15 : direction * -(viewport.width / 2 + 300),
           y,
           0,
         ],
@@ -176,21 +178,40 @@ function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
       };
     }
 
-    const instance = createSchool({
-      ...tuning,
-      species: species.map((spec, index) => ({ scene: gltfs[index].scene, weight: spec.weight })),
-      count: countValue,
-      pxPerMeter: pxPerMeter * pxPerMeterScale,
+    return {
+      options: {
+        ...tuning,
+        species: species.map((spec, index) => ({ scene: gltfs[index].scene, weight: spec.weight })),
+        count: countValue,
+        pxPerMeter: pxPerMeter * pxPerMeterScale,
+        speed,
+        spawn,
+        ...movement,
+      },
+      countValue,
+      direction,
+      mode,
       speed,
-      spawn,
-      ...movement,
-    });
-    if (process.env.NODE_ENV === "development") {
-      console.info(`[FishSwimmer3D] created ${entry.type} school (${countValue})`);
+    };
+  }, [config, gltfs, spawnInView, viewport.height, viewport.width]);
+
+  useEffect(() => {
+    let instance;
+    try {
+      instance = createSchool(schoolOptions.options);
+    } catch (error) {
+      setSchoolError(error);
+      return undefined;
     }
-    return { instance, direction, mode, speed };
-  }, [config, entry.type, gltfs, spawnInView, viewport.height, viewport.width]);
-  const { instance: school, direction, mode, speed } = schoolSetup;
+    setSchoolError(null);
+    setSchoolSetup({ ...schoolOptions, instance });
+    if (process.env.NODE_ENV === "development") {
+      console.info(`[FishSwimmer3D] created ${entry.type} school (${schoolOptions.countValue})`);
+    }
+    return () => instance.dispose();
+  }, [entry.type, schoolOptions]);
+  if (schoolError) throw schoolError;
+  const { instance: school, direction, mode, speed } = schoolSetup || {};
 
   const finish = useCallback((reason) => {
     if (finished.current) return;
@@ -203,7 +224,7 @@ function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
 
   useEffect(() => {
     finished.current = false;
-    if (mode === "stay") return undefined;
+    if (!school || mode === "stay") return undefined;
     const timeout = ((viewport.width + 1200) / speed) * 2 * 1000;
     const timer = setTimeout(() => {
       finish("safety timer");
@@ -211,9 +232,8 @@ function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
     return () => clearTimeout(timer);
   }, [finish, mode, school, speed, viewport.width]);
 
-  useEffect(() => () => school.dispose(), [school]);
-
   useFrame((_state, delta) => {
+    if (!school) return;
     school.update(delta);
     if (
       mode !== "stay" &&
@@ -224,7 +244,7 @@ function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
     }
   });
 
-  return <primitive object={school.group} />;
+  return school ? <primitive object={school.group} /> : null;
 }
 
 function Scene({ active, onFinished }) {
