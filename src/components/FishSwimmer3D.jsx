@@ -153,11 +153,11 @@ function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
     } else {
       direction = Math.random() < 0.5 ? 1 : -1;
       const y = spawnInView
-        ? 0
+        ? viewport.height / 2 - Math.min(220, viewport.height * 0.35)
         : viewport.height / 2 - (randomBetween(cross.top) / 100) * viewport.height;
       spawn = {
         center: [
-          spawnInView ? direction * viewport.width * 0.43 : direction * -(viewport.width / 2 + 300),
+          spawnInView ? -direction * viewport.width * 0.4 : direction * -(viewport.width / 2 + 300),
           y,
           0,
         ],
@@ -185,8 +185,11 @@ function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
       spawn,
       ...movement,
     });
+    if (process.env.NODE_ENV === "development") {
+      console.info(`[FishSwimmer3D] created ${entry.type} school (${countValue})`);
+    }
     return { instance, direction, mode, speed };
-  }, [config, gltfs, spawnInView, viewport.height, viewport.width]);
+  }, [config, entry.type, gltfs, spawnInView, viewport.height, viewport.width]);
   const { instance: school, direction, mode, speed } = schoolSetup;
 
   const finish = useCallback((reason) => {
@@ -215,7 +218,7 @@ function SchoolSwimmer({ entry, viewport, spawnInView = false, onDone }) {
     if (
       mode !== "stay" &&
       !finished.current &&
-      school.center.x * direction > viewport.width / 2 + 300
+      school.center.x * direction > viewport.width / 2 + 500
     ) {
       finish("exited screen");
     }
@@ -238,13 +241,17 @@ function Scene({ active, onFinished }) {
       <directionalLight position={[-2, 3, 4]} intensity={1.6} />
       {active.map((entry) => (
         entry.config.behavior === "school" ? (
-          <SchoolSwimmer
+          <FishErrorBoundary
             key={entry.key}
-            entry={entry.config}
-            viewport={viewport}
-            spawnInView={entry.spawnInView}
-            onDone={() => onFinished(entry.key)}
-          />
+            onError={() => onFinished(entry.key)}
+          >
+            <SchoolSwimmer
+              entry={entry.config}
+              viewport={viewport}
+              spawnInView={entry.spawnInView}
+              onDone={() => onFinished(entry.key)}
+            />
+          </FishErrorBoundary>
         ) : (
           <FishInstance
             key={entry.key}
@@ -263,6 +270,11 @@ class FishErrorBoundary extends Component {
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    console.error("[FishSwimmer3D] crashed:", error);
+    this.props.onError?.();
   }
 
   render() {
