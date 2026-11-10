@@ -1,4 +1,9 @@
 import pufferfishModel from "../models/pufferfish.glb";
+import madaiModel from "../models/fish/pixel/madai.glb";
+import kihadaModel from "../models/fish/pixel/kihada.glb";
+import tachiuoModel from "../models/fish/pixel/tachiuo.glb";
+import kasagoModel from "../models/fish/pixel/kasago.glb";
+import sabaModel from "../models/fish/pixel/saba.glb";
 
 export const SWIMMERS_3D = [
   {
@@ -14,6 +19,76 @@ export const SWIMMERS_3D = [
       speed: { x: 12, y: 8, z: 10 },
       rotationAmplitude: { yaw: 40, pitch: 20, roll: 15 },
       rotationSpeed: 0.15,
+    },
+  },
+  {
+    type: "madai",
+    model: madaiModel,
+    size: 170,
+    forward: "x",
+    behavior: "cross",
+    facing: "travel",
+    swim: { speed: 1, bend: 70, exaggerate: 2 },
+    cross: {
+      duration: { min: 9, max: 14 },
+      top: { min: 15, max: 80 },
+      bob: { amplitude: 10, frequency: 0.4 },
+    },
+  },
+  {
+    type: "tuna",
+    model: kihadaModel,
+    size: 170,
+    forward: "x",
+    behavior: "cross",
+    facing: "travel",
+    swim: { speed: 1, bend: 70, exaggerate: 2 },
+    cross: {
+      duration: { min: 9, max: 14 },
+      top: { min: 15, max: 80 },
+      bob: { amplitude: 10, frequency: 0.4 },
+    },
+  },
+  {
+    type: "tachiuo",
+    model: tachiuoModel,
+    size: 170,
+    forward: "x",
+    behavior: "cross",
+    facing: "travel",
+    swim: { speed: 1, bend: 70, exaggerate: 2 },
+    cross: {
+      duration: { min: 9, max: 14 },
+      top: { min: 15, max: 80 },
+      bob: { amplitude: 10, frequency: 0.4 },
+    },
+  },
+  {
+    type: "kasago",
+    model: kasagoModel,
+    size: 170,
+    forward: "x",
+    behavior: "cross",
+    facing: "travel",
+    swim: { speed: 1, bend: 70, exaggerate: 2 },
+    cross: {
+      duration: { min: 9, max: 14 },
+      top: { min: 15, max: 80 },
+      bob: { amplitude: 10, frequency: 0.4 },
+    },
+  },
+  {
+    type: "saba",
+    model: sabaModel,
+    size: 170,
+    forward: "x",
+    behavior: "cross",
+    facing: "travel",
+    swim: { speed: 1, bend: 70, exaggerate: 2 },
+    cross: {
+      duration: { min: 9, max: 14 },
+      top: { min: 15, max: 80 },
+      bob: { amplitude: 10, frequency: 0.4 },
     },
   },
 ];

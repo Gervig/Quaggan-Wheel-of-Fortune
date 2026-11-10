@@ -4,6 +4,7 @@ import { useAnimations, useGLTF } from "@react-three/drei";
 import { SWIMMERS_3D, SPAWN_CONFIG_3D } from "../config/swimmers3dConfig.js";
 import createDriftBehavior from "../behaviors/drift.js";
 import createCrossBehavior from "../behaviors/cross.js";
+import { cloneFish, enableSwim } from "../lib/fishSwim.js";
 import "../styles/FishSwimmer3D.css";
 
 const BEHAVIORS = { drift: createDriftBehavior, cross: createCrossBehavior };
@@ -52,13 +53,20 @@ function FishInstance({ entry, viewport, onFinished }) {
   const group = useRef();
   const elapsed = useRef(0);
   const gltf = useGLTF(entry.model);
-  const scene = useMemo(() => cloneScene(gltf.scene), [gltf.scene]);
+  const { scene, swim } = useMemo(() => {
+    if (!entry.swim) return { scene: cloneScene(gltf.scene), swim: null };
+    const fish = cloneFish(gltf.scene);
+    fish.traverse((object) => {
+      if (object.isMesh) object.userData.__swimOwned = true;
+    });
+    return { scene: fish, swim: enableSwim(fish, entry.swim) };
+  }, [entry.swim, gltf.scene]);
   const behavior = useMemo(() => {
     const factory = BEHAVIORS[entry.behavior];
     return factory ? factory(entry) : createDriftBehavior(entry);
   }, [entry]);
   const { actions, mixer } = useAnimations(gltf.animations, group);
-  const scale = entry.size / 2;
+  const scale = swim ? entry.size / swim.length : entry.size / 2;
 
   useEffect(() => {
     const action = Object.values(actions)[0];
@@ -69,13 +77,20 @@ function FishInstance({ entry, viewport, onFinished }) {
     return () => mixer.stopAllAction();
   }, [actions, entry.animationSpeed, mixer]);
 
-  useEffect(() => () => disposeScene(scene), [scene]);
+  useEffect(() => () => {
+    if (swim) swim.dispose();
+    else disposeScene(scene);
+  }, [scene, swim]);
 
   useFrame((_state, delta) => {
+    swim?.update(delta);
     elapsed.current += delta;
     const motion = behavior.update(elapsed.current, delta, viewport);
     group.current.position.set(motion.position.x, motion.position.y, motion.position.z);
-    group.current.rotation.set(motion.rotation.x, motion.rotation.y, motion.rotation.z);
+    const yaw = entry.forward === "x" && entry.facing === "travel"
+      ? (motion.rotation.y < 0 ? Math.PI : 0)
+      : motion.rotation.y;
+    group.current.rotation.set(motion.rotation.x, yaw, motion.rotation.z);
     const introScale = entry.persistent ? Math.min(1, elapsed.current / 0.8) : 1;
     group.current.scale.setScalar(scale * introScale);
     if (motion.finished) onFinished();
@@ -175,11 +190,7 @@ export default function FishSwimmer3D() {
     const spawnCheck = () => {
       if (cancelled) return;
       const current = spawned();
-      const available = SWIMMERS_3D.filter(
-        (config) =>
-          !config.persistent &&
-          !current.some((entry) => entry.config.type === config.type),
-      );
+      const available = SWIMMERS_3D.filter((config) => !config.persistent);
       const chance = Math.pow(SPAWN_CONFIG_3D.decay, current.length);
 
       if (available.length > 0 && Math.random() < chance) {
