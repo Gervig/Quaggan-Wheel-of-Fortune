@@ -28,7 +28,7 @@ export default function createCrossBehavior(config) {
       result.position.x = start + (end - start) * progress;
       result.position.y = viewport.height / 2 - top * viewport.height + bob;
       result.position.z = 0;
-      result.rotation.y = cross.facing === "travel" ? direction * Math.PI / 2 : 0;
+      result.rotation.y = (config.facing ?? cross.facing) === "travel" ? direction * Math.PI / 2 : 0;
       result.finished = progress >= 1;
       return result;
     },

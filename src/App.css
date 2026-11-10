@@ -1761,6 +1761,15 @@ body {
   margin-bottom: 0;
 }
 
+.qw-banner-clickable {
+  cursor: pointer;
+}
+
+.qw-banner-clickable:focus-visible {
+  outline: 2px solid rgba(144, 224, 239, 0.9);
+  outline-offset: 4px;
+}
+
 .qw-banner-inner {
   border-radius: 32px;
   overflow: hidden;
