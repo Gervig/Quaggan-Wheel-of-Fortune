@@ -16,6 +16,7 @@ Spin a luminous underwater wheel, loaded with names and in-game items, to pick w
 - Items panel powered by GW2 item data
 - Login & registration with token-based auth
 - Hover-to-reveal password fields + confirm-password validation
+- Fish Kit by @nachat_dayo, CC0
 
 ## Getting Started
 

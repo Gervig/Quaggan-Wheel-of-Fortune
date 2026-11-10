@@ -42,7 +42,7 @@ import DancingBlueQuaggan from "./images/Dancing Blue Quaggan.gif";
 import DancingPinkQuaggan from "./images/Dancing Pink Quaggan.gif";
 import HalloweenTheme from "./components/HalloweenTheme.jsx";
 import FishSwimmer from "./components/FishSwimmer.jsx";
-import FishSwimmer3D from "./components/FishSwimmer3D.jsx";
+import FishSwimmer3D, { requestRandomFishSchool } from "./components/FishSwimmer3D.jsx";
 
 const cloneItems = (items) => items.map((item) => ({ ...item }));
 
@@ -919,6 +919,7 @@ function AppContent() {
                     subtitle="Fortune"
                     leftGif={DancingPinkQuaggan}
                     rightGif={DancingBlueQuaggan}
+                    onClick={requestRandomFishSchool}
                   />
                   <div
                     className="wheel-wrapper"

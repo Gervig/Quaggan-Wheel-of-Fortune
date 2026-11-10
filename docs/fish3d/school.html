@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fish school demo</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d5a7a; }
+  canvas { display: block; }
+  #ui { position: fixed; left: 12px; top: 10px; font: 13px system-ui, sans-serif; color: #e6f6ff; text-shadow: 0 1px 2px #0006; }
+  #ui select, #ui button { font: inherit; margin-right: 6px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="ui">
+  <select id="mode"><option value="travel">travel across screen</option><option value="tank">stay in a region</option></select>
+  <select id="variant"><option>pixel</option><option>photo</option></select>
+  <button id="restart">restart</button>
+  <span id="info" style="opacity:.8"></span>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createSchool } from './fishSchool.js';
+
+const q = new URLSearchParams(location.search);
+const IDS = (q.get('ids') || 'saba,madai,kihada').split(',');
+const WEIGHTS = (q.get('w') || '6,3,1').split(',').map(Number);
+let mode = q.get('mode') || 'travel';
+let variant = q.get('variant') || 'pixel';
+const COUNT = +(q.get('n') || 120);
+const PPM = +(q.get('ppm') || 140);
+document.getElementById('mode').value = mode;
+document.getElementById('variant').value = variant;
+
+const W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(W, H);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d5a7a);
+
+// camera: 1 world unit = 1 CSS pixel on the z = 0 plane, origin at the screen centre (same as the website setup)
+const FOV = 35;
+const camera = new THREE.PerspectiveCamera(FOV, W / H, 10, 5000);
+camera.position.z = (H / 2) / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x88aacc, 2.2));
+const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(-200, 300, 400); scene.add(key);
+
+const loader = new GLTFLoader();
+const gltfs = await Promise.all(IDS.map((id) => loader.loadAsync(`./fish/${variant}/${id}.glb`)));
+
+let school, t0 = 0, simTime = 0;
+
+function start() {
+  if (school) { scene.remove(school.group); school.dispose(); }
+  simTime = 0;
+  const left = -W / 2 - 250;
+  school = createSchool({
+    species: gltfs.map((g, i) => ({ scene: g.scene, weight: WEIGHTS[i] ?? 1 })),
+    count: COUNT, pxPerMeter: PPM, seed: +(q.get('seed') || 3),
+    ...(mode === 'travel'
+      ? { spawn: { center: [left, 0, 0], size: [260, 140, 60], heading: [1, 0, 0] },
+          migrate: { direction: [1, 0, 0], lead: 700, wobble: { amplitude: H * 0.12, frequency: 0.08 } } }
+      : { spawn: { center: [0, 0, 0], size: [300, 160, 60], heading: [1, 0.3, 0] },
+          bounds: { center: [0, 0, 0], half: [W * 0.32, H * 0.28, 100] } }),
+  });
+  scene.add(school.group);
+}
+function step(dt) {
+  simTime += dt;
+  school.update(dt);
+}
+start();
+
+document.getElementById('mode').onchange = (e) => { mode = e.target.value; start(); };
+document.getElementById('restart').onclick = start;
+document.getElementById('variant').onchange = () => location.search = `?variant=${document.getElementById('variant').value}&mode=${mode}&n=${COUNT}&ppm=${PPM}`;
+
+window.__stats = () => school.stats();
+if (q.has('sim')) {                      // fast-forward a fixed number of seconds, then freeze (used for screenshots)
+  const total = +q.get('sim');
+  for (let t = 0; t < total; t += 1 / 60) step(1 / 60);
+  renderer.render(scene, camera);
+  document.title = 'ready';
+} else {
+  const clock = new THREE.Clock();
+  renderer.setAnimationLoop(() => {
+    step(clock.getDelta());
+    document.getElementById('info').textContent = `${COUNT} fish, ${IDS.length} species`;
+    renderer.render(scene, camera);
+  });
+  document.title = 'ready';
+}
+addEventListener('resize', () => location.reload());
+</script>
+</body>
+</html>

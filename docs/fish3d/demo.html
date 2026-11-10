@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fish Kit swim demo</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d5a7a; }
+  canvas { display: block; }
+  #ui { position: fixed; left: 12px; top: 10px; font: 13px system-ui, sans-serif; color: #e6f6ff; }
+  #ui select, #ui button { font: inherit; margin-right: 6px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="ui">
+  texture: <select id="variant"><option>pixel</option><option>photo</option></select>
+  <span style="opacity:.7">drag to orbit</span>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { enableSwim, cloneFish } from './fishSwim.js';
+
+const q = new URLSearchParams(location.search);
+const SPECIES = (q.get('ids') || 'aji,kihada,tachiuo,madai,kasago,saba,katakuchi,kamasu').split(',');
+let variant = q.get('variant') || 'pixel';
+document.getElementById('variant').value = variant;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d5a7a);
+const camera = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 0.01, 100);
+camera.position.set(0, 0, 4.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x88aacc, 2.2));
+const key = new THREE.DirectionalLight(0xffffff, 1.8); key.position.set(-2, 3, 4); scene.add(key);
+
+const loader = new GLTFLoader();
+let swimmers = [], group = new THREE.Group(); scene.add(group);
+
+async function build() {
+  group.clear(); swimmers = [];
+  const cols = Math.min(2, SPECIES.length), rows = Math.ceil(SPECIES.length / cols);
+  for (let i = 0; i < SPECIES.length; i++) {
+    const gltf = await loader.loadAsync(`./fish/${variant}/${SPECIES[i]}.glb`);
+    const fish = cloneFish(gltf.scene);
+    const swim = enableSwim(fish, { phase: q.has('t') ? parseFloat(q.get('t')) : i * 1.3, bend: q.has('bend') ? +q.get('bend') : 70, exaggerate: q.has('ex') ? +q.get('ex') : 2 });
+    fish.scale.setScalar(1.0 / swim.length * 0.9);   // every fish ~0.9 units long, easy to compare
+    const c = i % cols, r = Math.floor(i / cols);
+    fish.position.set((c - (cols - 1) / 2) * 1.6, (rows / 2 - r - 0.5) * 0.62, 0);
+    group.add(fish); swimmers.push(swim);
+  }
+  document.title = 'ready';
+}
+await build();
+document.getElementById('variant').onchange = async (e) => { variant = e.target.value; await build(); };
+
+if (q.has('az')) {
+  const az = THREE.MathUtils.degToRad(+q.get('az')), el = THREE.MathUtils.degToRad(+q.get('el') || 0), d = +q.get('d') || 4.6;
+  camera.position.set(Math.sin(az) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(az) * Math.cos(el) * d);
+  camera.lookAt(0, 0, 0);
+}
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = clock.getDelta();
+  if (!q.has('t')) swimmers.forEach((s) => s.update(dt));
+  controls.update();
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>
