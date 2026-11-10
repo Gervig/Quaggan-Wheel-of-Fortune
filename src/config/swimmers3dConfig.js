@@ -4,6 +4,11 @@ import kihadaModel from "../models/fish/pixel/kihada.glb";
 import tachiuoModel from "../models/fish/pixel/tachiuo.glb";
 import kasagoModel from "../models/fish/pixel/kasago.glb";
 import sabaModel from "../models/fish/pixel/saba.glb";
+import katakuchiModel from "../models/fish/pixel/katakuchi.glb";
+import ajiModel from "../models/fish/pixel/aji.glb";
+import buriModel from "../models/fish/pixel/buri.glb";
+import hiramasaModel from "../models/fish/pixel/hiramasa.glb";
+import sawaraModel from "../models/fish/pixel/sawara.glb";
 
 export const SWIMMERS_3D = [
   {
@@ -104,6 +109,39 @@ export const SWIMMERS_3D = [
       count: { min: 70, max: 130 },
       pxPerMeter: 140,
       speed: 140,
+      mode: "cross",
+      cross: { top: { min: 15, max: 80 }, wobble: 0.12 },
+    },
+  },
+  {
+    type: "baitfish",
+    behavior: "school",
+    spawnWeight: 0.1,
+    school: {
+      species: [
+        { model: katakuchiModel, weight: 6 },
+        { model: ajiModel, weight: 3 },
+      ],
+      count: { min: 120, max: 200 },
+      pxPerMeter: 220,
+      speed: 170,
+      mode: "cross",
+      cross: { top: { min: 15, max: 80 }, wobble: 0.12 },
+    },
+  },
+  {
+    type: "predators",
+    behavior: "school",
+    spawnWeight: 0.1,
+    school: {
+      species: [
+        { model: buriModel, weight: 1 },
+        { model: hiramasaModel, weight: 1 },
+        { model: sawaraModel, weight: 1 },
+      ],
+      count: { min: 8, max: 14 },
+      pxPerMeter: 110,
+      speed: 190,
       mode: "cross",
       cross: { top: { min: 15, max: 80 }, wobble: 0.12 },
     },

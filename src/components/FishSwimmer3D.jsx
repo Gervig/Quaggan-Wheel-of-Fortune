@@ -1,4 +1,4 @@
-import { Component, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { Component, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useAnimations, useGLTF } from "@react-three/drei";
 import { SWIMMERS_3D, SPAWN_CONFIG_3D } from "../config/swimmers3dConfig.js";
@@ -111,12 +111,12 @@ function FishInstance({ entry, viewport, onFinished }) {
   );
 }
 
-function SchoolSwimmer({ entry, viewport, onFinished }) {
+function SchoolSwimmer({ entry, viewport, onDone }) {
   const config = entry.school;
   const gltfs = useGLTF(config.species.map((species) => species.model));
   const finished = useRef(false);
-  const onFinishedRef = useRef(onFinished);
-  onFinishedRef.current = onFinished;
+  const onDoneRef = useRef(onDone);
+  onDoneRef.current = onDone;
 
   const schoolSetup = useMemo(() => {
     const widthScale = viewport.width / 1280;
@@ -172,34 +172,39 @@ function SchoolSwimmer({ entry, viewport, onFinished }) {
       spawn,
       ...movement,
     });
-    return { instance, direction };
+    return { instance, direction, mode, speed };
   }, [config, gltfs, viewport.height, viewport.width]);
-  const { instance: school, direction } = schoolSetup;
+  const { instance: school, direction, mode, speed } = schoolSetup;
+
+  const finish = useCallback((reason) => {
+    if (finished.current) return;
+    finished.current = true;
+    if (process.env.NODE_ENV === "development") {
+      console.info(`[FishSwimmer3D] ${entry.type} removed: ${reason}`);
+    }
+    onDoneRef.current();
+  }, [entry.type]);
 
   useEffect(() => {
     finished.current = false;
-    if (config.mode === "stay") return undefined;
-    const timeout = Math.max(30000, ((viewport.width + 600) / (config.speed ?? 140)) * 4000 + 10000);
+    if (mode === "stay") return undefined;
+    const timeout = ((viewport.width + 1200) / speed) * 2 * 1000;
     const timer = setTimeout(() => {
-      if (!finished.current) {
-        finished.current = true;
-        onFinishedRef.current();
-      }
+      finish("safety timer");
     }, timeout);
     return () => clearTimeout(timer);
-  }, [config.mode, config.speed, school, viewport.width]);
+  }, [finish, mode, school, speed, viewport.width]);
 
   useEffect(() => () => school.dispose(), [school]);
 
   useFrame((_state, delta) => {
     school.update(delta);
     if (
-      config.mode !== "stay" &&
+      mode !== "stay" &&
       !finished.current &&
       school.center.x * direction > viewport.width / 2 + 300
     ) {
-      finished.current = true;
-      onFinishedRef.current();
+      finish("exited screen");
     }
   });
 
@@ -224,7 +229,7 @@ function Scene({ active, onFinished }) {
             key={entry.key}
             entry={entry.config}
             viewport={viewport}
-            onFinished={() => onFinished(entry.key)}
+            onDone={() => onFinished(entry.key)}
           />
         ) : (
           <FishInstance
