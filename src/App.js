@@ -41,6 +41,7 @@ import { createDefaultLabelFilters } from "./utils/itemFilters";
 import DancingBlueQuaggan from "./images/Dancing Blue Quaggan.gif";
 import DancingPinkQuaggan from "./images/Dancing Pink Quaggan.gif";
 import HalloweenTheme from "./components/HalloweenTheme.jsx";
+import SantaSwimmer from "./components/christmas/SantaSwimmer.jsx";
 import FishSwimmer from "./components/FishSwimmer.jsx";
 import FishSwimmer3D, { requestRandomFishSchool } from "./components/FishSwimmer3D.jsx";
 
@@ -1094,6 +1095,7 @@ function App() {
   return (
     <>
       <HalloweenTheme />
+      <SantaSwimmer />
       <FishSwimmer />
       <FishSwimmer3D />
       <AuthProvider>
