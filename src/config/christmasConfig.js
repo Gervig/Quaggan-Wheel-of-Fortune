@@ -16,6 +16,7 @@ export const christmasConfig = {
     stockings: true,
     candyCanes: true,
     presents: true,
+    tree: true,
     santa: true,
   },
   santa: {

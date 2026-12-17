@@ -60,13 +60,6 @@
   align-items: flex-start;
 }
 
-/* The wreath and stockings sit in the gaps beside the title banner (~620px wide) */
-.xmas-wreath {
-  top: 52px;
-  right: calc(50% + 320px);
-  width: 90px;
-}
-
 .xmas-holly {
   top: 44px;
   width: 80px;
@@ -83,8 +76,8 @@
 }
 
 .xmas-stocking {
-  width: 46px;
-  transform-origin: 32px 0;
+  width: 40px;
+  transform-origin: 40% 0;
   animation: xmas-sway 4s ease-in-out infinite;
 }
 
@@ -98,7 +91,6 @@
   width: 54px;
 }
 .xmas-candy-cane.left { left: 12px; transform: rotate(-20deg); }
-.xmas-candy-cane.right { right: 12px; transform: scaleX(-1) rotate(-20deg); }
 
 .xmas-presents {
   bottom: 10px;
@@ -107,7 +99,47 @@
   align-items: flex-end;
 }
 .xmas-presents.left { left: 24px; }
-.xmas-presents.right { right: 24px; }
+
+.xmas-tree {
+  bottom: 6px;
+  right: 2vw;
+  height: clamp(200px, 32vh, 340px);
+  aspect-ratio: 260 / 400;
+}
+
+.xmas-tree-light {
+  filter: drop-shadow(0 0 4px var(--bulb-color));
+  animation: xmas-glow 1.2s ease-in-out infinite alternate;
+}
+
+.xmas-tree-star {
+  filter: drop-shadow(0 0 6px #ffd700);
+  animation: xmas-glow 2s ease-in-out infinite alternate;
+}
+
+/* Wreath on the Items panel corner (inside .left-panel, above the panel) */
+.xmas-items-wreath {
+  position: absolute;
+  top: -16px;
+  right: -20px;
+  width: 60px;
+  z-index: 1003;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+
+/* Stockings hanging from the bottom edge of the title banner (inside .qw-banner) */
+.xmas-banner-stockings {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: -3px;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+  pointer-events: none;
+}
 
 /* ── Santa (behaves like .fish-swimmer) ── */
 .xmas-santa {
@@ -173,14 +205,17 @@
   50% { transform: rotate(10deg); }
 }
 
-/* Small screens: the panels stack, so keep only the lights and icicles */
+/* Small screens: the panels stack, so keep the lights, icicles, wreath and stockings */
 @media (max-width: 1024px) {
-  .xmas-wreath,
   .xmas-holly,
-  .xmas-stockings,
   .xmas-candy-cane,
-  .xmas-presents {
+  .xmas-presents,
+  .xmas-tree {
     display: none;
+  }
+
+  .xmas-items-wreath {
+    right: 2px;
   }
 }
 
@@ -190,7 +225,9 @@
   }
 
   .xmas-bulb,
-  .xmas-stocking {
+  .xmas-stocking,
+  .xmas-tree-light,
+  .xmas-tree-star {
     animation: none;
   }
 }

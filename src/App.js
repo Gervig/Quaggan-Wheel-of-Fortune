@@ -41,6 +41,8 @@ import { createDefaultLabelFilters } from "./utils/itemFilters";
 import DancingBlueQuaggan from "./images/Dancing Blue Quaggan.gif";
 import DancingPinkQuaggan from "./images/Dancing Pink Quaggan.gif";
 import HalloweenTheme from "./components/HalloweenTheme.jsx";
+import BannerStockings from "./components/christmas/BannerStockings.jsx";
+import ItemsWreath from "./components/christmas/ItemsWreath.jsx";
 import SantaSwimmer from "./components/christmas/SantaSwimmer.jsx";
 import FishSwimmer from "./components/FishSwimmer.jsx";
 import FishSwimmer3D, { requestRandomFishSchool } from "./components/FishSwimmer3D.jsx";
@@ -890,6 +892,7 @@ function AppContent() {
             <>
               <div className={`main-layout${assigningWinner ? " winner-assignment-active" : ""}`}>
                 <div className="side-panel left-panel">
+                  <ItemsWreath />
                   <ItemsPanel
                     isLoggedIn={isLoggedIn}
                     username={username}
@@ -921,7 +924,9 @@ function AppContent() {
                     leftGif={DancingPinkQuaggan}
                     rightGif={DancingBlueQuaggan}
                     onClick={requestRandomFishSchool}
-                  />
+                  >
+                    <BannerStockings />
+                  </TitleBanner>
                   <div
                     className="wheel-wrapper"
                     style={{ "--wheel-scale": settings.wheelScale }}

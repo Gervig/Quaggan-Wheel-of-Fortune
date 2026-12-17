@@ -1,4 +1,5 @@
 import christmasConfig, { isChristmasSeason } from "../../config/christmasConfig.js";
+import ChristmasTree from "./ChristmasTree.jsx";
 import "../../styles/christmas.css";
 
 // Ideas and shapes adapted from christmas-mode by Cody Pearce (MIT)
@@ -56,46 +57,6 @@ function Icicles() {
   );
 }
 
-function Wreath() {
-  const around = (count, offset = 0) =>
-    Array.from({ length: count }, (_, i) => {
-      const angle = (i / count) * Math.PI * 2 + offset;
-      return {
-        x: 60 + Math.cos(angle) * 40,
-        y: 60 + Math.sin(angle) * 40,
-        degrees: (angle * 180) / Math.PI,
-      };
-    });
-
-  return (
-    <svg className="xmas-wreath" viewBox="0 0 120 140">
-      <circle cx="60" cy="60" r="40" fill="none" stroke="#228b22" strokeWidth="20" />
-      {around(16).map((p, i) => (
-        <ellipse
-          key={i}
-          cx={p.x}
-          cy={p.y}
-          rx="14"
-          ry="6"
-          fill="#1a6b1a"
-          transform={`rotate(${p.degrees + 60} ${p.x} ${p.y})`}
-        />
-      ))}
-      {around(8, Math.PI / 8).map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="5" fill="#c41e3a" />
-      ))}
-      {around(4).map((p, i) => (
-        <circle key={i} cx={p.x} cy={p.y} r="6" fill="#ffd700" />
-      ))}
-      {/* Bow */}
-      <path d="M 60 102 L 44 132 L 52 130 L 56 137 L 63 108 L 68 134 L 72 127 L 80 129 Z" fill="#a32020" />
-      <ellipse cx="46" cy="101" rx="15" ry="9" fill="#d9362b" transform="rotate(20 46 101)" />
-      <ellipse cx="74" cy="101" rx="15" ry="9" fill="#d9362b" transform="rotate(-20 74 101)" />
-      <circle cx="60" cy="103" r="7" fill="#922b21" />
-    </svg>
-  );
-}
-
 function Holly({ side }) {
   return (
     <svg className={`xmas-holly ${side}`} viewBox="0 0 80 60">
@@ -111,19 +72,6 @@ function Holly({ side }) {
       <circle cx="40" cy="32" r="6" fill="#cc0000" />
       <circle cx="35" cy="39" r="6" fill="#cc0000" />
       <circle cx="46" cy="39" r="6" fill="#cc0000" />
-    </svg>
-  );
-}
-
-function Stocking({ color, delay }) {
-  return (
-    <svg className="xmas-stocking" viewBox="0 0 80 110" style={{ animationDelay: `${delay}s` }}>
-      <path d="M 32 0 L 32 14" stroke="#ffd700" strokeWidth="2" />
-      <path
-        d="M 15 22 L 15 70 C 15 85 18 96 35 98 C 50 100 68 94 70 82 C 72 70 65 62 54 62 L 50 62 L 50 22 Z"
-        fill={color}
-      />
-      <ellipse cx="32.5" cy="20" rx="22" ry="10" fill="#f5f5f5" />
     </svg>
   );
 }
@@ -159,37 +107,20 @@ export default function ChristmasDecorations() {
     <div className="xmas-decorations" aria-hidden="true">
       {show.icicles && <Icicles />}
       {show.lights && <Lights />}
-      {show.wreath && <Wreath />}
       {show.holly && (
         <>
           <Holly side="left" />
           <Holly side="right" />
         </>
       )}
-      {show.stockings && (
-        <div className="xmas-stockings">
-          <Stocking color="#c41e3a" delay={0} />
-          <Stocking color="#228b22" delay={-1.3} />
+      {show.candyCanes && <CandyCane side="left" />}
+      {show.presents && (
+        <div className="xmas-presents left">
+          <Present width={50} height={45} box="#c0392b" ribbon="#f1c40f" />
+          <Present width={38} height={32} box="#1e8449" ribbon="#e74c3c" />
         </div>
       )}
-      {show.candyCanes && (
-        <>
-          <CandyCane side="left" />
-          <CandyCane side="right" />
-        </>
-      )}
-      {show.presents && (
-        <>
-          <div className="xmas-presents left">
-            <Present width={50} height={45} box="#c0392b" ribbon="#f1c40f" />
-            <Present width={38} height={32} box="#1e8449" ribbon="#e74c3c" />
-          </div>
-          <div className="xmas-presents right">
-            <Present width={36} height={38} box="#2980b9" ribbon="#f39c12" />
-            <Present width={55} height={50} box="#d4ac0d" ribbon="#c0392b" />
-          </div>
-        </>
-      )}
+      {show.tree && <ChristmasTree />}
     </div>
   );
 }
