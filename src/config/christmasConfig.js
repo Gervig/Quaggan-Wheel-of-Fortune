@@ -25,6 +25,13 @@ export const christmasConfig = {
     duration: { min: 14, max: 22 }, // seconds to cross the screen
     top: { min: 8, max: 70 }, // vertical position in vh
     width: 330, // px
+    sound: {
+      enabled: true,
+      hoHoPosition: 1 / 3, // how far across the screen Santa is when he laughs (0-1)
+      hoHoVolume: 0.8,
+      bellVolume: 0.4,
+      fadeSeconds: 3, // sleigh bells fade in as he arrives and out as he leaves
+    },
   },
 };
 

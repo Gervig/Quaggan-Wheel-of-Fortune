@@ -839,6 +839,7 @@ function AppContent() {
   return (
     <div className="app-container">
       <UnderwaterBackground />
+      <SantaSwimmer muted={muted} />
       {assigningWinner && (
         <div
           className="winner-assignment-overlay"
@@ -1100,7 +1101,6 @@ function App() {
   return (
     <>
       <HalloweenTheme />
-      <SantaSwimmer />
       <FishSwimmer />
       <FishSwimmer3D />
       <AuthProvider>
