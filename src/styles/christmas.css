@@ -1,0 +1,233 @@
+/* ── Static decorations (live inside .underwater-bg) ── */
+.xmas-decorations {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.xmas-decorations > * {
+  position: absolute;
+}
+
+.xmas-lights {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 40px;
+}
+
+.xmas-lights > svg {
+  display: block;
+  width: 100%;
+  height: 30px;
+}
+
+.xmas-bulb {
+  position: absolute;
+  top: 14px;
+  width: 11px;
+  height: 17px;
+  margin-left: -5.5px;
+  border-radius: 50%;
+  background: var(--bulb-color);
+  box-shadow: 0 0 8px var(--bulb-color), 0 0 18px var(--bulb-color);
+  animation: xmas-glow 1.2s ease-in-out infinite alternate;
+}
+
+.xmas-bulb::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: 3px;
+  width: 5px;
+  height: 6px;
+  border-radius: 1px;
+  background: #333;
+}
+
+@keyframes xmas-glow {
+  from { opacity: 0.45; }
+  to { opacity: 1; }
+}
+
+.xmas-icicles {
+  top: 0;
+  left: 0;
+  width: 100%;
+  display: flex;
+  justify-content: space-around;
+  align-items: flex-start;
+}
+
+.xmas-holly {
+  top: 44px;
+  width: 80px;
+  filter: drop-shadow(2px 2px 3px rgba(0, 0, 0, 0.35));
+}
+.xmas-holly.left { left: 4px; transform: rotate(-25deg); }
+.xmas-holly.right { right: 4px; transform: rotate(25deg); }
+
+.xmas-stockings {
+  top: 48px;
+  left: calc(50% + 320px);
+  display: flex;
+  gap: 4px;
+}
+
+.xmas-stocking {
+  width: 40px;
+  transform-origin: 40% 0;
+  animation: xmas-sway 4s ease-in-out infinite;
+}
+
+@keyframes xmas-sway {
+  0%, 100% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+}
+
+.xmas-candy-cane {
+  bottom: 110px;
+  width: 54px;
+}
+.xmas-candy-cane.left { left: 12px; transform: rotate(-20deg); }
+
+.xmas-presents {
+  bottom: 10px;
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.xmas-presents.left { left: 24px; }
+
+.xmas-tree {
+  bottom: 6px;
+  right: 2vw;
+  height: clamp(200px, 32vh, 340px);
+  aspect-ratio: 260 / 400;
+}
+
+.xmas-tree-light {
+  filter: drop-shadow(0 0 4px var(--bulb-color));
+  animation: xmas-glow 1.2s ease-in-out infinite alternate;
+}
+
+.xmas-tree-star {
+  filter: drop-shadow(0 0 6px #ffd700);
+  animation: xmas-glow 2s ease-in-out infinite alternate;
+}
+
+/* Wreath on the Items panel corner (inside .left-panel, above the panel) */
+.xmas-items-wreath {
+  position: absolute;
+  top: -16px;
+  right: -20px;
+  width: 60px;
+  z-index: 1003;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.4));
+}
+
+/* Stockings hanging from the bottom edge of the title banner (inside .qw-banner) */
+.xmas-banner-stockings {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: -3px;
+  display: flex;
+  gap: 8px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ── Santa (behaves like .fish-swimmer) ── */
+.xmas-santa {
+  position: fixed;
+  left: 0;
+  z-index: 1;
+  pointer-events: none;
+  animation: xmas-fly var(--flight-duration) linear forwards;
+}
+
+.xmas-santa.reverse {
+  left: auto;
+  right: 0;
+  animation-name: xmas-fly-reverse;
+}
+
+.xmas-santa.reverse svg {
+  transform: scaleX(-1);
+}
+
+.xmas-santa-bob {
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+  animation: xmas-bob 3s ease-in-out infinite;
+}
+
+@keyframes xmas-fly {
+  from { transform: translateX(calc(var(--santa-width) * -1 - 30px)); }
+  to { transform: translateX(100vw); }
+}
+
+@keyframes xmas-fly-reverse {
+  from { transform: translateX(calc(var(--santa-width) + 30px)); }
+  to { transform: translateX(-100vw); }
+}
+
+@keyframes xmas-bob {
+  50% { translate: 0 24px; }
+}
+
+.xmas-reindeer {
+  animation: xmas-trot 0.8s ease-in-out infinite;
+}
+
+@keyframes xmas-trot {
+  50% { transform: translateY(-3px); }
+}
+
+.xmas-leg {
+  animation: xmas-leg-back 0.4s ease-in-out infinite;
+}
+
+.xmas-leg-front {
+  animation-name: xmas-leg-front;
+}
+
+@keyframes xmas-leg-back {
+  0%, 100% { transform: rotate(10deg); }
+  50% { transform: rotate(-10deg); }
+}
+
+@keyframes xmas-leg-front {
+  0%, 100% { transform: rotate(-10deg); }
+  50% { transform: rotate(10deg); }
+}
+
+/* Small screens: the panels stack, so keep the lights, icicles, wreath and stockings */
+@media (max-width: 1024px) {
+  .xmas-holly,
+  .xmas-candy-cane,
+  .xmas-presents,
+  .xmas-tree {
+    display: none;
+  }
+
+  .xmas-items-wreath {
+    right: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-santa {
+    display: none;
+  }
+
+  .xmas-bulb,
+  .xmas-stocking,
+  .xmas-tree-light,
+  .xmas-tree-star {
+    animation: none;
+  }
+}

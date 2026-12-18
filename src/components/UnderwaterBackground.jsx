@@ -1,4 +1,5 @@
 import '../styles/underwater_bg.css';
+import ChristmasDecorations from './christmas/ChristmasDecorations.jsx';
 
 export default function UnderwaterBackground({ className = "", staticMode = false }) {
   const combinedClassName = `underwater-bg${staticMode ? " publish-static" : ""}${className ? ` ${className}` : ""}`;
@@ -19,6 +20,7 @@ export default function UnderwaterBackground({ className = "", staticMode = fals
       {[...Array(6)].map((_, i) => <div key={i} className="particle" />)}
       <div className="fog top" />
       <div className="fog bottom" />
+      {!staticMode && <ChristmasDecorations />}
     </div>
   );
 }

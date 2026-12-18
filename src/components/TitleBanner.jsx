@@ -5,6 +5,7 @@ function TitleBanner({
   rightGif,
   bobbing = true,
   onClick,
+  children,
 }) {
   const showSubtitle = Boolean(subtitle);
   const handleKeyDown = (event) => {
@@ -185,6 +186,7 @@ function TitleBanner({
           </>
         )}
       </div>
+      {children}
     </div>
   );
 }
