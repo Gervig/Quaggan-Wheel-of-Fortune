@@ -1,6 +1,7 @@
 import { useWheelSettings } from "../context/WheelSettingsContext";
 import { BOUNDS, getMaxSpinSoundMuteDurationMs } from "../config/wheelConfig";
 import WheelSettingsGraph from "./WheelSettingsGraph";
+import { setEffectsMode, useEffectsMode, useLowEffects } from "../utils/lowEffects";
 
 const SLIDER_FIELDS = [
   { key: "minSpins",        label: "Min Spins",        bounds: BOUNDS.spinCount,     unit: "" },
@@ -51,6 +52,8 @@ const TOGGLE_FIELDS = [
 
 export default function SettingsModal({ visible, onClose }) {
   const { settings, setSettings, resetSettings } = useWheelSettings();
+  const effectsMode = useEffectsMode();
+  const lowEffectsNow = useLowEffects();
 
   const handleSettingChange = (key) => (event) => {
     const nextValue = event.target.value;
@@ -119,6 +122,27 @@ export default function SettingsModal({ visible, onClose }) {
                 </label>
               </div>
             ))}
+
+            <div style={styles.row}>
+              <label style={styles.label} htmlFor="effects-mode">
+                Visual effects
+                <span style={styles.value}>{lowEffectsNow ? "low" : "full"}</span>
+              </label>
+              <span style={styles.helperText}>
+                Low turns off the moving background, Santa and the swimming fish for smoother
+                performance. Auto switches to Low by itself if the page runs slowly.
+              </span>
+              <select
+                id="effects-mode"
+                value={effectsMode}
+                onChange={(event) => setEffectsMode(event.target.value)}
+                style={styles.select}
+              >
+                <option value="auto">Auto</option>
+                <option value="low">Low effects</option>
+                <option value="full">Full effects</option>
+              </select>
+            </div>
           </div>
 
           <WheelSettingsGraph settings={settings} />
@@ -233,6 +257,15 @@ const styles = {
   slider: {
     width: "100%",
     accentColor: "#5a9cff",
+    cursor: "pointer",
+  },
+  select: {
+    background: "#1b222b",
+    color: "#e0e0e0",
+    border: "1px solid #555",
+    borderRadius: 6,
+    padding: "6px 8px",
+    fontSize: 13,
     cursor: "pointer",
   },
   checkbox: {
