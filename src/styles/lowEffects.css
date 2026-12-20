@@ -1,0 +1,50 @@
+/*
+ * Low effects mode (class "low-effects" on <html>, see utils/lowEffects.js).
+ * Keeps the static look (ocean gradient, seabed, rocks, fog, banner, decorations)
+ * and removes everything that moves on its own, because on a browser that paints in
+ * software every moving or blurred layer is repainted on the CPU every frame.
+ * The Santa, 2D fish and 3D fish components also stop themselves in JavaScript.
+ */
+
+/* Moving parts of the underwater background */
+html.low-effects .underwater-bg .rays,
+html.low-effects .underwater-bg .bubbles,
+html.low-effects .underwater-bg .weed-container,
+html.low-effects .underwater-bg .particle {
+  display: none !important;
+}
+
+/* Christmas decorations: keep them, stop the glow animation and the glow filters */
+html.low-effects .xmas-decorations *,
+html.low-effects .xmas-decorations *::before,
+html.low-effects .xmas-decorations *::after {
+  animation: none !important;
+  filter: none !important;
+}
+
+/* Title banner: no animation anywhere inside it (sparkles, bubbles, floating
+   quaggans, text float, stockings), and no glow filter around the animated GIFs */
+html.low-effects .qw-banner,
+html.low-effects .qw-banner *,
+html.low-effects .qw-banner *::before,
+html.low-effects .qw-banner *::after,
+html.low-effects .qw-banner::before {
+  animation: none !important;
+}
+
+html.low-effects .qw-ql,
+html.low-effects .qw-qr {
+  filter: none !important;
+}
+
+/* Shimmer on the spin button */
+html.low-effects .wheel-wrapper button span {
+  animation: none !important;
+}
+
+/* Things that swim or fly across the screen */
+html.low-effects .xmas-santa,
+html.low-effects .fish-swimmer,
+html.low-effects .fish-swimmer-3d {
+  display: none !important;
+}

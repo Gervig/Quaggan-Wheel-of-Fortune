@@ -7,6 +7,7 @@ import createCrossBehavior from "../behaviors/cross.js";
 import { cloneFish, enableSwim } from "../lib/fishSwim.js";
 import { createSchool } from "../lib/fishSchool.js";
 import "../styles/FishSwimmer3D.css";
+import { useLowEffects } from "../utils/lowEffects.js";
 
 const BEHAVIORS = { drift: createDriftBehavior, cross: createCrossBehavior };
 const RANDOM_SCHOOL_EVENT = "fish-swimmer-3d:spawn-random-school";
@@ -330,6 +331,7 @@ function useReducedMotion() {
 
 export default function FishSwimmer3D() {
   const reducedMotion = useReducedMotion();
+  const lowEffects = useLowEffects();
   const [webglAvailable, setWebglAvailable] = useState(false);
   const devOverride = useMemo(getDevOverride, []);
   const [active, setActive] = useState(() =>
@@ -351,7 +353,7 @@ export default function FishSwimmer3D() {
   }, [active]);
 
   useEffect(() => {
-    if (reducedMotion) return undefined;
+    if (reducedMotion || lowEffects) return undefined;
     const spawnRandomSchool = () => {
       const schoolConfigs = SWIMMERS_3D.filter(
         (config) => config.behavior === "school" && !config.persistent,
@@ -367,10 +369,10 @@ export default function FishSwimmer3D() {
 
     window.addEventListener(RANDOM_SCHOOL_EVENT, spawnRandomSchool);
     return () => window.removeEventListener(RANDOM_SCHOOL_EVENT, spawnRandomSchool);
-  }, [reducedMotion]);
+  }, [reducedMotion, lowEffects]);
 
   useEffect(() => {
-    if (reducedMotion || devOverride) return undefined;
+    if (reducedMotion || lowEffects || devOverride) return undefined;
     let checkTimer;
     let cancelled = false;
     const spawned = () => activeRef.current.filter((entry) => !entry.config.persistent);
@@ -403,13 +405,13 @@ export default function FishSwimmer3D() {
       cancelled = true;
       clearTimeout(checkTimer);
     };
-  }, [devOverride, reducedMotion]);
+  }, [devOverride, reducedMotion, lowEffects]);
 
   const handleFinished = (key) => {
     setActive((previous) => previous.filter((entry) => entry.key !== key));
   };
 
-  if (reducedMotion || !webglAvailable || active.length === 0) return null;
+  if (reducedMotion || lowEffects || !webglAvailable || active.length === 0) return null;
 
   return (
     <FishErrorBoundary>

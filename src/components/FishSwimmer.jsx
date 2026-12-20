@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import "../styles/FishSwimmer.css";
+import { useLowEffects } from "../utils/lowEffects.js";
 import {
   SWIMMERS,
   SPAWN_CONFIG,
@@ -11,6 +12,7 @@ const randomBetween = ({ min, max }) => min + Math.random() * (max - min);
 export default function FishSwimmer() {
   const [active, setActive] = useState([]);
   const activeRef = useRef([]); // always holds the latest list for the timers
+  const lowEffects = useLowEffects();
 
   // builds a school of fish swimmers
   function buildSchool({ sources, count, fishWidth, spread }) {
@@ -25,6 +27,11 @@ export default function FishSwimmer() {
   }
 
   useEffect(() => {
+    // Start clean, and don't spawn anything in low effects mode
+    activeRef.current = [];
+    setActive((previous) => (previous.length ? [] : previous));
+    if (lowEffects) return undefined;
+
     let checkTimer;
     let cancelled = false;
     const removeTimers = new Set();
@@ -91,7 +98,9 @@ export default function FishSwimmer() {
       clearTimeout(checkTimer);
       removeTimers.forEach(clearTimeout);
     };
-  }, []);
+  }, [lowEffects]);
+
+  if (lowEffects) return null;
 
   return (
     <>
