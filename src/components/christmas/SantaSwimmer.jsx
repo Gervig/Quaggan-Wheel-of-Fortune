@@ -3,6 +3,7 @@ import SantaSleigh from "./SantaSleigh.jsx";
 import christmasConfig, { isChristmasSeason } from "../../config/christmasConfig.js";
 import hoHoSound from "../../sounds/santa ho ho.mp3";
 import sleighLoopSound from "../../sounds/santa sleigh loop.mp3";
+import { useLowEffects } from "../../utils/lowEffects.js";
 import "../../styles/christmas.css";
 
 const randomBetween = ({ min, max }) => min + Math.random() * (max - min);
@@ -31,6 +32,7 @@ function flightProgress({ position, direction, width }) {
 // random height, direction and speed, behind the panels, never clickable.
 export default function SantaSwimmer({ muted = false }) {
   const [flight, setFlight] = useState(null);
+  const lowEffects = useLowEffects();
   const mutedRef = useRef(muted);
   const audioRef = useRef({ bells: null, hoHo: null });
 
@@ -43,7 +45,8 @@ export default function SantaSwimmer({ muted = false }) {
   }, [muted]);
 
   useEffect(() => {
-    if (!isChristmasSeason() || !christmasConfig.decorations.santa) return;
+    setFlight(null);
+    if (lowEffects || !isChristmasSeason() || !christmasConfig.decorations.santa) return;
 
     const { firstDelay, delay, duration, top, width, sound } = christmasConfig.santa;
     const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -136,9 +139,9 @@ export default function SantaSwimmer({ muted = false }) {
       if (hoHo) hoHo.pause();
       audioRef.current = { bells: null, hoHo: null };
     };
-  }, []);
+  }, [lowEffects]);
 
-  if (!flight) return null;
+  if (!flight || lowEffects) return null;
 
   const { width } = christmasConfig.santa;
 

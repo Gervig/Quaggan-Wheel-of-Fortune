@@ -6,6 +6,10 @@ import './index.css';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { BrowserRouter } from 'react-router-dom';
+import { initEffects } from './utils/lowEffects';
+
+// Decide between full and low effects before the first render
+initEffects();
 
 // Create a client for React Query
 const queryClient = new QueryClient({
