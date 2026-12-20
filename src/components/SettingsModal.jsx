@@ -122,8 +122,12 @@ export default function SettingsModal({ visible, onClose }) {
                 </label>
               </div>
             ))}
+          </div>
 
-            <div style={styles.row}>
+          <div style={styles.rightColumn}>
+            <WheelSettingsGraph settings={settings} />
+
+            <div style={styles.effectsRow}>
               <label style={styles.label} htmlFor="effects-mode">
                 Visual effects
                 <span style={styles.value}>{lowEffectsNow ? "low" : "full"}</span>
@@ -144,8 +148,6 @@ export default function SettingsModal({ visible, onClose }) {
               </select>
             </div>
           </div>
-
-          <WheelSettingsGraph settings={settings} />
         </div>
 
         <div style={styles.footer}>
@@ -216,6 +218,18 @@ const styles = {
     display: "flex",
     flexDirection: "column",
     gap: 2,
+  },
+  // Not a flex container on purpose: the graph card sets its own flex-basis,
+  // which would turn into a 340px height inside a column.
+  rightColumn: {
+    flex: "1 1 340px",
+    minWidth: 280,
+  },
+  effectsRow: {
+    display: "flex",
+    flexDirection: "column",
+    gap: 2,
+    marginTop: 14,
   },
   toggleRow: {
     display: "flex",
