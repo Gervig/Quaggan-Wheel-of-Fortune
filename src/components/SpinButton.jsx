@@ -31,7 +31,6 @@ function SpinButton({ onSpin, disabled }) {
         border: `1px solid ${disabled ? "rgba(80, 140, 200, 0.2)" : "rgba(80, 180, 255, 0.45)"}`,
         borderRadius: "50%",
         cursor: disabled ? "not-allowed" : "pointer",
-        backdropFilter: "blur(8px)",
         boxShadow: disabled
           ? "none"
           : "0 0 24px rgba(0, 150, 255, 0.24), 0 5px 14px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(120, 200, 255, 0.18)",
@@ -82,10 +81,13 @@ function SpinButton({ onSpin, disabled }) {
         }}
       />
       <style>{`
+        /* Animates translate (compositor friendly) instead of left (layout every frame).
+           The span is 60% of the button wide, so 416.67% of itself = 250% of the button,
+           the same distance as the old left: -100% -> 150%. */
         @keyframes shimmer {
-          0%   { left: -100%; }
-          60%  { left: 150%; }
-          100% { left: 150%; }
+          0%   { translate: 0 0; }
+          60%  { translate: 416.67% 0; }
+          100% { translate: 416.67% 0; }
         }
       `}</style>
       Spin
